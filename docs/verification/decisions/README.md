@@ -1,8 +1,10 @@
-# 登録後の 403、中断、再確認を試す
+# 登録後の確認で MyDPC が Android に返す結果を試す
 
 [教材の第 6 章](https://yusukeiwaki.github.io/mydpc/#rejected)の[拡張用パッチ](retrofit.patch)です。通常版は端末内で管理状態を確認します。パッチを当てると MyDPC が登録前に `POST /mode`、登録後に `POST /complete` を送ります。
 
-**403 を受けた時点では Activity を終了しません。** サーバーが拒否した場合と通信に失敗した場合を区別して表示します。確認待ちの間に「もう一度確認」を押すと、管理状態を再確認してから同じ申請を照会します。204 を受けて所有者と管理者の状態を確認できた場合に限り、MyDPC が `RESULT_OK` で画面を閉じます。
+**Android に返す Activity の結果は MyDPC が決めます。** 登録が確定し、所有者と管理者の状態を確認できたら `RESULT_OK`、利用者が「実習を中断」を押したら `RESULT_CANCELED` を返します。未承認の間は画面を開いたままにして、再確認か中断を待ちます。
+
+ログに出てくる HTTP 403（拒否）や 204（登録確定）は、MyDPC と Bun の間で決めた API の応答です。Google Setup Wizard がこれらの番号を要求することはありません。
 
 ## Android 12 と 16 での実測
 
@@ -10,9 +12,9 @@
 
 | 操作 | Android 12・Google Setup Wizard | Android 16・検証用の初期設定アプリ |
 | --- | --- | --- |
-| 登録後に 403 が返る | MyDPC に留まる | MyDPC に留まる |
-| 未承認で「実習を中断」 | Google 側に 0 が届き、同じ確認画面を再度開く | Android が −1 を返す。初期設定アプリの照会は 403 なので中断する |
-| 許可後に「もう一度確認」 | 204。企業登録を終えて Google サービスの設定へ | 204。初期設定アプリも確定を確認し、ホームへ |
+| 登録後の照会で未承認と分かる | MyDPC に留まる | MyDPC に留まる |
+| 中断して `RESULT_CANCELED` を返す | Google 側に 0 が届き、同じ確認画面を再度開く | Android が −1 を返す。初期設定アプリが未確定と確認し、中断する |
+| 承認後に `RESULT_OK` を返す | 企業登録を終えて Google サービスの設定へ | 初期設定アプリも確定を確認し、ホームへ |
 | 記録 | [QR から中断・再確認まで](android12-google.txt) | [中断した回](android16-cancel.txt)・[再確認した回](android16-retry.txt) |
 
 - **Android 12** は API 31 の Google APIs 版 ARM64 rev.11（SE1A.220630.001.A1）です。検証用コピーの `ro.setupwizard.mode` を `REQUIRED` にし、同梱の `SetupWizardPrebuilt.apk`（231.388840448）で「Hi there」を 6 回タップしました。仮想カメラに QR を表示し、検証用の一時 CA だけをこの AVD に追加しました。Android 16 用の初期設定アプリは使っていません。

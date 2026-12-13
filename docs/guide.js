@@ -77,7 +77,7 @@ const scenario = document.querySelector("#case");
 const modeErrors = {
   profile: "候補は [2] だけです。店舗用に必要な完全管理がないため、照会しません。",
   missing: "候補は [2, 1] ですが、QR の plan が store と一致しないため、照会しません。",
-  refused: "候補と用途は合いますが、POST /mode が 403 でした。申請は拒否されました。",
+  refused: "候補と用途は合いますが、サーバーが申請を拒否したため、登録前に中止します。",
   network: "POST /mode が時間切れです。申請の有効性を確認できないため、今回は中止します。",
 };
 const complianceErrors = {
@@ -99,11 +99,11 @@ function showDecision() {
     showResult("compliance-output", "skip", "1 回目で中止したため、登録後の確認には進みません。", "呼び出しなし");
     return;
   }
-  showResult("mode-output", "ok", "候補は [2, 1]、QR の用途は店舗用。POST /mode が 200 で fully_managed を返しました。", "RESULT_OK ＋ mode = 1");
+  showResult("mode-output", "ok", "候補は [2, 1]、QR の用途は店舗用。サーバーも完全管理を許可しました。", "RESULT_OK ＋ mode = 1");
   if (scenario.value === "denied" || scenario.value === "unavailable") {
     const reason = scenario.value === "denied" ?
-      "POST /complete が 403 でした。拒否されたことを表示し、管理者の承認後に再確認できるようにします。" :
-      "通信できず、登録を確定できません。通信環境を確認してから、同じ画面でやり直せます。";
+      "サーバーが登録を拒否しました。Android にはまだ結果を返さず、再確認か中断の操作を待ちます。" :
+      "通信できず、Android にはまだ結果を返しません。通信環境を確認してから、同じ画面でやり直せます。";
     showResult("compliance-output", "pending", reason, "確認待ち（画面を閉じない）");
     return;
   }
@@ -113,7 +113,7 @@ function showDecision() {
   }
   const error = complianceErrors[scenario.value];
   showResult("compliance-output", error ? "stop" : "ok",
-    error || "owner と active は true。QR の登録番号を添えた POST /complete が 204 で成功しました。",
+    error || "owner と active は true。サーバーで登録が確定したので、Android に確認完了を伝えます。",
     error ? "RESULT_CANCELED" : "RESULT_OK");
 }
 scenario.addEventListener("change", showDecision);
