@@ -268,7 +268,7 @@ curl -fsS http://127.0.0.1:3131/api/build</code></pre>
         <div class="eyebrow">06　/　IMPLEMENTATION</div>
         <h2>アプリ側の入口は 3 つ</h2>
         <p>最初に <code>android/app/src/main/AndroidManifest.xml</code> を開いてください。セットアップで使うのは、管理者を識別する Receiver と、結果を返す 2 つの Activity です。普段開く <code>MainActivity</code> は状態の表示用です。</p>
-        <p class="fine"><a href="#mode">管理モード</a>　·　<a href="#device-ids">IMEI とシリアル番号</a>　·　<a href="#compliance">登録後の確認</a>　·　<a href="#decisions">条件を変えて試す</a>　·　<a href="#network-during-setup">初期設定中の通信</a>　·　<a href="#enrollment-security">不正登録の防止</a></p>
+        <p class="fine"><a href="#mode">管理モード</a>　·　<a href="#device-ids">IMEI とシリアル番号</a>　·　<a href="#compliance">登録後の確認</a>　·　<a href="#decisions">条件を変えて試す</a>　·　<a href="#network-during-setup">初期設定中の通信</a>　·　<a href="#google-setup-12">Android 12 での中断</a>　·　<a href="#enrollment-security">不正登録の防止</a></p>
         <figure class="messages">
           <div class="heads"><b>ManagedProvisioning</b><b>MyDPC</b></div>
           <div class="arrow"><span>GET_PROVISIONING_MODE</span></div>
@@ -389,8 +389,13 @@ finish()</code></pre>
         <p>たとえば「店舗端末はカメラを無効にしてから引き渡す」という要件があれば、管理者になっただけでは条件を満たせません。DPC がカメラを無効にし、設定が反映されたことを確かめてから OK を返します。通常版も拡張例もカメラの設定は変更しません。</p>
         <h4>サーバーで登録を確定する場合</h4>
         <p>拡張例では、2 回目の Intent からも同じキーで <code>plan</code> と <code>ticket</code> を取り出します。<a href="https://android.googlesource.com/platform/packages/apps/ManagedProvisioning/+/android-16.0.0_r1/src/com/android/managedprovisioning/common/PolicyComplianceUtils.java#126">Android が Bundle を再び渡す</a>ため、QR を読み直す必要はありません。1 回目の結果に DPC が Bundle を追加した場合は、<a href="https://android.googlesource.com/platform/packages/apps/ManagedProvisioning/+/android-16.0.0_r1/src/com/android/managedprovisioning/preprovisioning/PreProvisioningActivityController.java#766">元の Bundle に追記</a>され、同じキーは上書きされます。今回の拡張例は 1 回目にモードだけを返します。</p>
-        <p>端末側の 2 点と店舗用の指定を確認し、登録番号を添えて <code>POST /complete</code> を送ります。サーバーが受け付けて <code>204</code> を返せば OK、拒否して <code>403</code> を返せば NG です。<strong>Android に返事をするのは 2 回とも DPC です。</strong>HTTP 応答をどう解釈するかは DPC とサーバーの間で決めます。</p>
-        <div class="warning"><strong>「登録後の確認に失敗」と「未登録」は別の状態です</strong>2 回目に <code>RESULT_CANCELED</code> を返しても、登録済みの Device Owner が自動で解除されるとは限りません。<a href="#rejected">今回の検証</a>では、サーバーが拒否してもホーム画面まで進みました。登録を許可できないと事前に分かるなら、1 回目の段階で中止します。</div>
+        <p>端末側の 2 点と店舗用の指定を確認し、登録番号を添えて <code>POST /complete</code> を送ります。<strong>HTTP の応答を受けてから、DPC が画面を閉じてよいか判断します。</strong></p>
+        <dl class="dictionary">
+          <dt>204　登録が確定した</dt><dd>所有者と管理者の状態をもう一度確認し、<code>RESULT_OK</code> を返して画面を閉じます。</dd>
+          <dt>403　サーバーが拒否した</dt><dd>画面に拒否されたことを表示します。初期設定は未完了です。管理者が許可した後に「もう一度確認」を押すと、再びサーバーに問い合わせます。</dd>
+          <dt>時間切れ・通信エラー</dt><dd>拒否されたかどうかも分からない状態です。通信環境の確認を促し、同じ画面で再試行できるようにします。</dd>
+        </dl>
+        <div class="warning"><strong>Device Owner への登録はすでに済んでいます</strong>利用者が「実習を中断」を押した場合は <code>RESULT_CANCELED</code> を返します。この返答で Device Owner の登録が取り消されるわけではありません。申請の失効など、事前に分かる理由で登録を止めたい場合は 1 回目の照会で拒否します。<a href="#rejected">拒否と中断の動作を確認する</a></div>
 
         <h4 id="decisions">条件を変えて、2 回の返事を比べる</h4>
         <figure class="decision-lab">
@@ -404,6 +409,8 @@ finish()</code></pre>
             <option value="owner">Device Owner ではない</option>
             <option value="inactive">指定した Receiver が無効</option>
             <option value="denied">登録後の照会で拒否された</option>
+            <option value="unavailable">登録後の照会が時間切れ</option>
+            <option value="cancel">拒否の後に「実習を中断」を押した</option>
           </select>
           <div class="verdicts" aria-live="polite" aria-atomic="true">
             <div id="mode-output">
@@ -419,11 +426,11 @@ finish()</code></pre>
               <code>RESULT_OK</code>
             </div>
           </div>
-          <figcaption>DPC が返す値を予想する練習です。成功と登録後の拒否は AVD で実測し、ほかは条件を変えた説明用の例です。外部への通信は行いません。</figcaption>
+          <figcaption>DPC がどう応答するか予想してみてください。成功、登録後の拒否、中断は AVD で実測し、ほかは条件を変えた説明用の例です。外部への通信は行いません。</figcaption>
         </figure>
 
         <h3 id="network-during-setup">初期設定中でも OkHttp や Retrofit を使える？</h3>
-        <p><strong>今回の Android 16 の検証では、登録の前後とも使えました。</strong> Device Owner になる前から、DPC 自身が HTTPS で通信できました。通常版に通信処理はありません。検証用コピーだけに <code>INTERNET</code> 権限、Retrofit 3.0.0 と OkHttp 4.12.0 を追加しました。</p>
+        <p><strong>検証した Android 12 と 16 の両方で使えました。</strong> Device Owner になる前から、DPC 自身が HTTPS で通信できました。通常版に通信処理はありません。拡張用パッチで MyDPC に <code>INTERNET</code> 権限、Retrofit 3.0.0 と OkHttp 4.12.0 を追加しました。</p>
         <figure class="log" aria-label="登録を許可した回の通信記録">
           <div><time>12:15:33</time><code>GET /mydpc.apk → 200</code><span>Android が APK を取得</span></div>
           <div class="mine"><time>12:15:39</time><code>POST /mode → 200</code><span>MyDPC が登録前に照会</span></div>
@@ -431,27 +438,46 @@ finish()</code></pre>
           <div class="mine"><time>12:16:08</time><code>POST /complete → 204</code><span>MyDPC が登録後に確定を依頼</span></div>
         </figure>
         <p class="fine">緑の行は DPC からの通信です。時刻は日本時間。接続先はエミュレーターから開発 PC に届く <code>https://10.0.2.2:48743/</code> です。インターネット上の本番サーバーや実機での疎通は検証していません。</p>
-        <h4 id="rejected">登録後に 403 を返すと、どうなった？</h4>
-        <p>別の一時 AVD で、同じ QR の用途と登録番号を使い、<code>POST /complete</code> だけを拒否しました。ログを追うと、同じ「結果」でも誰が誰に返したかで値が異なります。</p>
-        <figure class="log" aria-label="登録後の照会を拒否した回の記録">
-          <div><time>12:20:07</time><code>POST /mode → 200</code><span>サーバーが完全管理を許可</span></div>
-          <div><time>12:20:30</time><code>owner=true active=true</code><span>MyDPC が登録済みと確認</span></div>
-          <div class="reject"><time>12:20:31</time><code>POST /complete → 403</code><span>サーバーが確定を拒否</span></div>
-          <div class="reject"><time>12:20:31</time><code>RESULT_CANCELED (0)</code><span>MyDPC → ManagedProvisioning</span></div>
-          <div><time>12:20:31</time><code>RESULT_OK (-1)</code><span>ManagedProvisioning → 初期設定アプリ</span></div>
-        </figure>
-        <p>検証用の初期設定アプリは最後の OK と所有者の状態を見て、初期設定を完了しました。ホーム画面に進み、<code>dpm list-owners</code> にも MyDPC が残りました。<strong>ホーム画面が出ただけでは、サーバーの承認まで済んだかは分かりません。</strong>業務データを渡してよいかは、サーバー側でも登録状態を確認して判断してください。</p>
-        <p class="fine">これは第 8 章の AOSP 版 AVD と検証用の初期設定アプリで観測した挙動です。実機のセットアップで同じ画面に進むとは限りません。<a href="https://github.com/YusukeIwaki/mydpc/tree/main/docs/verification/decisions">再現手順・拡張用パッチ・実測ログ・AOSP の処理を読む</a></p>
-        <details><summary>なぜキャンセルを返したのにホームへ進んだ？</summary>
-          <p>もう一度 403 で試すと、DPC から戻ったときに Android の最終処理の画面が再開し、DPC の結果を受け取る前に終了を要求していました。Android 16 の公開ソースと照らし合わせると、次の順で説明できます。</p>
+        <h4 id="rejected">登録後の 403 では画面を閉じずに待つ</h4>
+        <p>店舗端末に MyDPC が入った直後、サーバーでの承認がまだ済んでいない状況を試します。<code>POST /mode</code> は許可し、<code>POST /complete</code> は管理者が許可するまで何度照会しても 403 を返します。</p>
+        <div class="screens">
+          <figure><a href="images/denied.png"><img loading="lazy" src="images/denied.png" alt="MyDPC が 403 を受け取り、もう一度確認と実習を中断を表示した画面"></a><figcaption><b>① 拒否されたとき</b>MyDPC で確認待ちになります。MyDPC は Device Owner になりましたが、初期設定は未完了です。</figcaption></figure>
+          <figure><a href="images/stopped.png"><img loading="lazy" src="images/stopped.png" alt="検証用の初期設定アプリが設定を中断した画面"></a><figcaption><b>② 中断を選んだ場合</b>Android 16 の検証用初期設定アプリでも登録が未確定と分かり、ホームへ進みません。</figcaption></figure>
+          <figure><a href="images/avdowner.png"><img loading="lazy" src="images/avdowner.png" alt="登録後に起動した MyDPC で管理者と所有者がともに true"></a><figcaption><b>③ 再確認を選んだ場合</b>管理者が許可し、端末で再確認すると 204 が返ります。Android 16 ではホームに進みました。画像は登録後の表示例です。</figcaption></figure>
+        </div>
+        <p>② と ③ は、① からの別々の分岐です。検証用の初期設定アプリは Android から OK が届いても、Bun に <code>GET /status</code> で登録済みか問い合わせます。MyDPC の <code>POST /complete</code> が成功するまで、この照会には 403 が返ります。<strong>この追加確認は Android 16 用の自作アプリ独自の処理です。</strong></p>
+        <p class="fine"><a href="https://github.com/YusukeIwaki/mydpc/tree/main/docs/verification/decisions">拡張用パッチと再現手順</a>に従って、<code>MYDPC_HOLD=1 bun run avd</code> で試せます。通常版の実習にサーバーの承認はありません。</p>
+        <details><summary>修正前の Android 16 で、キャンセル後にホームへ進んだ理由</summary>
+          <p>修正前の拡張例では、403 が届くと MyDPC がすぐに <code>RESULT_CANCELED</code> を返して画面を閉じていました。検証用の初期設定アプリは、Android が返した <code>RESULT_OK</code> と Device Owner の登録を見て、初期設定を完了してしまいました。</p>
+          <p>Android が受け取った値と返した値が違うのはなぜでしょうか。<a href="https://github.com/YusukeIwaki/mydpc/blob/main/docs/verification/decisions/repeat.txt">修正前の端末ログ</a>を Android 16 の公開コードと照らし合わせると、次の順序が読み取れます。</p>
           <ol class="sources">
             <li><a href="https://android.googlesource.com/platform/packages/apps/ManagedProvisioning/+/android-16.0.0_r1/src/com/android/managedprovisioning/finalization/FinalizationActivityBase.java#106">onStart()</a><span>画面が再開し、もう一度最終処理を試します。</span></li>
             <li><a href="https://android.googlesource.com/platform/packages/apps/ManagedProvisioning/+/android-16.0.0_r1/src/com/android/managedprovisioning/finalization/FinalizationInsideSuwControllerLogic.java#137">12:33:19.096</a><span>DPC の起動要求はすでに出ています。重複起動を防ぐため「新しい画面を起動しなかった」と返します。</span></li>
             <li><a href="https://android.googlesource.com/platform/packages/apps/ManagedProvisioning/+/android-16.0.0_r1/src/com/android/managedprovisioning/finalization/FinalizationActivityBase.java#129">12:33:19.103</a><span>この分岐では Android が完了を記録し、RESULT_OK で画面の終了を要求します。</span></li>
             <li><a href="https://android.googlesource.com/platform/packages/apps/ManagedProvisioning/+/android-16.0.0_r1/src/com/android/managedprovisioning/finalization/FinalizationInsideSuwActivity.java#53">12:33:19.105</a><span>その 2 ミリ秒後に onActivityResult() が DPC の RESULT_CANCELED を受け取りました。検証用の初期設定アプリに届いたのは先の OK でした。</span></li>
           </ol>
-          <p>この順序は端末や画面のライフサイクルで変わり得ます。登録後に必須条件を満たせなければ、DPC の画面で理由や再試行の方法を示し、解決前に処理を終了してよいか慎重に判断します。</p>
+          <p>修正後も、明示的に中断したときの Android の返答は同じでした。そこで検証用アプリでは <a href="https://github.com/YusukeIwaki/mydpc/blob/main/docs/verification/decisions/android16-cancel.txt">中断時の 403</a> と <a href="https://github.com/YusukeIwaki/mydpc/blob/main/docs/verification/decisions/android16-retry.txt">再確認後の 204</a> を区別しています。実機の初期設定アプリは自分で変更できないため、業務データへのアクセスはサーバー側でも制御します。</p>
         </details>
+        <h4 id="google-setup-12">Android 12 の Google Setup Wizard ではどうなった？</h4>
+        <p>同じ MyDPC を、Google APIs 版の新しい AVD に QR から入れました。ここでは Google の初期設定アプリが動いています。<strong>「実習を中断」を押すと、同じ確認画面が再び開きました。</strong> ログを追うと、ボタンが効かなかったように見える理由が分かります。</p>
+        <div class="screens">
+          <figure><a href="images/googlewelcome.png"><img loading="lazy" src="images/googlewelcome.png" alt="Google Setup Wizard の Hi there 画面"></a><figcaption><b>① Google の初期設定</b>「Hi there」を 6 回タップして QR を読み、Wi-Fi を選択します。</figcaption></figure>
+          <figure><a href="images/googleretry.png"><img loading="lazy" src="images/googleretry.png" alt="中断を選んだ後、MyDPC が再び 403 を表示した画面"></a><figcaption><b>② 中断後に再表示</b>MyDPC の確認画面が再度開き、まだ未承認なので 403 が返ります。</figcaption></figure>
+          <figure><a href="images/googleservices.png"><img loading="lazy" src="images/googleservices.png" alt="承認後、Google Services の選択画面に進んだ様子"></a><figcaption><b>③ 承認後に再確認</b>204 が返ると企業登録の処理が終わり、Google サービスの設定へ進みました。</figcaption></figure>
+        </div>
+        <figure class="log" aria-label="Android 12 の端末ログの抜粋">
+          <div class="reject"><time>16:14:09</time><code>POST /complete → 403</code><span>MyDPC が確認待ちになる</span></div>
+          <div><time>16:14:25</time><code>RESULT_CANCELED (0)</code><span>利用者が中断を選び、Google 側にも 0 が届く</span></div>
+          <div><time>16:14:25</time><code>PROVISION_FINALIZATION</code><span>Google が最終処理をもう一度起動</span></div>
+          <div class="reject"><time>16:14:26</time><code>POST /complete → 403</code><span>再度開いた MyDPC で確認待ち</span></div>
+          <div class="mine"><time>16:14:49</time><code>POST /complete → 204</code><span>許可後に端末で再確認。Google 側にも OK が届く</span></div>
+        </figure>
+        <p>この環境で 403 のたびに自動でキャンセルを返すと、初期設定アプリが何度も MyDPC を呼び直すおそれがあります。<strong>拒否の理由を表示して利用者の操作を待つ</strong>ことで、自動的な再送を避けられます。</p>
+        <details><summary>Android 12 と 16 で何が違った？</summary>
+          <p>公開ソースでは、Android 12 の最終処理は <a href="https://android.googlesource.com/platform/packages/apps/ManagedProvisioning/+/android-12.0.0_r1/src/com/android/managedprovisioning/finalization/FinalizationActivityBase.java#85">onCreate()</a> で始まり、<a href="https://android.googlesource.com/platform/packages/apps/ManagedProvisioning/+/android-12.0.0_r1/src/com/android/managedprovisioning/finalization/FinalizationInsideSuwActivity.java#53">キャンセルを受け取ると完了を記録せずに結果を返します</a>。Android 16 では <a href="https://android.googlesource.com/platform/packages/apps/ManagedProvisioning/+/android-16.0.0_r1/src/com/android/managedprovisioning/finalization/FinalizationActivityBase.java#106">onStart()</a> からも処理が始まるため、画面の再開時にもう一度実行され得ます。</p>
+          <p>Google の <code>EnterpriseSetupWrapper</code> がキャンセルを受けて再実行を選んだことは、<a href="https://github.com/YusukeIwaki/mydpc/blob/main/docs/verification/decisions/android12-google.txt">Android 12 の実測ログ</a>で確認しました。OS と初期設定アプリの両方が違うため、すべての端末で同じ動きをするとは限りません。</p>
+        </details>
+        <p class="fine">Android 12 は Google APIs 版（API 31、r11）の検証用コピーで初期設定を有効にしました。Google サービスの設定画面で検証を終了しました。規約への同意やホームへの移動は行っていません。</p>
         <h4>自分の API に接続するときの確認点</h4>
         <p><strong>APK を取得できたことは、DPC が通信できる証明にはなりません。</strong>最初の GET を送ったのは Android です。DPC が自分で接続するには、次の条件を確認します。</p>
         <ul class="network-checks">
@@ -460,21 +486,30 @@ finish()</code></pre>
           <li><b>結果を返すタイミング</b>　メインスレッドを止めず、応答を待ってから <code>setResult()</code> と <code>finish()</code> を呼びます。通信を開始した直後に OK を返すと、あとから拒否されても結果に反映できません。</li>
         </ul>
         <details><summary>Retrofit で応答を待つコードを見る</summary>
-          <p>検証例では <code>ComponentActivity</code> の <code>lifecycleScope</code> から Retrofit の <code>suspend</code> 関数を呼びます。次は 2 回目の処理を抜き出したものです。<code>ready</code> は通常版の action と管理状態の確認結果、<code>store</code> と <code>ticket</code> は 2 回目の Intent から取得した値です。</p>
+          <p><code>PolicyComplianceActivity</code> で action、管理状態、QR の用途と登録番号を確認した後の例です。状態を変更すると、Compose が確認待ちの画面を表示します。</p>
           <pre><code>// Retrofit のインターフェイス
 @POST("complete")
 suspend fun complete(
     @Header("X-Demo-Ticket") ticket: String
 ): Response&lt;Void&gt;
 
-// PolicyComplianceActivity
+// PolicyComplianceActivity（要点のみ）
 lifecycleScope.launch {
-    val accepted = ready &amp;&amp; store &amp;&amp; !ticket.isNullOrBlank() &amp;&amp;
-        checkServer { api.complete(ticket).code() == 204 }
-    setResult(if (accepted) RESULT_OK else RESULT_CANCELED)
-    finish()
+    val code = try {
+        api.complete(ticket).code()
+    } catch (e: IOException) {
+        null
+    }
+    if (code == 204 &amp;&amp; dpm.isDeviceOwnerApp(packageName) &amp;&amp;
+        dpm.isAdminActive(admin)) {
+        setResult(RESULT_OK)
+        finish()
+    } else {
+        // 閉じずに、再確認か中断を選べるようにする
+        state = if (code == 403) State.Denied else State.Unavailable
+    }
 }</code></pre>
-          <p>検証用の <code>checkServer</code> は通信中の <code>IOException</code> を捕捉します。呼び出し全体の上限は OkHttp で 10 秒にしました。これは教材で決めた待ち時間です。<strong>403 は明示的な拒否、時間切れは判断が届いていない状態</strong>です。実運用で再試行させるなら、サーバーが同じ申請を二重に登録しないようにし、通信失敗のまま自動承認しない設計にします。</p>
+          <p>呼び出し全体の上限は OkHttp で 10 秒にしました。これは教材で決めた待ち時間です。<strong>403 は明示的な拒否、時間切れは判断が届いていない状態</strong>です。実運用で再試行させるなら、サーバーが同じ申請を二重に登録しないようにし、通信失敗のまま自動承認しない設計にします。</p>
         </details>
         <p>実習の <a href="https://developer.android.com/reference/android/app/admin/DevicePolicyManager#EXTRA_PROVISIONING_ALLOW_OFFLINE"><code>PROVISIONING_ALLOW_OFFLINE</code></a> は、Android にオフラインでのプロビジョニングを許可する設定です。このフラグが有効な AVD でも DPC の HTTPS 通信は成功しました。通常の端末では初期設定アプリや回線の条件が異なるため、対象機種で接続を確かめてください。</p>
         <p class="fine">仕様を確認するには、Android の <a href="https://developer.android.com/reference/android/app/admin/DevicePolicyManager#ACTION_GET_PROVISIONING_MODE">モード選択</a>、<a href="https://developer.android.com/reference/android/app/admin/DevicePolicyManager#ACTION_ADMIN_POLICY_COMPLIANCE">登録後の確認</a>、<a href="https://developer.android.com/develop/connectivity/network-ops/connecting">ネットワーク通信</a>、<a href="https://developer.android.com/develop/connectivity/network-ops/reading-network-state">ネットワーク状態の読み方</a>を参照してください。</p>
@@ -504,7 +539,7 @@ const checksum = digest.toString("base64url");
 const qr = await QRCode.toDataURL(JSON.stringify(payload), {
   errorCorrectionLevel: "M", margin: 4, scale: 10,
 });</code></pre>
-        <p>通常版は QR 作成と APK 配信までを Bun が担当し、MyDPC 自身に <code>INTERNET</code> 権限は要りません。<code>/mode</code> と <code>/complete</code> が使えるのは、<a href="https://github.com/YusukeIwaki/mydpc/tree/main/docs/verification/decisions">拡張用パッチ</a>を適用した <code>bun run avd</code> だけです。</p>
+        <p>通常版は QR 作成と APK 配信までを Bun が担当し、MyDPC 自身に <code>INTERNET</code> 権限は要りません。<code>/mode</code>、<code>/complete</code>、<code>/status</code> が使えるのは、<a href="https://github.com/YusukeIwaki/mydpc/tree/main/docs/verification/decisions">拡張用パッチ</a>を適用した <code>bun run avd</code> だけです。</p>
         <p>拡張例は登録番号が <code>demo-01</code> と一致するか調べるだけで、申請の保存や本人確認は行いません。実運用では発行済みの申請と用途をサーバーで照合し、有効期限や使用済みかどうかも確認します。登録後もサーバーから端末に指示を出すなら、端末認証、登録先の管理、ポリシーの配布などを別途設計します。</p>
       </section>
       <section id="debug">

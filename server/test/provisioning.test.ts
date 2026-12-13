@@ -37,6 +37,19 @@ test("ビルド成果物が更新されても配信内容は起動時のまま",
   expect(() => snapshot(new Uint8Array())).toThrow();
 });
 
+test("教材で参照する画面写真は教材ポートだけで配信する", async () => {
+  const page = await serveLab(build, new Request(origin));
+  const images = [...(await page.text()).matchAll(/<img\b[^>]*\bsrc="(images\/[^"]+)"/g)];
+  expect(images.length).toBeGreaterThan(0);
+  for (const [, image] of images) {
+    const req = new Request(new URL(image!, origin));
+    const res = await serveLab(build, req);
+    expect(res.status, image).toBe(200);
+    expect(res.headers.get("Content-Type"), image).toBe("image/png");
+    expect(serveApk(build, req).status, image).toBe(404);
+  }
+});
+
 test("配信ポートで取得できるのは APK だけ", () => {
   for (const path of ["/", "/lab", "/api/build", "/api/qr", "/../.env"]) {
     expect(serveApk(build, new Request(origin + path)).status).toBe(404);

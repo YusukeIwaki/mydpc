@@ -83,7 +83,6 @@ const modeErrors = {
 const complianceErrors = {
   owner: "active は true でも、owner が false です。完全管理を確認できないため、確定を依頼しません。",
   inactive: "active が false です。QR で指定した管理者が無効なため、確定を依頼しません。",
-  denied: "owner と active は true ですが、POST /complete が 403 でした。この返答だけでは登録を取り消せません。",
 };
 
 function showResult(id, state, reason, result) {
@@ -101,6 +100,17 @@ function showDecision() {
     return;
   }
   showResult("mode-output", "ok", "候補は [2, 1]、QR の用途は店舗用。POST /mode が 200 で fully_managed を返しました。", "RESULT_OK ＋ mode = 1");
+  if (scenario.value === "denied" || scenario.value === "unavailable") {
+    const reason = scenario.value === "denied" ?
+      "POST /complete が 403 でした。拒否されたことを表示し、管理者の承認後に再確認できるようにします。" :
+      "通信できず、登録を確定できません。通信環境を確認してから、同じ画面でやり直せます。";
+    showResult("compliance-output", "pending", reason, "確認待ち（画面を閉じない）");
+    return;
+  }
+  if (scenario.value === "cancel") {
+    showResult("compliance-output", "stop", "利用者が中断を選びました。Android 12 の Google 版では確認画面が再び開き、Android 16 の検証用アプリでは未確定のまま中断しました。", "RESULT_CANCELED");
+    return;
+  }
   const error = complianceErrors[scenario.value];
   showResult("compliance-output", error ? "stop" : "ok",
     error || "owner と active は true。QR の登録番号を添えた POST /complete が 204 で成功しました。",

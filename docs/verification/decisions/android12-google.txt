@@ -1,0 +1,83 @@
+# Android 12 / Google APIs API 31 r11 / Google Setup Wizard
+SE1A.220630.001.A1
+REQUIRED
+package:/product/priv-app/SetupWizardPrebuilt/SetupWizardPrebuilt.apk
+    versionName=231.388840448
+# APK SHA-256 (verified before consent)
+861a2e55f5d3691ef627514d27567f116aa801e43c07bb09422f148d51ac91b0
+
+# Bun (UTC)
+2026-12-13T07:13:09.677Z GET /mydpc.apk 200
+2026-12-13T07:13:30.326Z POST /mode 200
+2026-12-13T07:14:08.837Z POST /complete 403
+2026-12-13T07:14:26.677Z POST /complete 403
+2026-12-13T07:14:48.678Z POST /complete 204
+
+# Android logcat (JST)
+12-13 16:12:35.699  1081  1081 I SetupWizard: [WelcomeActivity] Starting QR provisioning...
+12-13 16:12:38.374  5152  5152 I ManagedProvisioning: Allowed provisioning modes: [2, 1]
+12-13 16:13:29.822  5152  5618 D ManagedProvisioning: Package dev.mydpc is successfully installed.
+12-13 16:13:30.493  6874  6874 I MyDPC   : MODE imeiPresent=true serialPresent=true
+12-13 16:13:30.493  6874  6874 I MyDPC   : MODE allowed=[2, 1] store=true ticketPresent=true
+12-13 16:13:30.777  6874  6874 I MyDPC   : POST /mode HTTP 200
+12-13 16:13:30.780  6874  6874 I MyDPC   : MODE ok=true
+12-13 16:13:50.353  6874  6874 I MyDPC   : ADMIN ok=true
+12-13 16:14:01.920  5152  5152 I ManagedProvisioning: Setting userProvisioningState for user 0 to: 2
+12-13 16:14:02.290  1081  1081 I SetupWizard: [bmx] subactivity - doStartSubactivity subactivityIntent = [Intent { act=android.app.action.PROVISION_FINALIZATION }], requestCode = 10002
+12-13 16:14:02.451  5152  5152 I ManagedProvisioning: Connection to SUW NetworkInterceptService established
+12-13 16:14:02.477  5152  5152 D ManagedProvisioning: The DPC POLICY_COMPLIANCE handler was launched on user UserHandle{0}
+12-13 16:14:02.499  6874  6874 I MyDPC   : COMPLIANCE imeiPresent=false serialPresent=false
+12-13 16:14:02.514  6874  6874 I MyDPC   : COMPLIANCE owner=true active=true store=true ticketPresent=true
+12-13 16:14:09.177  6874  6874 I MyDPC   : POST /complete HTTP 403
+12-13 16:14:09.177  6874  6874 I MyDPC   : COMPLIANCE pending=Denied
+12-13 16:14:25.538  6874  6874 I MyDPC   : COMPLIANCE ok=false
+12-13 16:14:25.561  5152  5152 I ManagedProvisioning: onActivityResult: received requestCode = 1, resultCode = 0
+12-13 16:14:25.590  1081  1081 I SetupWizard: [bmx] EnterpriseSetupWrapper this.requestCode=10002, subactivity result {(10002), (0), null}
+12-13 16:14:25.590  1081  1081 E SetupWizard: [EnterpriseSetupWrapper] Should not return RESULT_CANCELED from sub-activity. Launch the sub-activity again.
+12-13 16:14:25.590  1081  1081 I SetupWizard: [bmx] subactivity - doStartSubactivity subactivityIntent = [Intent { act=android.app.action.PROVISION_FINALIZATION }], requestCode = 10002
+12-13 16:14:25.699  5152  5152 I ManagedProvisioning: Connection to SUW NetworkInterceptService established
+12-13 16:14:25.724  5152  5152 D ManagedProvisioning: The DPC POLICY_COMPLIANCE handler was launched on user UserHandle{0}
+12-13 16:14:25.980  6874  6874 I MyDPC   : COMPLIANCE imeiPresent=false serialPresent=false
+12-13 16:14:25.983  6874  6874 I MyDPC   : COMPLIANCE owner=true active=true store=true ticketPresent=true
+12-13 16:14:26.996  6874  6874 I MyDPC   : POST /complete HTTP 403
+12-13 16:14:26.996  6874  6874 I MyDPC   : COMPLIANCE pending=Denied
+12-13 16:14:47.993  6874  6874 I MyDPC   : COMPLIANCE owner=true active=true store=true ticketPresent=true
+12-13 16:14:49.000  6874  6874 I MyDPC   : POST /complete HTTP 204
+12-13 16:14:49.001  6874  6874 I MyDPC   : COMPLIANCE ok=true
+12-13 16:14:49.027  5152  5152 I ManagedProvisioning: onActivityResult: received requestCode = 1, resultCode = -1
+12-13 16:14:49.029  5152  5152 I ManagedProvisioning: Setting userProvisioningState for user 0 to: 3
+12-13 16:14:49.055  1081  1081 I SetupWizard: [bmx] EnterpriseSetupWrapper this.requestCode=10002, subactivity result {(10002), (-1), null}
+12-13 16:14:49.144  1081  1081 I WizardManager: H onExit resultCode=-1 stack=[enterprise_setup,device_owner_setup,qr_provision_flow] [PG:1]
+
+# After first 403
+# dpm list-owners
+1 owner:
+User  0: admin=dev.mydpc/.AdminReceiver,DeviceOwner,Affiliated
+# settings get global device_provisioned
+0
+# settings get secure user_setup_complete
+0
+# dumpsys window | grep mCurrentFocus
+  mCurrentFocus=Window{86a53b2 u0 dev.mydpc/dev.mydpc.PolicyComplianceActivity}
+
+# After cancel and relaunch
+# dpm list-owners
+1 owner:
+User  0: admin=dev.mydpc/.AdminReceiver,DeviceOwner,Affiliated
+# settings get global device_provisioned
+0
+# settings get secure user_setup_complete
+0
+# dumpsys window | grep mCurrentFocus
+  mCurrentFocus=Window{e19ed27 u0 dev.mydpc/dev.mydpc.PolicyComplianceActivity}
+
+# After approval and retry
+# dpm list-owners
+1 owner:
+User  0: admin=dev.mydpc/.AdminReceiver,DeviceOwner,Affiliated
+# settings get global device_provisioned
+0
+# settings get secure user_setup_complete
+0
+# dumpsys window | grep mCurrentFocus
+  mCurrentFocus=Window{a0db8f5 u0 com.google.android.gms/com.google.android.gms.setupservices.GoogleServicesActivity}

@@ -161,6 +161,8 @@ h4{margin:28px 0 10px;font-size:17px;line-height:1.65;color:var(--ink)}
 .inputs>div:nth-child(5),.verdicts [data-state=stop],.log .reject{background:#fff3d9}
 .inputs>div:nth-child(5) code,.verdicts [data-state=stop] code,.log .reject code{color:#86410b}
 .verdicts [data-state=skip] code{color:var(--muted)}
+.verdicts [data-state=pending]{background:#e6f1fa}
+.verdicts [data-state=pending] code{color:#1d5074}
 .decision-lab label{display:block;font-weight:700}
 .decision-lab select{display:block;width:100%;margin:8px 0 16px;padding:11px 8px;background:white;color:var(--ink);border:1px solid var(--accent);border-radius:8px;cursor:pointer;font:inherit}
 .verdicts small{font:12px/1.45 var(--mono);color:var(--muted)}
