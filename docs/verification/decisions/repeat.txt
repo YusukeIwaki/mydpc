@@ -1,0 +1,35 @@
+# Bun (UTC)
+2026-12-13T03:32:49.500Z GET /mydpc.apk 200
+2026-12-13T03:32:55.124Z POST /mode 200
+2026-12-13T03:33:18.665Z POST /complete 403
+
+# Android logcat (JST)
+12-13 12:32:41.972  3532  3532 I MyDpcSetup: QR accepted, launching ManagedProvisioning
+12-13 12:32:54.635  4217  4217 I MyDPC   : MODE allowed=[2, 1] store=true ticketPresent=true
+12-13 12:32:55.543  4217  4217 I MyDPC   : POST /mode HTTP 200
+12-13 12:32:55.546  4217  4217 I MyDPC   : MODE ok=true
+12-13 12:33:03.260  4217  4217 I MyDPC   : ADMIN ok=true
+12-13 12:33:17.268  3842  3842 I ManagedProvisioning: Setting userProvisioningState for user 0 to: 2
+12-13 12:33:17.357  3532  3532 I MyDpcSetup: request=1 result=123 owner=true
+12-13 12:33:18.071  4217  4217 I MyDPC   : COMPLIANCE owner=true active=true store=true ticketPresent=true
+12-13 12:33:18.614  3842  3842 I wm_on_stop_called: [28354655,com.android.managedprovisioning.finalization.FinalizationInsideSuwActivity,STOP_ACTIVITY_ITEM,0]
+12-13 12:33:19.084  4217  4217 I MyDPC   : POST /complete HTTP 403
+12-13 12:33:19.085  4217  4217 I MyDPC   : COMPLIANCE ok=false
+12-13 12:33:19.093  3842  3842 I wm_on_restart_called: [28354655,com.android.managedprovisioning.finalization.FinalizationInsideSuwActivity,performRestart,0]
+12-13 12:33:19.096  3842  3842 W ManagedProvisioning: Attempted to start DPC again before result received - ignoring
+12-13 12:33:19.099  3842  3842 I ManagedProvisioning: Setting userProvisioningState for user 0 to: 3
+12-13 12:33:19.103  2725  2942 I wm_finish_activity: [0,28354655,6,com.android.managedprovisioning/.finalization.FinalizationInsideSuwActivity,app-request]
+12-13 12:33:19.105  3842  3842 I ManagedProvisioning: onActivityResult: received requestCode = 1, resultCode = 0
+12-13 12:33:19.105  3842  3842 I wm_on_start_called: [28354655,com.android.managedprovisioning.finalization.FinalizationInsideSuwActivity,handleStartActivity,11]
+12-13 12:33:19.105  3842  3842 I wm_on_activity_result_called: [28354655,com.android.managedprovisioning.finalization.FinalizationInsideSuwActivity,ACTIVITY_RESULT]
+12-13 12:33:19.162  3532  3532 I MyDpcSetup: request=2 result=-1 owner=true
+
+# dpm list-owners
+1 owner:
+User  0: admin=dev.mydpc/.AdminReceiver,DeviceOwner,Affiliated
+# settings get global device_provisioned
+1
+# settings get secure user_setup_complete
+1
+# dumpsys window | grep mCurrentFocus
+  mCurrentFocus=Window{1b7dd24 u0 com.android.launcher3/com.android.launcher3.uioverrides.QuickstepLauncher}

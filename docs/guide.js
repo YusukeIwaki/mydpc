@@ -71,3 +71,40 @@ addEventListener("afterprint", () => {
   closed.forEach(item => { item.open = false; });
   closed.clear();
 });
+
+// 端末や API には接続せず、教材の拡張例で DPC が返す結果を表示する。
+const scenario = document.querySelector("#case");
+const modeErrors = {
+  profile: "候補は [2] だけです。店舗用に必要な完全管理がないため、照会しません。",
+  missing: "候補は [2, 1] ですが、QR の plan が store と一致しないため、照会しません。",
+  refused: "候補と用途は合いますが、POST /mode が 403 でした。申請は拒否されました。",
+  network: "POST /mode が時間切れです。申請の有効性を確認できないため、今回は中止します。",
+};
+const complianceErrors = {
+  owner: "active は true でも、owner が false です。完全管理を確認できないため、確定を依頼しません。",
+  inactive: "active が false です。QR で指定した管理者が無効なため、確定を依頼しません。",
+  denied: "owner と active は true ですが、POST /complete が 403 でした。この返答だけでは登録を取り消せません。",
+};
+
+function showResult(id, state, reason, result) {
+  const card = document.getElementById(id);
+  card.dataset.state = state;
+  card.querySelector("p").textContent = reason;
+  card.querySelector("code").textContent = result;
+}
+
+function showDecision() {
+  const modeError = modeErrors[scenario.value];
+  if (modeError) {
+    showResult("mode-output", "stop", modeError, "RESULT_CANCELED");
+    showResult("compliance-output", "skip", "1 回目で中止したため、登録後の確認には進みません。", "呼び出しなし");
+    return;
+  }
+  showResult("mode-output", "ok", "候補は [2, 1]、QR の用途は店舗用。POST /mode が 200 で fully_managed を返しました。", "RESULT_OK ＋ mode = 1");
+  const error = complianceErrors[scenario.value];
+  showResult("compliance-output", error ? "stop" : "ok",
+    error || "owner と active は true。QR の登録番号を添えた POST /complete が 204 で成功しました。",
+    error ? "RESULT_CANCELED" : "RESULT_OK");
+}
+scenario.addEventListener("change", showDecision);
+showDecision();

@@ -145,6 +145,29 @@ dialog button{position:absolute;top:8px;right:8px;border:0;background:#173f37;co
 .sources li,.refs li{padding-left:4px;margin-bottom:11px}
 .sources a{font:600 15px var(--mono)}
 .sources span{display:block}
+h4{margin:28px 0 10px;font-size:17px;line-height:1.65;color:var(--ink)}
+.inputs,.decision-lab{border:1px solid var(--border);border-radius:16px;background:white;padding:22px;margin:20px 0 26px;font-size:15px}
+.inputs,.verdicts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.inputs{text-align:center;line-height:1.65}
+.inputs>div,.verdicts>div{background:var(--mist);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:5px}
+.inputs .decision{grid-column:1/-1;background:var(--ink);color:white;position:relative}
+.inputs .decision b{color:var(--bright)}
+.inputs .decision:before,.inputs .decision:after{content:"↓";position:absolute;left:50%;transform:translateX(-50%);background:var(--ink);border-radius:50%;width:24px;line-height:24px}
+.inputs .decision:before{top:-17px}.inputs .decision:after{bottom:-17px}
+.inputs figcaption{grid-column:1/-1}
+.inputs span,.verdicts p{font-size:14px}
+.inputs code,.verdicts code{background:none;padding:0;font-weight:700;color:var(--accent)}
+.inputs>div:nth-child(4),.verdicts [data-state=ok]{background:#e8f7d9}
+.inputs>div:nth-child(5),.verdicts [data-state=stop],.log .reject{background:#fff3d9}
+.inputs>div:nth-child(5) code,.verdicts [data-state=stop] code,.log .reject code{color:#86410b}
+.verdicts [data-state=skip] code{color:var(--muted)}
+.decision-lab label{display:block;font-weight:700}
+.decision-lab select{display:block;width:100%;margin:8px 0 16px;padding:11px 8px;background:white;color:var(--ink);border:1px solid var(--accent);border-radius:8px;cursor:pointer;font:inherit}
+.verdicts small{font:12px/1.45 var(--mono);color:var(--muted)}
+.verdicts p{margin:4px 0 10px;line-height:1.7}
+.verdicts code{margin-top:auto}
+.decision-lab figcaption{margin-top:13px}
+.network-checks{padding-left:1.4em}.network-checks li+li{margin-top:10px}
 @media(max-width:1020px){
   .wrap{width:91vw}.layout{grid-template-columns:180px minmax(0,1fr);gap:4%}.toc li{gap:8px}
   .roles{gap:14px;padding:20px 16px}.roles h3{font-size:16px}.barrow{gap:24px}nav{gap:20px}
@@ -158,6 +181,11 @@ dialog button{position:absolute;top:8px;right:8px;border:0;background:#173f37;co
   nav{display:none}.barrow{justify-content:space-between;height:66px}
 }
 @media(max-width:640px){
+  .inputs,.decision-lab{padding:12px;font-size:14px}
+  .inputs>div,.verdicts>div{padding:14px 12px}
+  .inputs,.verdicts{grid-template-columns:minmax(0,1fr);gap:9px}
+  .inputs .decision{margin:6px 0}
+  .inputs .decision:before{top:-14px}.inputs .decision:after{bottom:-14px}
   :root{font-size:15px;scroll-padding-top:80px}.wrap{width:89vw}.barrow{height:62px}.brand{font-size:21px;gap:8px}.brand svg{width:26px}
   .button.compact{font-size:13px;padding:10px 13px}.hero{display:flex;flex-direction:column;gap:18px;padding:36px 0 24px}
   .hero>div{width:100%}.hero p{font-size:15px}.eyebrow{font-size:11px}.cover{width:min(82%,315px)}

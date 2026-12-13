@@ -17,6 +17,8 @@ cd mydpc
 
 [教材の第 8 章](https://yusukeiwaki.github.io/mydpc/#avd)に起動時の処理と AOSP の該当行をまとめました。[実機と Google Play 版の比較](https://yusukeiwaki.github.io/mydpc/verification/setup-wizard.html)と[エミュレーターの検証結果](docs/verification/avd16/README.md)も参照してください。
 
+[第 6 章の拡張実習](https://yusukeiwaki.github.io/mydpc/#mode)では、QR の追加情報と Android が渡す管理モードの候補、IMEI・シリアル番号の有無を確認します。[検証用パッチと実測ログ](docs/verification/decisions/)で登録前後の HTTPS 通信を再現できます。通常版は通信せず、拡張例も教材用の固定値で応答します。[第三者による登録を防ぐ設計](https://yusukeiwaki.github.io/mydpc/#enrollment-security)もあわせて読んでください。
+
 Apple Silicon の Mac で動作確認しました。下記の通常のアプリ用ツールに加え、Android Emulator、Platform Tools、OpenSSL、FFmpeg（libx264 対応）が必要です。初回だけ、足りない SDK パッケージを追加します。
 
 ```sh

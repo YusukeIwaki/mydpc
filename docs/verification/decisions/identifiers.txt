@@ -1,0 +1,22 @@
+# Bun (UTC)
+2026-12-13T03:37:46.882Z GET /mydpc.apk 200
+2026-12-13T03:37:53.614Z POST /mode 200
+2026-12-13T03:38:16.643Z POST /complete 204
+
+# Android logcat (JST)
+12-13 12:37:38.946  3526  3526 I MyDpcSetup: QR accepted, launching ManagedProvisioning
+12-13 12:37:52.747  4278  4278 I MyDPC   : MODE imeiPresent=true serialPresent=true
+12-13 12:37:52.748  4278  4278 I MyDPC   : MODE allowed=[2, 1] store=true ticketPresent=true
+12-13 12:37:53.650  4278  4278 I MyDPC   : POST /mode HTTP 200
+12-13 12:37:53.654  4278  4278 I MyDPC   : MODE ok=true
+12-13 12:38:00.932  4278  4278 I MyDPC   : ADMIN ok=true
+12-13 12:38:15.097  3526  3526 I MyDpcSetup: request=1 result=123 owner=true
+12-13 12:38:15.891  4278  4278 I MyDPC   : COMPLIANCE imeiPresent=false serialPresent=false
+12-13 12:38:15.893  4278  4278 I MyDPC   : COMPLIANCE owner=true active=true store=true ticketPresent=true
+12-13 12:38:16.677  4278  4278 I MyDPC   : POST /complete HTTP 204
+12-13 12:38:16.678  4278  4278 I MyDPC   : COMPLIANCE ok=true
+12-13 12:38:16.762  3526  3526 I MyDpcSetup: request=2 result=-1 owner=true
+
+# dpm list-owners
+1 owner:
+User  0: admin=dev.mydpc/.AdminReceiver,DeviceOwner,Affiliated
