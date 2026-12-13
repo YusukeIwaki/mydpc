@@ -263,6 +263,36 @@ curl -fsS http://127.0.0.1:3131/api/build</code></pre>
           <div class="mine"><time>01:41:00</time><code>COMPLIANCE ok=true</code><span>登録済みと確認して OK を返す</span></div>
         </div>
         <p>最後の行まで進んでも、Google サービスなどの初期設定が残ることがあります。<code>COMPLETE</code> という任意の通知が届かない経路もあります。通知の有無を成功条件にしないでください。</p>
+        <h3 id="pixel17">Pixel 8a 実機で、配信先に GET が 1 件しか来なかったのはなぜ？</h3>
+        <p>Android 17 ベータ版（DP11.261030.003）で QR 登録を試したとき、ngrok で公開した配信先に届いたのは、次の APK 取得リクエスト 1 件だけでした。ホスト名と IP アドレスは省略しています。</p>
+        <pre><code>GET /mydpc.apk HTTP/1.1
+User-Agent: AndroidDownloadManager/17 (Linux; U; Android 17; Pixel 8a Build/DP11.261030.003)
+Accept-Encoding: identity
+X-Forwarded-Proto: https</code></pre>
+        <p><strong>通常版の MyDPC なら、配信先にはこの 1 件だけで登録できます。</strong> APK を取得したのは Android のダウンロードマネージャーです。管理モードの選択と登録後の確認は、端末内で Activity を起動して結果を受け取る処理です。後の章で紹介する <code>POST /mode</code> と <code>POST /complete</code> は通信を追加した拡張例で使います。</p>
+        <p>ここで数えているのは、今回の配信先へのアクセスです。端末全体の通信回数はこの記録からは分かりません。次に、同じ実機のバグレポートで GET の前後を追います。</p>
+        <figure class="log" aria-label="Pixel 8a の実機で観測した登録の流れ">
+          <div><time>19:12:28</time><code>QrScanXActivity</code><span>Google の QR 読み取り画面が開く</span></div>
+          <div><time>19:13:46</time><code>ManagedProvisioning</code><span>QR からの登録処理が始まる</span></div>
+          <div><time>19:13:57</time><code>status=200</code><span>取得履歴の最終更新。33,310,000 バイトを受信</span></div>
+          <div><time>19:13:59</time><code>firstInstallTime</code><span>MyDPC がインストールされる</span></div>
+          <div class="mine"><time>19:14:00</time><code>GetProvisioningModeActivity</code><span>MyDPC に管理モードを問い合わせる</span></div>
+          <div><time>19:14:00</time><code>UserConsentActivity</code><span>管理への同意画面が開く</span></div>
+          <div class="mine"><time>19:14:13</time><code>PolicyComplianceActivity</code><span>MyDPC が登録後の確認を始める</span></div>
+          <div><time>19:14:14</time><code>GoogleServicesActivity</code><span>Google サービスの設定に進む</span></div>
+          <div><time>19:14:25</time><code>NexusLauncherActivity</code><span>Pixel のホーム画面が開く</span></div>
+          <div class="mine"><time>19:14:35</time><code>MainActivity</code><span>MyDPC の通常画面が開く</span></div>
+          <figcaption>2026 年 12 月 13 日、日本時間。緑の行は MyDPC の Activity です。直前のログとは別の実験です。</figcaption>
+        </figure>
+        <h4>どのアプリが Device Owner になった？</h4>
+        <p>この実機では、インストール元に <code>com.google.android.apps.work.clouddpc</code> と記録されていました。端末の管理者を特定するには、バグレポートの <code>Device Owner:</code> 欄を見ます。</p>
+        <pre><code>Device Owner:
+  admin=ComponentInfo{dev.mydpc/dev.mydpc.AdminReceiver}
+  package=dev.mydpc
+  isOrganizationOwnedDevice=true
+  User ID: 0</code></pre>
+        <p><strong>端末全体の管理者は MyDPC です。</strong>この欄と 2 つの Activity の起動・終了は確認できました。今回の記録には MyDPC 自身の <code>MODE ok=true</code> などのログや、実際に返した結果コードは見当たりませんでした。</p>
+        <p class="fine"><a href="https://github.com/YusukeIwaki/mydpc/blob/main/docs/verification/pixel17.txt">配信先のリクエストと端末ログの抜粋を見る</a>。イベントログは時刻と処理名を照合できるよう、必要な項目だけを抜き出しました。</p>
       </section>
       <section id="code">
         <div class="eyebrow">06　/　IMPLEMENTATION</div>

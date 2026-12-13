@@ -42,3 +42,7 @@ node_modules/
 *.log
 !/docs/verification/first-run.log
 !/docs/verification/repeat.log
+
+# Android bug reports contain private device and network data.
+**/bugreport-*.zip
+**/bugreport-*.txt

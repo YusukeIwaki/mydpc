@@ -1,0 +1,44 @@
+Pixel 8a / Android 17 beta / DP11.261030.003 / 2026-12-13 (JST)
+
+【配信先で観測したリクエストから抜粋】
+GET /mydpc.apk HTTP/1.1
+User-Agent: AndroidDownloadManager/17 (Linux; U; Android 17; Pixel 8a Build/DP11.261030.003)
+Accept-Encoding: identity
+X-Forwarded-Proto: https
+
+【端末のダウンロード履歴から抜粋】
+uri=https://[host]/mydpc.apk
+status=200 numfailed=0 lastmod=1797156837435 notificationpackage=com.google.android.apps.work.clouddpc
+total_bytes=33310000
+current_bytes=33310000
+
+【PackageManager / dev.mydpc】
+installerPackageName=com.google.android.apps.work.clouddpc
+firstInstallTime=2026-12-13 19:13:59
+
+【イベントログから時刻・イベント名・コンポーネント名・アクションまたは終了理由を抽出】
+19:07:14.561 wm_create_activity: com.google.android.pixel.setupwizard/.user.WelcomeActivity com.android.setupwizard.WELCOME
+19:12:28.969 wm_create_activity: com.google.android.setupwizard/.qrprovision.QrScanXActivity com.android.setupwizard.QR_CODE_SCAN
+19:12:30.457 wm_create_activity: com.android.managedprovisioning/.networkconnection.EstablishNetworkConnectionActivity android.app.action.ESTABLISH_NETWORK_CONNECTION
+19:12:30.696 wm_create_activity: com.google.android.setupwizard/.network.WifiActivity android.net.wifi.PICK_WIFI_NETWORK
+19:13:46.441 wm_create_activity: com.android.managedprovisioning/.PreProvisioningActivityViaTrustedApp android.app.action.PROVISION_MANAGED_DEVICE_FROM_TRUSTED_SOURCE
+19:13:52.308 wm_create_activity: com.google.android.apps.work.clouddpc/.base.managedprovisioning.PreProvisioningActivityViaTrustedApp android.app.action.ROLE_HOLDER_PROVISION_MANAGED_DEVICE_FROM_TRUSTED_SOURCE
+19:14:00.284 wm_create_activity: dev.mydpc/.GetProvisioningModeActivity android.app.action.GET_PROVISIONING_MODE
+19:14:00.554 wm_finish_activity: dev.mydpc/.GetProvisioningModeActivity app-request
+19:14:00.599 wm_create_activity: com.google.android.apps.work.clouddpc/.base.managedprovisioning.v2.activities.userconsent.UserConsentActivity NULL
+19:14:12.773 wm_create_activity: com.google.android.apps.work.clouddpc/.base.managedprovisioning.v2.activities.provisioning.ProvisioningOrchestratorActivity NULL
+19:14:13.665 wm_create_activity: com.android.managedprovisioning/.finalization.FinalizationForwarderActivity android.app.action.PROVISION_FINALIZATION
+19:14:13.793 wm_create_activity: com.google.android.apps.work.clouddpc/.base.managedprovisioning.finalization.FinalizationInsideSuwActivity android.app.action.ROLE_HOLDER_PROVISION_FINALIZATION
+19:14:13.950 wm_create_activity: dev.mydpc/.PolicyComplianceActivity android.app.action.ADMIN_POLICY_COMPLIANCE
+19:14:14.007 wm_finish_activity: dev.mydpc/.PolicyComplianceActivity app-request
+19:14:14.845 wm_create_activity: com.google.android.gms/.setupservices.GoogleServicesActivity com.google.android.gms.auth.GOOGLE_SERVICES
+19:14:24.437 wm_create_activity: com.google.android.setupwizard/.SetupWizardExitActivity com.android.setupwizard.EXIT
+19:14:25.664 wm_create_activity: com.google.android.apps.nexuslauncher/.NexusLauncherActivity android.intent.action.MAIN
+19:14:35.730 wm_create_activity: dev.mydpc/.MainActivity android.intent.action.MAIN
+
+【DevicePolicyManager / 取得時点】
+  Device Owner:
+    admin=ComponentInfo{dev.mydpc/dev.mydpc.AdminReceiver}
+    package=dev.mydpc
+    isOrganizationOwnedDevice=true
+    User ID: 0
