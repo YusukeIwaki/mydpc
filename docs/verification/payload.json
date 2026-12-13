@@ -1,0 +1,5 @@
+{
+  "android.app.extra.PROVISIONING_DEVICE_ADMIN_COMPONENT_NAME": "dev.mydpc/.AdminReceiver",
+  "android.app.extra.PROVISIONING_DEVICE_ADMIN_PACKAGE_DOWNLOAD_LOCATION": "https://10.0.2.2:3443/mydpc.apk",
+  "android.app.extra.PROVISIONING_DEVICE_ADMIN_PACKAGE_CHECKSUM": "4h99k58ocCyeGn0xmIv5k5Tph2b8orUe9N33uhebqNM"
+}

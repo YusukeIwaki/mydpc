@@ -1,0 +1,20 @@
+<resources>
+    <string name="app_name">MyDPC 初期設定ラボ</string>
+    <string name="setup">MyDPC の初期設定</string>
+    <string name="welcome">ようこそ</string>
+    <string name="welcome_summary">QR コードを読み取って、この端末を MyDPC で管理できるように設定します。</string>
+    <string name="tap_hint">「ようこそ」を 6 回続けてタップしても始められます。</string>
+    <string name="scan">QR コードを読み取る</string>
+    <string name="scanning">QR コードを読み取り中</string>
+    <string name="camera_hint">仮想カメラに実習用の QR コードが映るまでお待ちください。</string>
+    <string name="registered">登録済み</string>
+    <string name="registered_summary">MyDPC がこの端末の Device Owner です。</string>
+    <string name="finish_setup">登録後の確認に進む</string>
+    <string name="interrupted">設定を中断しました</string>
+    <string name="retry">最初の画面に戻る</string>
+    <string name="camera_permission">QR コードの読み取りにはカメラの権限が必要です。</string>
+    <string name="camera_failed">カメラを開けませんでした。%1$s</string>
+    <string name="scan_timeout">QR コードが見つかりません。仮想カメラの動画を確認してください。</string>
+    <string name="invalid_qr">配信先、管理者、APK のいずれかが実習用の設定と異なります。</string>
+    <string name="result_error">Android からの応答は %1$d でした。現在の Device Owner 登録状態は %2$b です。</string>
+</resources>

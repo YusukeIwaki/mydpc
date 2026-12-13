@@ -1,0 +1,5 @@
+1 owner:
+User  0: admin=dev.mydpc/.AdminReceiver,DeviceOwner,Affiliated
+1
+1
+  mCurrentFocus=Window{c5df9a4 u0 com.android.launcher3/com.android.launcher3.uioverrides.QuickstepLauncher}

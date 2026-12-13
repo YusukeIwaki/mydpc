@@ -1,0 +1,18 @@
+12-13 08:04:17.014   949   949 I SetupWizard: [WelcomeActivity] Starting QR provisioning...
+12-13 08:04:17.764   527   542 I ActivityTaskManager: START u0 {act=android.app.action.PROVISION_MANAGED_DEVICE_FROM_TRUSTED_SOURCE cmp=com.android.managedprovisioning/.PreProvisioningActivityViaTrustedApp (has extras)} from uid 10091
+12-13 08:04:17.790   527  1882 I ActivityTaskManager: START u0 {act=android.app.action.PROVISION_MANAGED_DEVICE_FROM_TRUSTED_SOURCE cmp=com.android.managedprovisioning/.PreProvisioningActivityViaTrustedApp (has extras)} from uid 10091
+12-13 08:04:18.011  4863  4863 I ManagedProvisioning: Allowed provisioning modes: [2, 1]
+12-13 08:04:40.741  4863  5855 D ManagedProvisioning: Running task: DownloadPackageTask for user 0
+12-13 08:04:41.885  4863  5855 D ManagedProvisioning: Running task: VerifyPackageTask for user 0
+12-13 08:04:41.891  4863  5855 D ManagedProvisioning: Checking file hash of entire apk file.
+12-13 08:04:41.898  4863  5855 D ManagedProvisioning: Running task: InstallPackageTask for user 0
+12-13 08:04:42.042  4863  5855 D ManagedProvisioning: Package dev.mydpc is successfully installed.
+12-13 08:04:42.421  5907  5907 I MyDPC   : MODE ok=true
+12-13 08:05:01.316  4863  6318 D ManagedProvisioning: Running task: ProvisionFullyManagedDeviceTask for user 0
+12-13 08:05:05.395  5907  5907 I MyDPC   : ADMIN ok=true
+12-13 08:05:21.821  4863  4863 I ManagedProvisioning: Allowed provisioning modes: [2, 1]
+12-13 08:05:21.829  4863  4863 E ManagedProvisioning: Device already provisioned.
+12-13 08:05:51.769  4863  4863 D ManagedProvisioning: The DPC POLICY_COMPLIANCE handler was launched on user UserHandle{0}
+12-13 08:05:51.786  5907  5907 I MyDPC   : COMPLIANCE ok=true
+12-13 08:05:51.797  4863  4863 I ManagedProvisioning: onActivityResult: received requestCode = 1, resultCode = -1
+12-13 08:05:51.851   949   949 I WizardManager: H onExit resultCode=-1 stack=[enterprise_setup,device_owner_setup,qr_provision_flow] [PG:1]

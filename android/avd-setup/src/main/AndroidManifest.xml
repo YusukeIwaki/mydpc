@@ -1,0 +1,29 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <!-- 検証用 AVD の /system/priv-app にだけ配置する。許可リストと対で使う。 -->
+    <uses-permission android:name="android.permission.DISPATCH_PROVISIONING_MESSAGE"
+        tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS"
+        tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" />
+    <queries>
+        <package android:name="dev.mydpc" />
+        <package android:name="com.android.managedprovisioning" />
+    </queries>
+    <application android:label="@string/app_name" android:allowBackup="false"
+        android:icon="@mipmap/ic_launcher" android:theme="@style/AppTheme">
+        <activity android:name=".SetupActivity" android:exported="false"
+            android:excludeFromRecents="true" android:launchMode="singleTop" />
+        <!-- 初期設定完了時にこの別名だけを無効化し、通常の HOME に戻す。 -->
+        <activity-alias android:name=".Welcome" android:targetActivity=".SetupActivity"
+            android:exported="true">
+            <intent-filter android:priority="5">
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.SETUP_WIZARD" />
+            </intent-filter>
+        </activity-alias>
+    </application>
+</manifest>

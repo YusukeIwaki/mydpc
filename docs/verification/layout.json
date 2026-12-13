@@ -1,0 +1,173 @@
+[
+  {
+    "window-title": "Navigation bar",
+    "package": "com.android.systemui",
+    "type": "SYSTEM",
+    "layer": 2,
+    "bounds": "[0,2274][1080,2400]",
+    "content": [
+      {
+        "class": "android.widget.ImageView",
+        "resource-id": "com.android.systemui:id/back",
+        "content-desc": "Back",
+        "interactions": [
+          "CLICKABLE",
+          "FOCUSABLE"
+        ],
+        "bounds": "[124,2274][331,2400]",
+        "center": "[227,2337]"
+      }
+    ]
+  },
+  {
+    "window-title": "",
+    "package": "com.android.systemui",
+    "type": "SYSTEM",
+    "layer": 1,
+    "bounds": "[0,0][1080,63]",
+    "content": [
+      {
+        "class": "android.widget.FrameLayout",
+        "resource-id": "com.android.systemui:id/wifi_combo",
+        "content-desc": "Wifi signal full.",
+        "bounds": "[885,2][931,60]",
+        "center": "[908,31]"
+      },
+      {
+        "class": "android.widget.FrameLayout",
+        "resource-id": "com.android.systemui:id/mobile_combo",
+        "content-desc": "Phone signal full.",
+        "bounds": "[931,2][970,60]",
+        "center": "[950,31]"
+      },
+      {
+        "class": "android.widget.LinearLayout",
+        "resource-id": "com.android.systemui:id/battery",
+        "content-desc": "Battery charging, 100 percent.",
+        "bounds": "[986,0][1006,63]",
+        "center": "[996,31]"
+      }
+    ]
+  },
+  {
+    "window-title": "MyDPC",
+    "package": "dev.mydpc",
+    "type": "APPLICATION",
+    "active": true,
+    "focused": true,
+    "layer": 0,
+    "bounds": "[0,0][1080,2400]",
+    "content": [
+      {
+        "class": "android.widget.ScrollView",
+        "interactions": [
+          "FOCUSABLE"
+        ],
+        "bounds": "[0,0][1080,2400]",
+        "center": "[540,1200]",
+        "children": [
+          {
+            "class": "android.widget.TextView",
+            "text": "MyDPC",
+            "bounds": "[53,126][1027,268]",
+            "center": "[540,197]"
+          },
+          {
+            "class": "android.widget.TextView",
+            "text": "端末の管理状態",
+            "bounds": "[53,268][1027,413]",
+            "center": "[540,340]"
+          },
+          {
+            "class": "android.widget.TextView",
+            "text": "Device Owner に登録済み",
+            "bounds": "[100,497][980,564]",
+            "center": "[540,530]"
+          },
+          {
+            "class": "android.widget.TextView",
+            "text": "この端末全体を MyDPC が管理しています。",
+            "bounds": "[100,564][980,634]",
+            "center": "[540,599]"
+          },
+          {
+            "class": "android.widget.TextView",
+            "text": "isDeviceOwnerApp → true",
+            "bounds": "[100,634][980,725]",
+            "center": "[540,679]"
+          },
+          {
+            "class": "android.widget.TextView",
+            "text": "isAdminActive → true",
+            "bounds": "[100,725][980,785]",
+            "center": "[540,755]"
+          },
+          {
+            "class": "android.widget.TextView",
+            "text": "ロック画面にメッセージを表示",
+            "bounds": "[100,916][980,977]",
+            "center": "[540,946]"
+          },
+          {
+            "class": "android.widget.TextView",
+            "text": "「MyDPC 検証端末」と表示します。表示中は個人の所有者情報よりも優先され、ユーザーは変更できません。",
+            "bounds": "[100,977][980,1163]",
+            "center": "[540,1070]"
+          },
+          {
+            "class": "android.widget.Button",
+            "text": "メッセージを設定",
+            "interactions": [
+              "CLICKABLE",
+              "FOCUSABLE"
+            ],
+            "bounds": "[100,1200][980,1326]",
+            "center": "[540,1263]"
+          },
+          {
+            "class": "android.widget.TextView",
+            "text": "セットアップの記録",
+            "bounds": "[100,1457][980,1518]",
+            "center": "[540,1487]"
+          },
+          {
+            "class": "android.widget.TextView",
+            "text": "この端末で各処理を最後に受けた時刻です。登録の判定には画面上部の現在値を使います。",
+            "bounds": "[100,1518][980,1646]",
+            "center": "[540,1582]"
+          },
+          {
+            "class": "android.widget.TextView",
+            "text": "管理モードの選択　  08:08:09 成功",
+            "bounds": "[100,1646][980,1727]",
+            "center": "[540,1686]"
+          },
+          {
+            "class": "android.widget.TextView",
+            "text": "管理者の有効化　  08:08:33 成功",
+            "bounds": "[100,1727][980,1808]",
+            "center": "[540,1767]"
+          },
+          {
+            "class": "android.widget.TextView",
+            "text": "登録後の確認　  08:08:42 成功",
+            "bounds": "[100,1808][980,1889]",
+            "center": "[540,1848]"
+          },
+          {
+            "class": "android.widget.TextView",
+            "text": "完了通知（任意）　  未受信",
+            "bounds": "[100,1889][980,1970]",
+            "center": "[540,1929]"
+          },
+          {
+            "class": "android.widget.TextView",
+            "text": "Android 12 / API 31 · dev.mydpc",
+            "bounds": "[53,2017][1027,2107]",
+            "center": "[540,2062]"
+          }
+        ]
+      }
+    ]
+  }
+]

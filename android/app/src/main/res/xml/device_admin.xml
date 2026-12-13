@@ -1,0 +1,4 @@
+<device-admin xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- この例ではロック、消去などの従来の管理ポリシーを要求しない。 -->
+    <uses-policies />
+</device-admin>

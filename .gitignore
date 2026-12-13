@@ -1,0 +1,44 @@
+# Editor and OS
+.DS_Store
+.idea/
+*.iml
+
+# Android SDK paths, Gradle caches and build outputs
+/android/local.properties
+/android/.gradle/
+/android/.kotlin/
+/android/**/build/
+/android/**/.cxx/
+/android/**/.externalNativeBuild/
+/android/**/captures/
+*.apk
+*.aab
+*.apks
+*.avd/
+
+# Local configuration, signing keys and test certificates
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+*.key
+*.pem
+*.p12
+*.pfx
+*.crt
+*.csr
+*.srl
+key.properties
+keystore.properties
+
+# Installed dependencies and generated files
+node_modules/
+/server/coverage/
+/server/dist/
+/docs/dist/
+
+# Retain only the two annotated emulator traces referenced in the guide.
+*.log
+!/docs/verification/first-run.log
+!/docs/verification/repeat.log

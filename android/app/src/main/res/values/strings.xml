@@ -1,0 +1,26 @@
+<resources>
+    <string name="app_name">MyDPC</string>
+    <string name="admin_description">端末全体の管理を学ぶためのアプリです。操作するとロック画面のメッセージを変更できます。</string>
+    <string name="owner_yes">Device Owner に登録済み</string>
+    <string name="owner_no">Device Owner 未登録</string>
+    <string name="owner_detail">MyDPC がこの端末全体を管理しています。</string>
+    <string name="regular_detail">登録するには、初期設定の「ようこそ」画面から QR コードを読み取ってください。</string>
+    <string name="experiment">ロック画面のメッセージ</string>
+    <string name="experiment_detail">「MyDPC 検証端末」を個人の所有者情報より優先して表示します。</string>
+    <string name="lock_text">MyDPC 検証端末</string>
+    <string name="owner_required">Device Owner に登録すると使えます。</string>
+    <string name="policy_error">管理状態が変わったか、この端末ではメッセージを変更できません。</string>
+    <string name="policy_active">「MyDPC 検証端末」を表示中です。ロック画面で確認できます。</string>
+    <string name="events">セットアップの記録</string>
+    <string name="event_hint">各処理を最後に受けた時刻です。完了通知が届かない端末もあります。</string>
+    <string name="mode">管理モードの選択</string>
+    <string name="admin">管理者の有効化</string>
+    <string name="compliance">登録後の確認</string>
+    <string name="complete">完了通知（任意）</string>
+    <string name="empty">未受信</string>
+    <string name="event_ok">成功</string>
+    <string name="event_cancel">中止</string>
+    <string name="event_format">%1$s　%2$s</string>
+    <string name="version_format">Android %1$s  /  API %2$d　·　%3$s</string>
+    <string name="about">MyDPC について</string>
+</resources>

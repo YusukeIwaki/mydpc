@@ -1,0 +1,6 @@
+Material Symbols Outlined — Google, Apache License 2.0
+https://github.com/google/material-design-icons
+https://fonts.gstatic.com/s/i/short-term/release/materialsymbolsoutlined/{symbol}/default/24px.xml
+
+The Android vectors use Material theme tint in Compose. The launcher uses
+the system accent palette. Original glyph paths are unchanged.

@@ -1,0 +1,6 @@
+<resources>
+    <!-- Compose の描画開始まで使うウィンドウ。起動時も端末の明暗設定に従う。 -->
+    <style name="AppTheme" parent="android:style/Theme.DeviceDefault.DayNight">
+        <item name="android:windowNoTitle">true</item>
+    </style>
+</resources>
