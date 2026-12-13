@@ -263,14 +263,18 @@ curl -fsS http://127.0.0.1:3131/api/build</code></pre>
           <div class="mine"><time>01:41:00</time><code>COMPLIANCE ok=true</code><span>登録済みと確認して OK を返す</span></div>
         </div>
         <p>最後の行まで進んでも、Google サービスなどの初期設定が残ることがあります。<code>COMPLETE</code> という任意の通知が届かない経路もあります。通知の有無を成功条件にしないでください。</p>
-        <h3 id="pixel17">Pixel 8a 実機で、配信先に GET が 1 件しか来なかったのはなぜ？</h3>
-        <p>Android 17 ベータ版（DP11.261030.003）で QR 登録を試したとき、ngrok で公開した配信先に届いたのは、次の APK 取得リクエスト 1 件だけでした。ホスト名と IP アドレスは省略しています。</p>
+        <h3 id="pixel17">実機での登録例｜Pixel 8a（Android 17）</h3>
+        <p>Pixel 8a（Android 17 ベータ版、ビルド DP11.261030.003）で QR コードを読み取り、MyDPC を Device Owner に登録した例です。配信サーバーに届いたリクエストと、同じ端末のバグレポートを見比べてみましょう。</p>
+        <p><a href="https://github.com/YusukeIwaki/mydpc/blob/main/docs/verification/pixel17.txt">実際のリクエストヘッダーと端末ログの抜粋を見る</a></p>
+        <h4>配信サーバーで受け取った HTTP リクエスト</h4>
+        <p>ngrok 経由で届いた APK 取得時の記録です。ホスト名と IP アドレスを含むヘッダーは省略しています。</p>
         <pre><code>GET /mydpc.apk HTTP/1.1
 User-Agent: AndroidDownloadManager/17 (Linux; U; Android 17; Pixel 8a Build/DP11.261030.003)
 Accept-Encoding: identity
 X-Forwarded-Proto: https</code></pre>
-        <p><strong>通常版の MyDPC なら、配信先にはこの 1 件だけで登録できます。</strong> APK を取得したのは Android のダウンロードマネージャーです。管理モードの選択と登録後の確認は、端末内で Activity を起動して結果を受け取る処理です。後の章で紹介する <code>POST /mode</code> と <code>POST /complete</code> は通信を追加した拡張例で使います。</p>
-        <p>ここで数えているのは、今回の配信先へのアクセスです。端末全体の通信回数はこの記録からは分かりません。次に、同じ実機のバグレポートで GET の前後を追います。</p>
+        <p><code>GET /mydpc.apk</code> は取得したファイルを、<code>User-Agent</code> の <code>AndroidDownloadManager/17</code> は Android のダウンロードマネージャーが取得を担当したことを示します。</p>
+        <h4>端末ログで追う、QR の読み取りからホーム画面まで</h4>
+        <p>バグレポートのダウンロード履歴、インストール情報、Activity の起動記録を時刻順に並べました。APK の取得後、Android が MyDPC の 2 つの Activity をどのタイミングで呼び出したかに注目してください。</p>
         <figure class="log" aria-label="Pixel 8a の実機で観測した登録の流れ">
           <div><time>19:12:28</time><code>QrScanXActivity</code><span>Google の QR 読み取り画面が開く</span></div>
           <div><time>19:13:46</time><code>ManagedProvisioning</code><span>QR からの登録処理が始まる</span></div>
@@ -292,7 +296,7 @@ X-Forwarded-Proto: https</code></pre>
   isOrganizationOwnedDevice=true
   User ID: 0</code></pre>
         <p><strong>端末全体の管理者は MyDPC です。</strong>この欄と 2 つの Activity の起動・終了は確認できました。今回の記録には MyDPC 自身の <code>MODE ok=true</code> などのログや、実際に返した結果コードは見当たりませんでした。</p>
-        <p class="fine"><a href="https://github.com/YusukeIwaki/mydpc/blob/main/docs/verification/pixel17.txt">配信先のリクエストと端末ログの抜粋を見る</a>。イベントログは時刻と処理名を照合できるよう、必要な項目だけを抜き出しました。</p>
+        <p class="fine">今回、この配信先へのアクセスは APK 取得の 1 件だけでした。通常版の MyDPC は管理モードの選択も登録後の確認も端末内で行います。後の章で紹介する <code>POST /mode</code> と <code>POST /complete</code> は、判定をサーバーに任せる拡張例で使います。</p>
       </section>
       <section id="code">
         <div class="eyebrow">06　/　IMPLEMENTATION</div>
