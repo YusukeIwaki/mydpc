@@ -1,46 +1,93 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>「ようこそ」が出る条件｜MyDPC 実験ノート</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#f5f7f6;color:#132f3d;font:16px/1.82 system-ui,sans-serif;overflow-wrap:anywhere}main{max-width:1000px;margin:auto;padding:44px 26px 70px}header{border-top:5px solid #0b7366;padding-top:18px}small{font-weight:700;letter-spacing:.07em;color:#116d63}h1{text-wrap:balance;font-size:clamp(26px,4vw,41px);letter-spacing:-.04em;line-height:1.4;margin:15px 0}h2{font-size:22px;margin:34px 0 12px}h3{font-size:21px;margin:2px 0 15px}p{margin:10px 0}a{color:#006b65;text-underline-offset:3px}code,pre{font: .91em/1.58 ui-monospace,monospace;overflow-wrap:anywhere}code{background:#e4eced;border-radius:4px;padding:2px 4px}pre{background:#142e3c;color:#ecfbfa;padding:16px 18px;white-space:pre-wrap;border-radius:9px}.compare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin:26px 0 16px}article{background:white;border:1px solid #d6e1e3;border-radius:16px;padding:22px}ol{padding:0;list-style:none;margin:0}li{border-left:3px solid #13796a;padding:10px 13px;background:#ecf7f3;margin-bottom:5px;line-height:1.6}li+li:before{content:"↓";margin-right:6px}li b{display:inline}li span{display:block;font-size:14px;color:#365460}article+article li{background:#f0f3fb;border-color:#5266af}article+article small{color:#425494}article p,details p,footer{font-size:14px}section{background:white;border:1px solid #d6e1e3;border-radius:12px;padding:0 20px}details{padding:12px 0}summary{font-weight:700;cursor:pointer}summary span{font-size:14px;color:#44606c}details+details{border-top:1px solid #dde5e7}footer{border-top:1px solid #c6d6dc;margin-top:32px;padding-top:12px;color:#43616b} @media(max-width:680px){main{padding:21px 16px}.compare{grid-template-columns:1fr}article{padding:17px}section{padding:0 12px}}
-</style><main>
-<header><small>MyDPC　/　実験ノート　　2026.12.13</small>
-<h1>初期化しても<wbr>「ようこそ」が出ないのはなぜ？</h1>
-<p>同じ Android 17（API 37.2）で、初期設定を担当するアプリを比べました。Pixel 8a と Google Play 版エミュレーターには、どちらにも Play ストアと ManagedProvisioning が入っています。差が出たのは、管理用の QR を受け取るまでの処理です。</p></header>
-<div class="compare">
-<article><small>実機　/　搭載されている画面</small><h3>Pixel 8a</h3>
-<ol><li><b>Google の初期設定アプリ</b><span>SetupWizardPrebuilt_versioned.apk</span></li><li><b>「ようこそ」画面</b><span>Pixel 版と Google 標準版に WelcomeActivity が 1 件ずつ</span></li><li><b>管理用 QR の読み取り</b><span>Google 標準版の QrScanXActivity が担当</span></li></ol>
-<p>Pixel 版の APK は <code>SetupWizardPixelPrebuilt_versioned.apk</code> です。初期設定済みの実機を ADB で照会し、初期化や QR 登録は行っていません。</p></article>
-<article><small>仮想端末　/　初回起動で観測した動作</small><h3>Google Play 版 AVD</h3>
-<ol><li><b>エミュレーター用の初期設定アプリ</b><span>GoogleSdkSetup.apk</span></li><li><b>端末を初期設定済みにする</b><span>GoogleSdkSetup が device_provisioned に 1 を設定</span></li><li><b>ホーム画面へ進む</b><span>「ようこそ」と管理用 QR の画面は両方とも 0 件</span></li></ol>
-<p>新しい AVD（Android Virtual Device）で起動ログと APK を確認しました。Play ストアへのログインは行っていません。</p></article>
-</div>
-<p><a href="https://developer.android.com/studio/run/emulator-commandline">エミュレーターの -wipe-data</a> はユーザーデータを初期状態に戻します。元のシステムイメージに含まれていない APK は、初期化しても追加されません。</p>
-<h2>初期化する前に ADB で区別する</h2>
-<p>先に <code>adb devices</code> でシリアルを確認し、下の 1 行目を対象の端末に合わせます。どのコマンドも端末の状態を読み取るだけです。</p>
-<pre>device=emulator-5556
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pixel 8a と Google Play 版 AVD の初期設定アプリの違い ｜ MyDPC</title>
+  <link rel="stylesheet" href="../style.css">
+  <style>.page{grid-template-columns:minmax(0,1fr)} main{margin:0 auto;width:100%;max-width:916px}</style>
+</head>
+<body>
+<header class="topnav">
+  <div class="topnav-inner">
+    <a class="product" href="../"><svg viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6" fill="#1868DB"/><path d="M12 4.5 18 7v5c0 4-2.6 6.3-6 7.5C8.6 18.3 6 16 6 12V7z" fill="#fff"/><path d="m9.2 12 2 2 3.8-4" fill="none" stroke="#1868DB" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>MyDPC</a>
+    <nav class="topnav-links" aria-label="主な章"><a href="../#flow">仕組み</a><a href="../#setup">手順</a><a href="../#avd">エミュレーター</a><a href="https://github.com/YusukeIwaki/mydpc">GitHub</a></nav>
+  </div>
+</header>
+<div class="page">
+<main>
+<div class="content">
+  <ol class="breadcrumbs"><li><a href="../">MyDPC</a></li><li><a href="../#avd">エミュレーターで試す</a></li><li>検証メモ</li></ol>
+  <h1>Google Play 版 AVD で「ようこそ」画面が出ない理由</h1>
+  <p class="lede">同じ Android 17（API 37.2）の Pixel 8a と Google Play 版エミュレーターで、初期設定を担当するアプリを比べました。どちらにも Play ストアと ManagedProvisioning は入っています。違いは、管理用の QR を受け取る画面があるかどうかでした。</p>
+  <div class="meta"><span class="lozenge">2026 年 12 月 13 日</span><span>ARM64 版イメージと Pixel 8a で確認</span></div>
+
+  <div class="cards">
+    <div class="card">
+      <h4>Pixel 8a <span class="lozenge success">QR の入口あり</span></h4>
+      <p class="small">実機に入っている画面</p>
+      <ol class="steps" style="margin-top:12px">
+        <li><b>Google の初期設定アプリ</b><p><code>SetupWizardPrebuilt_versioned.apk</code></p></li>
+        <li><b>「ようこそ」画面</b><p>Pixel 版と Google 標準版に WelcomeActivity が 1 つずつ</p></li>
+        <li><b>管理用 QR の読み取り</b><p>Google 標準版の QrScanXActivity</p></li>
+      </ol>
+      <p class="small">Pixel 版の APK は <code>SetupWizardPixelPrebuilt_versioned.apk</code> です。初期設定済みの実機を ADB で調べただけで、初期化や QR 登録はしていません。</p>
+    </div>
+    <div class="card">
+      <h4>Google Play 版 AVD <span class="lozenge removed">QR の入口なし</span></h4>
+      <p class="small">初回起動で観察した動き</p>
+      <ol class="steps" style="margin-top:12px">
+        <li><b>エミュレーター用の初期設定アプリ</b><p><code>GoogleSdkSetup.apk</code></p></li>
+        <li><b>端末を初期設定済みにする</b><p>GoogleSdkSetup が <code>device_provisioned</code> を 1 にする</p></li>
+        <li><b>ホーム画面へ進む</b><p>「ようこそ」と管理用 QR の画面はどちらも 0 件</p></li>
+      </ol>
+      <p class="small">新しく作った AVD で起動ログと APK を確認しました。Play ストアにはログインしていません。</p>
+    </div>
+  </div>
+  <p><a href="https://developer.android.com/studio/run/emulator-commandline">エミュレーターの <code>-wipe-data</code></a> はユーザーデータを初期状態に戻すだけです。元のシステムイメージにない APK は、初期化しても入りません。</p>
+
+  <h2 style="margin-top:48px">初期化する前に ADB で見分ける</h2>
+  <p><code>adb devices</code> でシリアル番号を確認し、1 行目を対象の端末に合わせます。どのコマンドも端末の状態を読むだけです。</p>
+  <pre><code>device=emulator-5556
 adb -s "$device" shell pm path com.google.android.setupwizard
 adb -s "$device" shell pm path com.google.android.pixel.setupwizard
 adb -s "$device" shell pm path com.google.android.googlesdksetup
 adb -s "$device" shell cmd package query-activities --brief --query-flags 512 -a com.android.setupwizard.WELCOME
-adb -s "$device" shell cmd package query-activities --brief --query-flags 512 -a com.android.setupwizard.QR_CODE_SCAN</pre>
-<p><a href="https://developer.android.com/reference/android/content/pm/PackageManager#MATCH_DISABLED_COMPONENTS">512 は無効なコンポーネントも検索する指定</a>です。今回の Pixel では、この指定を外すと QR の検索結果は 0 件になりました。指定すると <code>com.google.android.setupwizard/.qrprovision.QrScanXActivity</code> が 1 件返ります。メーカー独自の初期設定アプリでは、別の名前を使う場合があります。</p>
-<h2>検証した Google Play 版のイメージ</h2>
-<p>5 種類とも GoogleSdkSetup が起動し、ホーム画面へ進みました。各行を開くと、SDK のパッケージ名とログを確認できます。</p><section><details><summary>Android 17　<span>API 37.2 ・ r7</span></summary>
-<p><code>system-images;android-37.2;google_apis_playstore_ps16k;arm64-v8a</code></p>
-<p>初回起動のログから抜粋</p><pre>12-13 10:19:36.901  1365  1365 I GoogleSdkSetup: Successfully set device_provisioned to 1</pre>
-<p>起動後はホーム画面。<code>device_provisioned</code> と <code>user_setup_complete</code> はともに 1。無効な Activity を検索対象に含めても、WELCOME と QR_CODE_SCAN はどちらも 0 件でした。</p></details><details><summary>Android 17　<span>API 37.1 ・ r9</span></summary>
-<p><code>system-images;android-37.1;google_apis_playstore_ps16k;arm64-v8a</code></p>
-<p>初回起動のログから抜粋</p><pre>12-13 10:22:58.851   645   645 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10000100 cmp=com.google.android.googlesdksetup/.DefaultActivity …</pre>
-<p>起動後はホーム画面。<code>device_provisioned</code> と <code>user_setup_complete</code> はともに 1。無効な Activity を検索対象に含めても、WELCOME と QR_CODE_SCAN はどちらも 0 件でした。</p></details><details><summary>Android 17　<span>API 37.0 ・ r8</span></summary>
-<p><code>system-images;android-37.0;google_apis_playstore;arm64-v8a</code></p>
-<p>初回起動のログから抜粋</p><pre>12-13 10:20:32.216  1248  1248 I GoogleSdkSetup: Successfully set device_provisioned to 1</pre>
-<p>起動後はホーム画面。<code>device_provisioned</code> と <code>user_setup_complete</code> はともに 1。無効な Activity を検索対象に含めても、WELCOME と QR_CODE_SCAN はどちらも 0 件でした。</p></details><details><summary>Android 16　<span>API 36.1 ・ r4</span></summary>
-<p><code>system-images;android-36.1;google_apis_playstore;arm64-v8a</code></p>
-<p>初回起動のログから抜粋</p><pre>12-13 10:21:25.661  1329  1329 I GoogleSdkSetup: Successfully set device_provisioned to 1</pre>
-<p>起動後はホーム画面。<code>device_provisioned</code> と <code>user_setup_complete</code> はともに 1。無効な Activity を検索対象に含めても、WELCOME と QR_CODE_SCAN はどちらも 0 件でした。</p></details><details><summary>Android 16　<span>API 36 ・ r7</span></summary>
-<p><code>system-images;android-36;google_apis_playstore;arm64-v8a</code></p>
-<p>初回起動のログから抜粋</p><pre>12-13 10:22:01.957  1227  1227 I GoogleSdkSetup: Successfully set device_provisioned to 1</pre>
-<p>起動後はホーム画面。<code>device_provisioned</code> と <code>user_setup_complete</code> はともに 1。無効な Activity を検索対象に含めても、WELCOME と QR_CODE_SCAN はどちらも 0 件でした。</p></details></section>
-<h2>6 回のタップを試すには</h2>
-<p>今回の検証では Android 12 の Google APIs 版（API 31、r11）に <code>SetupWizardPrebuilt.apk</code> がありました。検証用のコピーで初期設定のスキップを解除し、<a href="https://github.com/googlesamples/android-testdpc/blob/master/README.md">「ようこそ」の同じ場所を 6 回タップする手順</a>で MyDPC を Device Owner に登録できました。このイメージの <code>com.android.vending</code> は LicenseChecker.apk です。Play ストアを使えるかどうかはパッケージ名だけで判断できません。</p>
-<footer>検証範囲は上記の ARM64 版イメージと Pixel 8a です。ほかのイメージや実機での登録可否は未確認です。</footer>
-</main></html>
+adb -s "$device" shell cmd package query-activities --brief --query-flags 512 -a com.android.setupwizard.QR_CODE_SCAN</code></pre>
+  <p><code>--query-flags 512</code> は<a href="https://developer.android.com/reference/android/content/pm/PackageManager#MATCH_DISABLED_COMPONENTS">無効なコンポーネントも検索する指定</a>です。今回の Pixel では、これを外すと QR の検索結果が 0 件になり、付けると <code>com.google.android.setupwizard/.qrprovision.QrScanXActivity</code> が 1 件返りました。メーカー独自の初期設定アプリでは、別の名前を使っていることがあります。</p>
+
+  <h2 style="margin-top:48px">検証した Google Play 版のイメージ</h2>
+  <p>5 種類とも GoogleSdkSetup が起動してホーム画面に進みました。起動後は <code>device_provisioned</code> と <code>user_setup_complete</code> がどちらも 1 で、無効な Activity まで検索しても WELCOME と QR_CODE_SCAN は 0 件でした。</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Android</th><th>API・リビジョン</th><th>SDK のパッケージ名</th></tr></thead>
+    <tbody>
+      <tr><td>17</td><td>37.2・r7</td><td><code>system-images;android-37.2;google_apis_playstore_ps16k;arm64-v8a</code></td></tr>
+      <tr><td>17</td><td>37.1・r9</td><td><code>system-images;android-37.1;google_apis_playstore_ps16k;arm64-v8a</code></td></tr>
+      <tr><td>17</td><td>37.0・r8</td><td><code>system-images;android-37.0;google_apis_playstore;arm64-v8a</code></td></tr>
+      <tr><td>16</td><td>36.1・r4</td><td><code>system-images;android-36.1;google_apis_playstore;arm64-v8a</code></td></tr>
+      <tr><td>16</td><td>36・r7</td><td><code>system-images;android-36;google_apis_playstore;arm64-v8a</code></td></tr>
+    </tbody>
+  </table></div>
+  <details><summary>初回起動のログ（抜粋）</summary>
+    <pre><code># API 37.2
+12-13 10:19:36.901  1365  1365 I GoogleSdkSetup: Successfully set device_provisioned to 1
+# API 37.1
+12-13 10:22:58.851   645   645 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10000100 cmp=com.google.android.googlesdksetup/.DefaultActivity …
+# API 37.0
+12-13 10:20:32.216  1248  1248 I GoogleSdkSetup: Successfully set device_provisioned to 1
+# API 36.1
+12-13 10:21:25.661  1329  1329 I GoogleSdkSetup: Successfully set device_provisioned to 1
+# API 36
+12-13 10:22:01.957  1227  1227 I GoogleSdkSetup: Successfully set device_provisioned to 1</code></pre>
+  </details>
+
+  <h2 style="margin-top:48px">6 回タップを試せたイメージ</h2>
+  <p>Android 12 の Google APIs 版（API 31、r11）には <code>SetupWizardPrebuilt.apk</code> が入っていました。検証用のコピーで初期設定のスキップを解除し、<a href="https://github.com/googlesamples/android-testdpc/blob/master/README.md">「ようこそ」の同じ場所を 6 回タップする手順</a>で MyDPC を Device Owner に登録できました。このイメージの <code>com.android.vending</code> は LicenseChecker.apk です。パッケージ名だけでは Play ストアが使えるかどうかは分かりません。</p>
+  <p>Android 16 では、AOSP 版のイメージに Google Setup Wizard を追加する方法を<a href="../#avd">ガイドの 8 章</a>にまとめています。</p>
+
+  <footer><p>確認したのは上記の ARM64 版イメージと Pixel 8a だけです。ほかのイメージや実機で登録できるかは確認していません。</p></footer>
+</div>
+</main>
+</div>
+</body>
+</html>
