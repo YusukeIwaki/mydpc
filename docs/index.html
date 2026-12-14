@@ -387,13 +387,7 @@ val matches = accepted &amp;&amp; store</code></pre>
         <div class="note"><strong>Android に返すのは Activity の結果です</strong>Google Setup Wizard が MyDPC に特定の HTTP ステータスを要求することはありません。サーバーに何を問い合わせ、応答をどう判断に使うかは、DPC の開発者が決めます。通常版のように端末内だけで判断することもできます。</div>
         <p>実際の登録サーバーなら、まず登録番号で申請を探します。期限切れや取り消し済みなら拒否し、有効なら申請に記録された用途に応じて管理方法を指示します。QR に「店舗用」と書いてあるだけでは、会社がその端末の利用を承認したとは言えません。</p>
         <details><summary>初期設定アプリから DPC まで、どこで値を渡すのか</summary>
-          <p>通常版の検証用 <code>SetupActivity</code> は QR の 3 項目を選んで渡します。拡張例では QR に項目を加えるとともに、読み取った JSON から次のように Bundle を組み立てて、登録開始の Intent に入れています。</p>
-          <pre><code>val qr = data.getJSONObject(EXTRA_PROVISIONING_ADMIN_EXTRAS_BUNDLE)
-val extras = PersistableBundle().apply {
-    putString("dev.mydpc.plan", qr.getString("dev.mydpc.plan"))
-    putString("dev.mydpc.ticket", qr.getString("dev.mydpc.ticket"))
-}
-request.putExtra(EXTRA_PROVISIONING_ADMIN_EXTRAS_BUNDLE, extras)</code></pre>
+          <p>拡張例では Bun が QR に <code>PROVISIONING_ADMIN_EXTRAS_BUNDLE</code> を加えます。Google Setup Wizard が QR を読み、Android が MyDPC の起動時に <code>PersistableBundle</code> として渡します。</p>
           <p>Android 16 の <a href="https://android.googlesource.com/platform/packages/apps/ManagedProvisioning/+/android-16.0.0_r1/src/com/android/managedprovisioning/preprovisioning/PreProvisioningActivityController.java#807">最初の Intent を組み立てる処理</a>で、Bundle と許可されたモードの両方を確認できます。</p>
         </details>
 
@@ -484,15 +478,13 @@ finish()</code></pre>
           <div><time>12:15:53</time><code>ADMIN ok=true</code><span>管理者の有効化を端末で確認</span></div>
           <div class="mine"><time>12:16:08</time><code>POST /complete → 204</code><span>MyDPC が登録後に確定を依頼</span></div>
         </figure>
-        <p class="fine">緑の行は DPC からの通信です。時刻は日本時間。接続先はエミュレーターから開発 PC に届く <code>https://10.0.2.2:48743/</code> です。インターネット上の本番サーバーや実機での疎通は検証していません。</p>
+        <p class="fine">緑の行は DPC からの通信です。Android 16 の旧検証環境での記録です。時刻は日本時間。接続先はエミュレーターから開発 PC に届く <code>https://10.0.2.2:48743/</code> です。インターネット上の本番サーバーや実機での疎通は検証していません。</p>
         <h4 id="rejected">中断と再確認で、Android に返す結果はどう変わる？</h4>
         <p>店舗端末の登録後に、管理者の承認がまだ済んでいない場合を試します。画面の「403」は教材のサーバーが返した値です。この時点では、MyDPC は Android に何も返していません。</p>
-        <div class="screens">
-          <figure><a href="images/denied.png"><img loading="lazy" src="images/denied.png" alt="MyDPC が未承認のため、もう一度確認と実習を中断を表示した画面"></a><figcaption><b>① 確認待ち</b>画面を開いたまま、利用者の操作を待ちます。</figcaption></figure>
-          <figure><a href="images/stopped.png"><img loading="lazy" src="images/stopped.png" alt="検証用の初期設定アプリが設定を中断した画面"></a><figcaption><b>② 中断した場合</b>MyDPC が <code>RESULT_CANCELED</code> を返します。この実習ではホームへ進みません。</figcaption></figure>
-          <figure><a href="images/avdowner.png"><img loading="lazy" src="images/avdowner.png" alt="登録後に起動した MyDPC で管理者と所有者がともに true"></a><figcaption><b>③ 承認を確認できた場合</b>MyDPC が <code>RESULT_OK</code> を返します。画像は初期設定後の表示例です。</figcaption></figure>
-        </div>
-        <p>① の画面で「実習を中断」を押すと ② に、承認後に「もう一度確認」を押すと ③ に進みます。<strong>Android 16 の実習では、自作の初期設定アプリもサーバーに登録結果を問い合わせます。</strong>この照会が <code>GET /status</code> です。MyDPC が登録を確定するまで、初期設定は完了しません。</p>
+        <figure class="screens decision-example">
+          <a href="images/denied.png"><img loading="lazy" src="images/denied.png" alt="MyDPC が未承認のため、もう一度確認と実習を中断を表示した画面"></a>
+          <figcaption>「実習を中断」を押すと MyDPC は <code>RESULT_CANCELED</code> を返します。管理者が承認した後に「もう一度確認」を押すと、登録を確定して <code>RESULT_OK</code> を返します。中断後にどの画面が開くかは、Android と初期設定アプリの処理によって変わります。</figcaption>
+        </figure>
         <p class="fine"><a href="https://github.com/YusukeIwaki/mydpc/tree/main/docs/verification/decisions">拡張用パッチと再現手順</a>に従って、<code>MYDPC_HOLD=1 bun run avd</code> で試せます。通常版の実習にサーバーの承認はありません。</p>
         <h4 id="google-setup-12">Android 12 の Google Setup Wizard ではどうなった？</h4>
         <p>同じ MyDPC を、Google APIs 版の新しい AVD に QR から入れました。ここでは Google の初期設定アプリが動いています。<strong>「実習を中断」を押すと、同じ確認画面が再び開きました。</strong> ログを追うと、ボタンが効かなかったように見える理由が分かります。</p>
@@ -511,7 +503,7 @@ finish()</code></pre>
         <p>この環境で、未承認のたびに MyDPC が自動で <code>RESULT_CANCELED</code> を返すと、初期設定アプリが何度も MyDPC を呼び直すおそれがあります。<strong>拒否の理由を表示して利用者の操作を待つ</strong>ことで、自動的な再送を避けられます。</p>
         <details><summary>Android 12 と 16 で何が違った？</summary>
           <p>公開ソースでは、Android 12 の最終処理は <a href="https://android.googlesource.com/platform/packages/apps/ManagedProvisioning/+/android-12.0.0_r1/src/com/android/managedprovisioning/finalization/FinalizationActivityBase.java#85">onCreate()</a> で始まり、<a href="https://android.googlesource.com/platform/packages/apps/ManagedProvisioning/+/android-12.0.0_r1/src/com/android/managedprovisioning/finalization/FinalizationInsideSuwActivity.java#53">キャンセルを受け取ると完了を記録せずに結果を返します</a>。Android 16 では <a href="https://android.googlesource.com/platform/packages/apps/ManagedProvisioning/+/android-16.0.0_r1/src/com/android/managedprovisioning/finalization/FinalizationActivityBase.java#106">onStart()</a> からも処理が始まるため、画面の再開時にもう一度実行され得ます。</p>
-          <p>Google の <code>EnterpriseSetupWrapper</code> がキャンセルを受けて再実行を選んだことは、<a href="https://github.com/YusukeIwaki/mydpc/blob/main/docs/verification/decisions/android12-google.txt">Android 12 の実測ログ</a>で確認しました。OS と初期設定アプリの両方が違うため、すべての端末で同じ動きをするとは限りません。</p>
+          <p>Google の <code>EnterpriseSetupWrapper</code> がキャンセルを受けて再実行を選んだことは、<a href="https://github.com/YusukeIwaki/mydpc/blob/main/docs/verification/decisions/android12-google.txt">Android 12 の実測ログ</a>で確認しました。OS や Google Setup Wizard のバージョンによって、すべての端末で同じ動きをするとは限りません。</p>
         </details>
         <p class="fine">Android 12 は Google APIs 版（API 31、r11）の検証用コピーで初期設定を有効にしました。Google サービスの設定画面で検証を終了しました。規約への同意やホームへの移動は行っていません。</p>
         <h4>自分の API に接続するときの確認点</h4>
@@ -547,7 +539,7 @@ lifecycleScope.launch {
 }</code></pre>
           <p>呼び出し全体の上限は OkHttp で 10 秒にしました。これは教材で決めた待ち時間です。<strong>この API での HTTP 403 は明示的な拒否、時間切れは判断が届いていない状態</strong>です。実運用で再試行させるなら、サーバーが同じ申請を二重に登録しないようにし、通信失敗のまま自動承認しない設計にします。</p>
         </details>
-        <p>実習の <a href="https://developer.android.com/reference/android/app/admin/DevicePolicyManager#EXTRA_PROVISIONING_ALLOW_OFFLINE"><code>PROVISIONING_ALLOW_OFFLINE</code></a> は、Android にオフラインでのプロビジョニングを許可する設定です。このフラグが有効な AVD でも DPC の HTTPS 通信は成功しました。通常の端末では初期設定アプリや回線の条件が異なるため、対象機種で接続を確かめてください。</p>
+        <p>この実習では、初期設定中の Android から開発 PC に接続します。回線や初期設定アプリによって通信できる範囲が変わるため、実機でも対象のサーバーに接続できるか確かめてください。</p>
         <p class="fine">仕様を確認するには、Android の <a href="https://developer.android.com/reference/android/app/admin/DevicePolicyManager#ACTION_GET_PROVISIONING_MODE">モード選択</a>、<a href="https://developer.android.com/reference/android/app/admin/DevicePolicyManager#ACTION_ADMIN_POLICY_COMPLIANCE">登録後の確認</a>、<a href="https://developer.android.com/develop/connectivity/network-ops/connecting">ネットワーク通信</a>、<a href="https://developer.android.com/develop/connectivity/network-ops/reading-network-state">ネットワーク状態の読み方</a>を参照してください。</p>
         <h3 id="enrollment-security">QR の写真が第三者に渡ったら？</h3>
         <p>店舗 A に送った QR を、別の人が自分の端末で先に読み取ったとします。QR も APK も本物なので、チェックサムは一致します。<strong>本物の APK を入れた端末が、会社の管理対象とは限りません。</strong></p>
@@ -575,14 +567,14 @@ const checksum = digest.toString("base64url");
 const qr = await QRCode.toDataURL(JSON.stringify(payload), {
   errorCorrectionLevel: "M", margin: 4, scale: 10,
 });</code></pre>
-        <p>通常版は QR 作成と APK 配信までを Bun が担当し、MyDPC 自身に <code>INTERNET</code> 権限は要りません。<code>/mode</code>、<code>/complete</code>、<code>/status</code> が使えるのは、<a href="https://github.com/YusukeIwaki/mydpc/tree/main/docs/verification/decisions">拡張用パッチ</a>を適用した <code>bun run avd</code> だけです。</p>
+        <p>通常版は QR 作成と APK 配信までを Bun が担当し、MyDPC 自身に <code>INTERNET</code> 権限は要りません。<code>/mode</code>、<code>/complete</code> が使えるのは、<a href="https://github.com/YusukeIwaki/mydpc/tree/main/docs/verification/decisions">拡張用パッチ</a>を適用した <code>bun run avd</code> だけです。</p>
         <p>拡張例は登録番号が <code>demo-01</code> と一致するか調べるだけで、申請の保存や本人確認は行いません。実運用では発行済みの申請と用途をサーバーで照合し、有効期限や使用済みかどうかも確認します。登録後もサーバーから端末に指示を出すなら、端末認証、登録先の管理、ポリシーの配布などを別途設計します。</p>
       </section>
       <section id="debug">
         <div class="eyebrow">07　/　TROUBLESHOOTING</div>
         <h2>最後に成功した処理から調べる</h2>
         <p>最初の手掛かりは Bun のターミナルです。QR 作成時のブラウザによる照合でも GET が 1 回発生します。端末で操作した時刻に、もう一度リクエストがあったかを確認してください。</p>
-        <details open><summary>6 回タップしてもカメラが出ない</summary><p>まだ「開始」を押していない最初の画面か、タップ位置が同じかを確認します。通常のカメラや Google レンズで QR を開いても初期設定の処理には入りません。機種が企業向け QR 登録に対応しているかも確認します。起動直後にホームへ進む AVD では、<a href="#avd">検証用の初期設定アプリを使う方法</a>があります。</p></details>
+        <details open><summary>6 回タップしてもカメラが出ない</summary><p>まだ「開始」を押していない最初の画面か、タップ位置が同じかを確認します。通常のカメラや Google レンズで QR を開いても初期設定の処理には入りません。機種が企業向け QR 登録に対応しているかも確認します。起動直後にホームへ進む AVD では、<a href="#avd">MindTheGapps で Google Setup Wizard を追加する方法</a>があります。</p></details>
         <details><summary>QR 作成画面で配信先の照合に失敗する</summary><p>HTTPS 中継が 3132 に接続しているか確認します。URL は配信元だけを入力します。ログイン画面、トンネルの警告ページ、リダイレクト、期限切れ証明書、古いキャッシュは失敗の原因です。中継が CORS ヘッダーを削っていると、ブラウザがバイト列を読めません。第 3 章の検算も使ってください。</p></details>
         <details><summary>端末から GET が来ない</summary><p>PC と端末で使っているネットワークが違う場合があります。別の端末を同じ Wi-Fi につなぎ、QR 内の URL にアクセスします。名前解決、証明書、ゲスト Wi-Fi の認証画面、HTTPS 中継の期限を確認します。セットアップ中はブラウザで認証が必要な Wi-Fi を避けます。</p></details>
         <details><summary>GET は来たのに APK のインストールに失敗する</summary><p>HTTP 200 でも本文が HTML のことがあります。配信先から取得した APK の SHA-256、QR、起動中の Bun の 3 つを比較します。次にパッケージ名、Receiver 名、署名、端末の API レベルを確認します。<code>adb install -t</code> が必要な testOnly APK や、分割 APK の一部も避けます。</p></details>
@@ -594,11 +586,11 @@ const qr = await QRCode.toDataURL(JSON.stringify(payload), {
       <section id="avd">
         <div class="eyebrow">08　/　ANDROID 16 LAB</div>
         <h2>エミュレーターで初期設定</h2>
-        <p>Android 16 のエミュレーターで、OS 標準の ManagedProvisioning を動かしてみましょう。まず、検証用の<strong>初期設定アプリ</strong>が「ようこそ」を表示し、QR を読み取ります。この時点では、<strong>管理者になる MyDPC</strong> はまだ端末に入っていません。</p>
+        <p>Android 16 の AOSP 版に MindTheGapps から <strong>Google Setup Wizard</strong> と関連サービスを追加します。仮想カメラの QR を読み取るのは Google Setup Wizard です。MyDPC は、Android 標準の ManagedProvisioning が後から取得します。</p>
         <div class="screens">
-          <figure><a href="images/avdstart.png"><img loading="lazy" src="images/avdstart.png" alt="検証用の初期設定アプリに表示された「ようこそ」"></a><figcaption><b>① 初期設定アプリ</b>「ようこそ」を 6 回続けてタップします。QR を読み取ったら、Android の画面で Next を押します。</figcaption></figure>
-          <figure><a href="images/avdconsent.png"><img loading="lazy" src="images/avdconsent.png" alt="Android 16 標準の管理への同意画面"></a><figcaption><b>② ManagedProvisioning</b>ここで APK はインストール済みです。管理に同意する場合は Accept &amp; continue を押します。</figcaption></figure>
-          <figure><a href="images/avdowner.png"><img loading="lazy" src="images/avdowner.png" alt="MyDPC で管理者と所有者の判定が両方 true になった画面"></a><figcaption><b>③ MyDPC</b>管理範囲の説明を読んで Next。ホームに戻ったら MyDPC を開き、2 つの true を確認します。画像は登録後にダークテーマとメッセージをオンにした例です。</figcaption></figure>
+          <figure><a href="images/avdstart.png"><img loading="lazy" src="images/avdstart.png" alt="Google Setup Wizard の Hi there 画面"></a><figcaption><b>① Google Setup Wizard</b>「Hi there」の文字を 6 回続けてタップします。背面カメラが QR を読み取ります。</figcaption></figure>
+          <figure><a href="images/avdwifi.png"><img loading="lazy" src="images/avdwifi.png" alt="AndroidWifi が接続済みの Wi-Fi 選択画面"></a><figcaption><b>② Wi-Fi の選択</b>この画面が出たら、Connected と表示されていても AndroidWifi をタップします。準備が終わるまで待ちます。組織の管理についての説明で Next を押します。</figcaption></figure>
+          <figure><a href="images/avdconsent.png"><img loading="lazy" src="images/avdconsent.png" alt="Android 16 の管理への同意画面"></a><figcaption><b>③ ManagedProvisioning</b>ここで APK はインストール済みです。管理に同意する場合は Accept &amp; continue を押し、次の説明で Next を押します。</figcaption></figure>
         </div>
         <h3>手元の Mac で起動する</h3>
         <p>Apple Silicon、JDK 17、Bun、OpenSSL、FFmpeg（libx264 対応）、Android SDK の Platform 37.1 と 36、Build Tools 36.0.0、Platform Tools と Emulator を使います。初回だけ SDK に Command-line Tools 20.0 と Android 16 の AOSP イメージを追加します。</p>
@@ -607,8 +599,9 @@ const qr = await QRCode.toDataURL(JSON.stringify(payload), {
         <pre class="copy"><code>cd server
 bun install --frozen-lockfile
 bun run avd</code></pre>
-        <p>最初に標準ホームが一度表示されます。ターミナルに「6 回タップしてください」と出るまで待ちます。仮想カメラには Bun が生成した QR を映してあるので、手元に別の端末や印刷物を用意する必要はありません。管理に同意すると、その一時端末の管理者が MyDPC になります。ウィンドウを閉じると専用サーバーが終了し、今回の端末データも消えます。</p>
-        <p class="note"><strong>ここで使うのは検証専用の AOSP 版です</strong>新しい userdebug の AVD だけにテスト用の初期設定アプリ、権限の許可リスト、ローカル HTTPS の一時 CA を設定します。Google Play や Pixel 固有の設定画面は含まれません。実機に対してこの準備を行う必要はありません。</p>
+        <p>最初に標準ホームが一度表示されます。ターミナルに「6 回タップしてください」と出るまで待ちます。仮想カメラには Bun が生成した QR を映してあるので、手元に別の端末や印刷物を用意する必要はありません。管理に同意すると、その一時端末の管理者が MyDPC になります。ウィンドウを閉じると専用サーバーが終了し、今回の端末データも消えます。別のターミナルで <code>server/</code> に移動して <code>bun run avd:clean</code> を実行すると、起動中のものを含むすべての MyDPC 一時 AVD と専用サーバーをまとめて片付けられます。</p>
+        <p class="note"><strong>検証専用の一時 AVD を使います</strong>初回は MindTheGapps 16 ARM64（約 500 MiB）をダウンロードし、SHA-256 を照合します。Google サービスは外部に通信します。個人アカウントは入力しないでください。Google Play 開発者サービスと Play ストアもこの AVD に追加します。ローカル HTTPS 用の一時 CA はこの AVD だけに追加します。</p>
+        <p>ターミナルに表示された <code>adb -s &lt;シリアル番号&gt; shell dpm list-owners</code> を実行します。<code>dev.mydpc/.AdminReceiver,DeviceOwner</code> があれば登録済みです。この AVD では、Google Play 開発者サービスと Play ストアを <code>vendor_required_apps_managed_device</code> に追加して、登録後も使えるようにしています。検証時は「Checking for updates…」を通過し、「Google services」まで進みました。ここで実習を終了できます。</p>
         <h3>標準の AVD がホームへ直行する理由</h3>
         <p>以下は Android 16 の公開タグ <code>android-16.0.0_r1</code> のコードと、API 36 の ARM64 版 AVD（default、r2）で観測した動作です。リンク先で該当行を確認できます。</p>
         <ol class="sources">
@@ -617,31 +610,25 @@ bun run avd</code></pre>
           <li><a href="https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java#15578">DevicePolicyManagerService</a><span>ユーザーの初期設定が終わると、サービスも mUserSetupComplete を true として保存します。一般の登録経路では <a href="https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java#17278">初期設定済みを拒否</a>します。実測でも設定値だけを 0 に戻した直後は STATUS_USER_SETUP_COMPLETED（4）でした。一時 AVD 内で <a href="https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java#18517">テスト用の同期処理</a> を呼んだ後、STATUS_OK（0）に変わりました。</span></li>
         </ol>
         <p>Google Play 版の API 36、36.1、37.0、37.1、37.2 では <code>GoogleSdkSetup</code> が起動していました。どのイメージにも Pixel の「ようこそ」と QR 読み取りの Activity がありませんでした。<a href="https://yusukeiwaki.github.io/mydpc/verification/setup-wizard.html">Pixel 実機との比較</a>では、Google 版についてパッケージと起動ログから確認できた範囲を示しています。</p>
-        <h3>どこまでが自作で、どこからが Android か</h3>
-        <p>AOSP には別に <a href="https://android.googlesource.com/platform/packages/apps/Provision/+/android-16.0.0_r1/src/com/android/provision/DefaultActivity.java#77">com.android.provision</a> があります。テスト設定を読むと <a href="https://android.googlesource.com/platform/packages/apps/Provision/+/android-16.0.0_r1/src/com/android/provision/DefaultActivity.java#129">登録用 Intent を送る分岐</a>に進みます。今回の AVD にこの APK は入っていません。実習アプリはこの呼び出し順を参考に作り、QR で受け取った APK 全体の SHA-256 を使いました。AOSP の例が渡す署名のハッシュとは別の値です。</p>
-        <pre><code>初期設定アプリ（dev.mydpc.avdlab）
-  │ QR の管理者・URL・ハッシュを照合
+        <h3>Google Setup Wizard から MyDPC まで</h3>
+        <p>起動スクリプトは、一時 AVD の SdkSetup を退避してから Google Setup Wizard を追加します。初期設定アプリが 2 件あると、Android は <code>NETWORK_SETUP_WIZARD</code> 権限を付与する相手を決められず、Wi-Fi 選択時にエラーになります。</p>
+        <pre><code>Google Setup Wizard（com.google.android.setupwizard）
+  │ WelcomeActivity → QrScanXActivity → Wi-Fi 選択
   ↓ PROVISION_MANAGED_DEVICE_FROM_TRUSTED_SOURCE
 ManagedProvisioning（Android）
   │ APK 取得 → 検証 → インストール
   │ MyDPC に管理モードを問い合わせる
   │ 利用者が同意 → OS が Device Owner に登録
-  ↓ 結果コード 123
-初期設定アプリ → PROVISION_FINALIZATION
-  │ Android が MyDPC の ADMIN_POLICY_COMPLIANCE を起動
-  │ MyDPC → Android に RESULT_OK（成功例）
-  ↓ Android → 初期設定アプリに RESULT_OK
-初期設定アプリが完了を記録 → 通常のホームへ</code></pre>
+  ↓ ADMIN_POLICY_COMPLIANCE
+MyDPC が登録状態を確認 → RESULT_OK（成功例）</code></pre>
         <details open><summary>通常の Activity から同じ Intent を送れる？</summary>
-          <p><a href="https://android.googlesource.com/platform/packages/apps/ManagedProvisioning/+/android-16.0.0_r1/AndroidManifest.xml#166">受信側の activity-alias</a> は <code>DISPATCH_PROVISIONING_MESSAGE</code> を要求します。<a href="https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/res/AndroidManifest.xml#7760">保護レベルは signature|privileged</a> です。通常のアプリが Manifest に書くだけでは取得できません。実習用の権限は初期設定アプリだけに与え、MyDPC に与えていません。</p>
+          <p><a href="https://android.googlesource.com/platform/packages/apps/ManagedProvisioning/+/android-16.0.0_r1/AndroidManifest.xml#166">受信側の activity-alias</a> は <code>DISPATCH_PROVISIONING_MESSAGE</code> を要求します。<a href="https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/res/AndroidManifest.xml#7760">保護レベルは signature|privileged</a> です。通常のアプリが Manifest に書くだけでは取得できません。MyDPC にこの権限は付与していません。</p>
         </details>
-        <details><summary>ログに NetworkInterceptService の接続エラーが出ても、なぜ完了した？</summary>
-          <p>検証用の初期設定アプリには、初期設定中の通信を制御するサービスがありません。Android は接続に失敗したときも、<a href="https://android.googlesource.com/platform/packages/apps/ManagedProvisioning/+/android-16.0.0_r1/src/com/android/managedprovisioning/common/StartDpcInsideSuwServiceConnection.java#129">DPC の確認画面を直接起動します</a>。この先で通信を必要とする DPC では、確認に失敗する可能性があります。</p>
-          <p>MyDPC は端末内で登録状態を調べます。今回のログでは、この順で「登録済み」「DPC が確認に成功」「初期設定アプリに成功が返った」と読めます。</p>
-          <pre><code>MyDpcSetup  request=1 result=123 owner=true
-ManagedProvisioning  Failed to bind to SUW NetworkInterceptService
-MyDPC       COMPLIANCE ok=true
-MyDpcSetup  request=2 result=-1 owner=true</code></pre>
+        <details><summary>登録後の確認まで進んだか調べるには？</summary>
+          <p>起動時に表示された端末を指定して <code>adb -s &lt;シリアル番号&gt; logcat -d -s MyDPC</code> を実行します。検証時は、管理モードの選択、管理者の有効化、登録後の確認の順に成功しました。</p>
+          <pre><code>MyDPC  MODE ok=true
+MyDPC  ADMIN ok=true
+MyDPC  COMPLIANCE ok=true</code></pre>
         </details>
         <details><summary>APK のインストールと所有者登録はどこで分かれる？</summary>
           <p><a href="https://android.googlesource.com/platform/packages/apps/ManagedProvisioning/+/android-16.0.0_r1/src/com/android/managedprovisioning/preprovisioning/PreProvisioningActivityController.java#939">前提条件の検査</a>を通ると、今回の経路では <a href="https://android.googlesource.com/platform/packages/apps/ManagedProvisioning/+/android-16.0.0_r1/src/com/android/managedprovisioning/provisioning/AdminIntegratedFlowPrepareController.java#83">準備処理</a> が <a href="https://android.googlesource.com/platform/packages/apps/ManagedProvisioning/+/android-16.0.0_r1/src/com/android/managedprovisioning/provisioning/AbstractProvisioningController.java#193">ダウンロード、検証、インストール</a>を順に実行します。管理への同意後、<a href="https://android.googlesource.com/platform/packages/apps/ManagedProvisioning/+/android-16.0.0_r1/src/com/android/managedprovisioning/task/ProvisionFullyManagedDeviceTask.java#93">ProvisionFullyManagedDeviceTask</a> からサービスの <a href="https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java#22076">setActiveAdminAndDeviceOwner()</a> に進みます。最後は <a href="https://android.googlesource.com/platform/packages/apps/ManagedProvisioning/+/android-16.0.0_r1/AndroidManifest.xml#282">完了用の Activity</a> を経て <a href="https://android.googlesource.com/platform/packages/apps/ManagedProvisioning/+/android-16.0.0_r1/src/com/android/managedprovisioning/finalization/FinalizationInsideSuwControllerLogic.java#79">登録後の確認</a> が呼ばれます。</p>

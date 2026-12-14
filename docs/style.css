@@ -120,6 +120,7 @@ details p{font-size:15px;margin:10px 0 19px}
 .screens a{padding:18px 15%;background:var(--mist);border-radius:15px}
 .screens img,.proof img{display:block;width:100%;height:auto;aspect-ratio:1080/2400;border:4px solid #193934;border-radius:16px;box-shadow:0 4px 12px #102e2912;background:white}
 .screens a:hover{background:#e0f3dd}
+.decision-example figcaption{grid-column:2/-1;align-self:center}
 .screens figcaption b{display:block;font-size:15px;margin:11px 0 2px}
 dialog{padding:0;border:none;border-radius:15px;background:transparent;max-height:96dvh}
 dialog::backdrop{background:#092722ce}

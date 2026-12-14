@@ -1,4 +1,0 @@
-https://10.0.2.2:58221/mydpc.apk 59b3e727dbdd9870f8ff869e27ac364e2f9e0cfa2c90123bac3df10ab4686a8a
-before=4
-after=0
-2026-12-13T01:42:17.007Z GET /mydpc.apk 200

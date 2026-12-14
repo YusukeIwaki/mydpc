@@ -33,11 +33,26 @@ bun install --frozen-lockfile
 bun run avd
 ```
 
-初回起動時にいったんホーム画面が出ます。端末名と「6 回タップしてください」がターミナルに出たら、検証用の「ようこそ」を 6 回タップします。QR 読み取り後に Next → Accept & continue → Next と進み、ホームに戻ったらアプリ一覧で MyDPC を開きます。設定する対象は新規の一時 AVD だけです。ウィンドウを閉じるとその AVD とサーバーを破棄します。
+[起動スクリプト](android/avd/run.sh)は新規の AVD に Google Setup Wizard を導入し、[専用の Bun サーバー](server/src/avd.ts)で QR を生成して APK を配信します。HTTPS は PC のループバックに限定し、一時 CA はその AVD だけに追加します。実機や既存の AVD には設定しません。
 
-- [起動処理](android/avd-setup/run.sh)で Android 16 AOSP の userdebug イメージに検証用の初期設定アプリと許可リストを配置し、OS 内部の初期設定状態をテスト用 API で同期します。実機や既存の AVD には適用しません。
-- [初期設定アプリ](android/avd-setup/src/main/java/dev/mydpc/avdlab/SetupActivity.kt)は検証用の特権アプリです。通常の Gradle ビルドから分離しています。MyDPC 本体に特権は付けません。
-- [専用の Bun サーバー](server/src/avd.ts)が APK と QR を同じバイト列から作ります。HTTPS は PC のループバックに限定し、一時 CA の信頼先は検証用 AVD です。証明書は 1 日で期限が切れるため、期限切れの場合は AVD を閉じて作り直します。
+初回は [MindTheGapps 16 ARM64](https://github.com/MindTheGapps/16.0.0-arm64/releases/tag/MindTheGapps-16.0.0-arm64-20261023_034858)（約 500 MiB）を `~/Library/Caches/mydpc/` に保存します。[導入スクリプト](android/avd/mindthegapps.sh)が毎回 SHA-256 を照合し、一時 AVD の SdkSetup を退避して Google Setup Wizard、Google Play 開発者サービス、Play ストア（Phonesky）などを配置します。Play ストアの APK は一時 AVD の `/data` に置き、`/product/priv-app/Phonesky` にマウントします。Google サービスは外部に通信するため、検証専用に使い、個人アカウントは入力しないでください。
+
+1. ターミナルの案内が出たら「Hi there」の文字を 6 回タップします。仮想カメラから QR を読み取ります。
+2. Wi-Fi の選択画面が出たら、Connected と表示されていても AndroidWifi をタップします。「Getting your phone ready…」が終わるまで待ちます。
+3. 組織の管理についての説明で Next → Accept & continue → Next と進みます。
+4. ターミナルに表示された `adb -s <シリアル番号> shell dpm list-owners` で `dev.mydpc/.AdminReceiver,DeviceOwner` を確認します。ウィンドウを閉じると AVD と配信サーバーを破棄します。
+
+[リソースオーバーレイ](android/avd/overlay/res/values/arrays.xml)で Google Play 開発者サービスと Play ストアを完全管理端末の必須アプリに追加します。登録用 QR は通常版と同じ 3 項目です。[検証時](docs/verification/avd16/README.md#google-setup-wizard)は登録後のチェックインが完了し、「Google services」まで進みました。実習はここで終了できます。
+
+### 一時 AVD をまとめて削除する
+
+`server/` で次を実行します。起動中の場合は別のターミナルを使います。
+
+```sh
+bun run avd:clean
+```
+
+同じ一時ディレクトリ（`TMPDIR`）内の **すべての MyDPC 一時 AVD** と専用サーバーを終了し、端末データや一時証明書を削除します。異常終了で残った環境も対象です。通常の AVD、SDK、MindTheGapps のダウンロードキャッシュは残ります。
 
 ## 実機用の教材と配信サーバーを起動する
 
@@ -73,7 +88,7 @@ bun start
 
 [未登録・登録済み・ダークテーマの画面を比較する](docs/verification/material3/README.md)
 
-[MyDPC](android/app/src/main/java/dev/mydpc/DeviceScreen.kt) と [検証用の初期設定アプリ](android/avd-setup/src/main/java/dev/mydpc/avdlab/SetupScreen.kt) は、[共通テーマ](android/ui/src/main/java/dev/mydpc/ui/MyDpcTheme.kt) で Compose Material 3 の MaterialExpressiveTheme を使います。色は端末のダイナミックカラーとダークテーマの設定に従います。アイコンは [Material Symbols](https://developers.google.com/fonts/docs/material_symbols) です。Android 標準の同意画面は ManagedProvisioning が表示します。
+[MyDPC](android/app/src/main/java/dev/mydpc/DeviceScreen.kt) は、[アプリのテーマ](android/ui/src/main/java/dev/mydpc/ui/MyDpcTheme.kt) で Compose Material 3 の MaterialExpressiveTheme を使います。色は端末のダイナミックカラーとダークテーマの設定に従います。アイコンは [Material Symbols](https://developers.google.com/fonts/docs/material_symbols) です。Android 標準の同意画面は ManagedProvisioning が表示します。
 
 ビルドには SDK Platform 37.1 を使います。MyDPC は Android 12 以降、検証用 AVD は Android 16 が対象です。AVD で初期設定状態を同期する補助プログラムのビルドには、SDK Platform 36 も使います。
 
@@ -105,5 +120,5 @@ Android のテストはモードの候補と登録状態に応じた Activity �
 
 - **Android 12** の検証用 Google APIs イメージで Setup Wizard を有効化し、一時端末だけにテスト用 CA を設定しました。仮想カメラで QR を読み、HTTPS 経由での APK 取得、検証、インストール、管理モードの選択、Device Owner 登録、登録後の確認に成功しました。この経路で `adb install` と `dpm set-device-owner` は使っていません。
 - 管理への同意前は `dpm list-owners` が `no owners`、同意後は `dev.mydpc/.AdminReceiver,DeviceOwner` でした。端末上の APK と配信した APK の SHA-256 は一致しました。Google サービスの設定が残る時点でアプリを開き、両方の管理状態を確認しました。
-- **Android 16** の AOSP 版でも、仮想カメラの QR から ManagedProvisioning で Device Owner 登録を確認しました。別の一時 AVD では通常インストールと ADB による管理者登録を行い、登録前後の Activity の応答と、登録後のロック画面メッセージの設定・解除を確認しました。
+- **Android 16** の AOSP 版に MindTheGapps を加えた環境でも、仮想カメラの QR から ManagedProvisioning で Device Owner 登録を確認しました。別の一時 AVD では通常インストールと ADB による管理者登録を行い、登録前後の Activity の応答と、登録後のロック画面メッセージの設定・解除を確認しました。
 - 端末メーカーごとの初期設定、公開中継サービス、物理端末では未検証です。詳しいログ、失敗時の確認箇所、関連する AOSP のソースは教材にあります。

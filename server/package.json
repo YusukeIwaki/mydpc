@@ -4,7 +4,8 @@
   "type": "module",
   "scripts": {
     "start": "bun run src/main.ts",
-    "avd": "bash ../android/avd-setup/run.sh",
+    "avd": "bash ../android/avd/run.sh",
+    "avd:clean": "bash ../android/avd/clean.sh",
     "guide": "bun run src/export-guide.ts",
     "typecheck": "tsc --noEmit"
   },

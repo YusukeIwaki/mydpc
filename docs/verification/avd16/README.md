@@ -1,24 +1,71 @@
 # Android 16 で QR から Device Owner になるまで
 
-2026 年 12 月 13 日に Android 16（API 36、AOSP default、ARM64 rev.2、userdebug）の新規 AVD 2 台で確認しました。Google Play と Google Setup Wizard は含まれていません。検証用の初期設定アプリが QR を読んだ後、OS 標準の ManagedProvisioning が MyDPC を取得して登録しました。MyDPC に対して `adb install` や `dpm set-device-owner` は使っていません。
+[再現手順](../../../README.md) · [起動スクリプト](../../../android/avd/run.sh) · [教材の第 8 章](https://yusukeiwaki.github.io/mydpc/#avd)
 
-[再現手順](../../../README.md) · [処理の流れと AOSP の該当箇所](https://yusukeiwaki.github.io/mydpc/#avd) · [初期設定アプリ](../../../android/avd-setup/src/main/java/dev/mydpc/avdlab/SetupActivity.kt)
+## Google Setup Wizard
 
-## 1 台目で確認した画面
+2026 年 12 月 14 日、Android 16（API 36、AOSP default ARM64）の一時 AVD で、MyDPC の Device Owner 登録と Google の登録後チェックインに成功し、[Google services 画面](google-services.png)まで進みました。Google サービスへの同意やホーム画面への移動は行っていません。
 
-初期設定の入口を組み込んだ後、仮想カメラの QR を読み、[管理への同意](../../images/avdconsent.png)から[通常のホーム](home.png)まで進みました。[MyDPC の画面](owner.png)で、Device Owner と有効な端末管理者の判定がいずれも true になりました。
+[静的リソースオーバーレイ](../../../android/avd/overlay/res/values/arrays.xml)を一時 AVD の `/product/overlay/` に配置しました。起動時に `dumpsys device_policy` で次の 2 件を確認します。
 
-## 2 台目で起動スクリプトから再現した結果
+```text
+vendor_required_apps_managed_device: 2 apps
+  0: com.android.vending
+  1: com.google.android.gms
+```
 
-`cd server && bun run avd` で初期設定アプリと専用の HTTPS サーバーを起動しました。以下は [logcat の抜粋](logcat.txt)に沿った時系列です。端末の時刻は日本時間、[Bun のリクエスト時刻](server.txt)は UTC です。URL とポートはこの回だけの値です。
+QR は従来どおり 3 項目です。管理への同意前は `no owners` でした。同意時にカメラやカレンダーなど 8 件がユーザー 0 から削除されました。登録後も `pm path` で Phonesky と GmsCore の両方を確認でき、`dpm list-owners` は `dev.mydpc/.AdminReceiver,DeviceOwner,Affiliated` を示しました。
 
-| 日本時間 | 操作と観測結果 |
-| --- | --- |
-| 10:40:38 | 標準の SdkSetup が起動し、設定済みと記録しました。検証スクリプトで設定値を戻し、テスト用 API で内部状態を同期しました。[記録](server.txt)の before=4 と after=0 は、登録の前提条件が「初期設定済み」から「開始できる」に変わったことを表します。 |
-| 10:42:03 | 「ようこそ」を 6 回タップした後に QR を読み、OS の PreProvisioningActivityViaTrustedApp に処理が移りました。 |
-| 10:42:15〜27 | Next の後、Bun が APK を返しました。OS が APK 全体の SHA-256 を照合してインストールし、MyDPC が管理モードを返しました。[同意前の端末](before.txt)では、インストール済み APK と配信元のハッシュが一致し、所有者はまだいません。 |
-| 10:43:05 | Accept & continue の後、ProvisionFullyManagedDeviceTask が動き、管理者が有効になりました。 |
-| 10:43:25〜33 | [管理範囲の説明](privacy.png)で Next を押した後、初期設定アプリに結果 123 が返りました。完了処理で MyDPC が COMPLIANCE ok=true を記録し、初期設定アプリが RESULT_OK（−1）を受け取りました。 |
-| 10:43:39 | [最終状態](result.txt)でユーザー 0 の Device Owner が dev.mydpc/.AdminReceiver になりました。続く 2 行は順に device_provisioned と user_setup_complete です。どちらも 1 で、最前面は QuickstepLauncher です。 |
+```text
+14:03:17.194  Bun          GET /mydpc.apk 200
+14:03:23.276  MyDPC        MODE ok=true
+14:03:32.492  MyDPC        ADMIN ok=true
+14:04:06.975  MyDPC        COMPLIANCE ok=true
+14:04:12.486  SetupWizard  Checkin complete
+```
 
-検証用の初期設定アプリは NetworkInterceptService を実装していません。接続失敗後、[AOSP の該当分岐](https://android.googlesource.com/platform/packages/apps/ManagedProvisioning/+/android-16.0.0_r1/src/com/android/managedprovisioning/common/StartDpcInsideSuwServiceConnection.java#129)に従って DPC が起動しました。検証した MyDPC は登録後の確認にネットワーク通信を必要としません。
+なお、登録前に Google Play 開発者サービスのバックグラウンド処理で `Unexpected safety source: AdvancedProtection` も記録されました。上記経路はその後に完了しました。
+
+## 必須アプリの追加前に Play ストアだけを導入した場合
+
+2026 年 12 月 14 日、AOSP 版の新規 AVD に MindTheGapps の Play ストア（Phonesky）を追加して検証しました。登録用 QR は従来と同じ 3 項目です。Google Play 開発者サービスと Play ストアは、同意前にはどちらもユーザー 0 で利用できました。
+
+```text
+13:54:30.424  Checkin              Checkin Operation finished with result: SUCCESS
+13:55:25.440  Bun                  GET /mydpc.apk 200
+13:55:40.079  DevicePolicyManager  Deleting package [com.android.vending] as user 0
+13:55:40.079  DevicePolicyManager  Deleting package [com.google.android.gms] as user 0
+13:55:40.525  MyDPC                ADMIN ok=true
+13:56:03.237  MyDPC                COMPLIANCE ok=true
+13:56:03.299  GooglePlayServicesUtil  com.google.android.setupwizard requires Google Play services, but they are missing.
+```
+
+時刻は日本時間です。登録後の `dpm list-owners` は MyDPC を Device Owner として表示しました。一方、上記 2 パッケージの `dumpsys package` はどちらもユーザー 0 で `installed=false` でした。Google Setup Wizard の GmsCheckin で「Checking for updates…」が表示され、GoogleApiManager が `SERVICE_UPDATING` を記録しました。
+
+## Play ストア追加前の検証
+
+2026 年 12 月 14 日、AOSP 版の新規 AVD に MindTheGapps 16 ARM64（20261023_034858）の一部を手動で組み込み、[Google の初期画面](../../images/avdstart.png)から登録を検証しました。この手順を `server/` の `bun run avd` にまとめました。
+
+- Google Setup Wizard 235.734502128 の WelcomeActivity を 6 回タップし、QrScanXActivity が仮想カメラから QR を読み取りました。SdkSetup を無効化するだけでは OS が初期設定アプリを 2 件検出し、Wi-Fi 選択で権限エラーになりました。APK を検索対象から退避すると Google 側に NETWORK_SETUP_WIZARD が付与されました。
+- AndroidWifi を選ぶと Google のチェックインでエラーが記録されましたが、約 90 秒後に ManagedProvisioning に進みました。13:21:48（日本時間）にサーバーが GET /mydpc.apk に 200 を返しました。配信元と端末の APK の SHA-256 はともに `582b139c2e51ee2bdb16d86f4554cba1d6d6a31ea716794735743f19470c518b` でした。
+- [同意画面](../../images/avdconsent.png)では `no owners`、同意後は `User  0: admin=dev.mydpc/.AdminReceiver,DeviceOwner,Affiliated` でした。MyDPC のインストールと登録に `adb install` と `dpm set-device-owner` は使っていません。
+
+MyDPC が記録したログは以下のとおりです。登録後は Google の GmsCheckin 画面で検証を終えました。
+
+```text
+12-14 13:22:11.095  8862  8862 I MyDPC   : MODE ok=true
+12-14 13:22:40.522  8862  8862 I MyDPC   : ADMIN ok=true
+12-14 13:23:18.551  8862  8862 I MyDPC   : COMPLIANCE ok=true
+```
+
+## Play ストア追加前の再検証
+
+同日、別の一時 AVD を `cd server && bun run avd` で起動しました。Google の「Hi there」を 6 回タップして [AndroidWifi](../../images/avdwifi.png) を選択しました。13:31:54 に APK の取得が成功し、端末上の SHA-256 は上記の配信元と一致しました。同意前は `no owners`、同意後は `User  0: admin=dev.mydpc/.AdminReceiver,DeviceOwner,Affiliated` でした。
+
+```text
+12-14 13:32:23.547  5426  5426 I MyDPC   : MODE ok=true
+12-14 13:32:48.912  5426  5426 I MyDPC   : ADMIN ok=true
+12-14 13:33:22.374  5426  5426 I MyDPC   : COMPLIANCE ok=true
+```
+
+登録後の確認に成功した後、前面のウィンドウは `Application Error: com.google.android.setupwizard` になりました。原因は未特定です。ホーム画面まで初期設定が完了することは確認できていません。

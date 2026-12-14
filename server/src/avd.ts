@@ -25,4 +25,4 @@ await Bun.write(file("qr.png"), await QRCode.toBuffer(JSON.stringify(info.payloa
   errorCorrectionLevel: "M", margin: 4, scale: 4,
 }));
 console.log(info.url, info.sha256);
-await Bun.write(file("params"), `${server.port} ${info.checksum}\n`);
+await Bun.write(file("ready"), "ok");

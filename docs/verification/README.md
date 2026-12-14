@@ -1,6 +1,6 @@
 # Android CLI と Bun の対向確認
 
-Android 16 の AOSP 版で検証用の初期設定アプリを使った結果は、[Android 16 の検証記録](avd16/README.md)にまとめました。以下は Android 12 の記録です。
+Android 16 の AOSP 版でMindTheGapps の Google Setup Wizardを使った結果は、[Android 16 の検証記録](avd16/README.md)にまとめました。以下は Android 12 の記録です。
 
 2026 年 12 月 13 日、Android 12（API 31、Google APIs ARM64 rev.11）の新規 AVD を 2 台用意し、1 台ずつ起動した。両方で QR から MyDPC がインストールされ、Device Owner に登録された。2 回目は追加のダイアログもなく、登録後の確認まで進んだ。
 

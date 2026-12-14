@@ -108,7 +108,7 @@ function showDecision() {
     return;
   }
   if (scenario.value === "cancel") {
-    showResult("compliance-output", "stop", "利用者が中断を選びました。Android 12 の Google 版では確認画面が再び開き、Android 16 の検証用アプリでは未確定のまま中断しました。", "RESULT_CANCELED");
+    showResult("compliance-output", "stop", "利用者が中断を選びました。Android 12 の Google 版では確認画面が再び開きました。", "RESULT_CANCELED");
     return;
   }
   const error = complianceErrors[scenario.value];

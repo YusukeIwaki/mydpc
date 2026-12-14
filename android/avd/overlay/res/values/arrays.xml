@@ -1,0 +1,7 @@
+<resources>
+    <!-- API 36 default ARM64 版では vendor 側は空。OS 標準の必須リストは変更しない。 -->
+    <string-array name="vendor_required_apps_managed_device" translatable="false">
+        <item>com.google.android.gms</item>
+        <item>com.android.vending</item>
+    </string-array>
+</resources>

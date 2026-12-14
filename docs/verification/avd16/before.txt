@@ -1,4 +1,0 @@
-no owners
-package:dev.mydpc.avdlab
-package:dev.mydpc
-59b3e727dbdd9870f8ff869e27ac364e2f9e0cfa2c90123bac3df10ab4686a8a  /data/app/~~4O9nURAkRPmdYJIndGFXBw==/dev.mydpc-q3wRizB5iY4QdoawhR_w4w==/base.apk

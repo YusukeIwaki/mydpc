@@ -1,6 +1,0 @@
-<permissions>
-  <privapp-permissions package="dev.mydpc.avdlab">
-    <permission name="android.permission.DISPATCH_PROVISIONING_MESSAGE" />
-    <permission name="android.permission.WRITE_SECURE_SETTINGS" />
-  </privapp-permissions>
-</permissions>

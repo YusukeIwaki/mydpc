@@ -1,7 +1,4 @@
 --------- beginning of main
-12-13 11:06:24.002  3584  3584 I MyDpcSetup: QR accepted, launching ManagedProvisioning
 12-13 11:06:53.797  4396  4396 I MyDPC   : MODE ok=true
 12-13 11:07:10.982  4396  4396 I MyDPC   : ADMIN ok=true
-12-13 11:07:32.073  3584  3584 I MyDpcSetup: request=1 result=123 owner=true
 12-13 11:07:35.142  4396  4396 I MyDPC   : COMPLIANCE ok=true
-12-13 11:07:35.359  3584  3584 I MyDpcSetup: request=2 result=-1 owner=true
