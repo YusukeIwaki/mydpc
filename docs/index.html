@@ -325,7 +325,17 @@ X-Forwarded-Proto: https</code></pre>
     &lt;/intent-filter&gt;
 &lt;/receiver&gt;</code></pre>
         <p><code>android:permission</code> は<strong>呼び出す側</strong>に要求する権限です。システムから呼べるように公開しつつ、一般のアプリが勝手に起動するのを防ぎます。2 つの Activity にも同じ指定を置き、各 action と <code>android.intent.category.DEFAULT</code> を宣言します。</p>
-        <p><code>res/xml/device_admin.xml</code> の <code>&lt;uses-policies /&gt;</code> は空です。このサンプルは強制ロックや消去を要求しません。<code>onEnabled()</code> は有効化の時刻だけを記録します。</p>
+        <h4 id="device-admin-xml">ポリシーが空でも device_admin.xml が必要なのはなぜ？</h4>
+        <p>Android は管理者の情報を読み取るとき、上の <code>android.app.device_admin</code> から <code>res/xml/device_admin.xml</code> を参照します。<code>&lt;uses-policies&gt;</code> には、従来の Device Administration API で使う管理機能を宣言します。MyDPC の XML は次のとおりです。</p>
+        <pre><code>&lt;device-admin xmlns:android="http://schemas.android.com/apk/res/android"&gt;
+    &lt;uses-policies /&gt;
+&lt;/device-admin&gt;</code></pre>
+        <p><strong>XML での宣言が必要かどうかは、DevicePolicyManager の API ごとに異なります。</strong></p>
+        <ul>
+          <li>強制ロックの <a href="https://developer.android.com/reference/android/app/admin/DevicePolicyManager#lockNow()"><code>lockNow()</code></a> では、端末管理者に <a href="https://developer.android.com/work/device-admin">公式サンプル</a>のような <code>&lt;force-lock /&gt;</code> の宣言が必要です。宣言が欠けると <code>SecurityException</code> になります。宣言だけでロックが実行されることはありません。</li>
+          <li>端末を再起動する <a href="https://developer.android.com/reference/android/app/admin/DevicePolicyManager#reboot(android.content.ComponentName)"><code>reboot(admin)</code></a> は、Device Owner として登録された DPC なら XML に項目を追加せずに呼び出せます。</li>
+        </ul>
+        <p><strong>Device Owner への登録は、初期設定中に Android が行います。</strong>この実習では登録結果を確認するだけで、強制ロックやデータ消去を使わないため、<code>&lt;uses-policies /&gt;</code> は空のままです。<code>onEnabled()</code> は有効化の時刻だけを記録します。</p>
         <h3 id="mode">2. OS が許可した候補から一つ返す</h3>
         <p>店舗のレジに置く端末を例にします。会社の方針は「端末全体を管理できる場合だけ登録する」です。Android が「仕事用プロファイルと完全管理のどちらも選べます」と知らせてきたら、どう答えればよいでしょうか。</p>
         <p><strong>Android が示すのは、今回選んでよい管理方法です。</strong>どれを選ぶかは DPC が決めます。通常版の MyDPC は完全管理だけに対応しています。会社の条件をアプリに固定した、いちばん単純な例です。</p>
