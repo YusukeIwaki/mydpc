@@ -1,10 +1,3 @@
-// 公開サイトからは第 2 章 2.2 節に、ローカルのガイドからは QR 作成画面に進む。
-if (location.protocol === "file:" || ["127.0.0.1", "localhost"].includes(location.hostname)) {
-  const headerLab = document.querySelector("header .lab-link");
-  const setupLab = document.querySelector("#setup .lab-link");
-  if (headerLab && setupLab) headerLab.href = setupLab.href;
-}
-
 // 折りたたんだ補足への直リンクでも本文を表示する。
 function openLinkedDetails() {
   const target = document.getElementById(location.hash.slice(1));
@@ -13,26 +6,53 @@ function openLinkedDetails() {
 addEventListener("hashchange", openLinkedDetails);
 openLinkedDetails();
 
-// 目次：いま読んでいる章を選択状態にする。章ごとにページが分かれているため、
-// このページ内に飛び先がある目次だけをスクロール位置で追う。
-const links = [...document.querySelectorAll(".toc a")];
-function updateChapter() {
-  const local = links.filter(a => a.hash && document.querySelector(a.hash));
-  const bottom = scrollY + innerHeight >= document.documentElement.scrollHeight - 10;
-  let current = bottom && local.length ? local.at(-1) :
-    local.filter(a => document.querySelector(a.hash).getBoundingClientRect().top <= 120).at(-1);
-  if (!current) {
-    const name = location.pathname.split("/").pop() || "index.html";
-    current = links.find(a => (a.pathname.split("/").pop() || "index.html") === name);
+// 広い画面ではサイドバー、狭い画面ではダイアログに同じ目次を表示する。
+const sidebar = document.querySelector(".sidenav");
+const toc = sidebar.querySelector(".toc");
+const menu = document.querySelector("#toc-menu");
+const menuButton = document.querySelector('[aria-controls="toc-menu"]');
+
+menuButton.addEventListener("click", () => {
+  menu.append(sidebar);
+  menu.showModal();
+  menuButton.setAttribute("aria-expanded", "true");
+  revealCurrentLink();
+});
+menu.addEventListener("close", () => {
+  document.querySelector(".page").prepend(sidebar);
+  menuButton.setAttribute("aria-expanded", "false");
+  revealCurrentLink();
+});
+menu.addEventListener("click", event => {
+  if (event.target === menu || event.target.closest("a, button")) menu.close();
+});
+
+// 本文のスクロール位置を追い、目次の表示範囲から外れたときだけ現在の項目を見せる。
+const localLinks = [...toc.querySelectorAll("a")].filter(a => document.querySelector(a.hash));
+let currentLink;
+function revealCurrentLink() {
+  if (!currentLink || !toc.clientHeight) return;
+  const top = currentLink.offsetTop;
+  if (top < toc.scrollTop || top + currentLink.offsetHeight > toc.scrollTop + toc.clientHeight) {
+    toc.scrollTop = top - toc.clientHeight / 2;
   }
-  links.forEach(a => {
-    a.classList.toggle("active", a === current);
-    if (a === current) a.setAttribute("aria-current", "location");
-    else a.removeAttribute("aria-current");
-  });
+}
+function updateChapter() {
+  const bottom = scrollY + innerHeight >= document.documentElement.scrollHeight - 10;
+  const current = bottom ? localLinks.at(-1) :
+    localLinks.findLast(a => document.querySelector(a.hash).getBoundingClientRect().top <= 120) || localLinks[0];
+  if (current === currentLink) return;
+  currentLink?.removeAttribute("aria-current");
+  currentLink = current;
+  currentLink.setAttribute("aria-current", "location");
+  revealCurrentLink();
 }
 addEventListener("scroll", updateChapter, { passive: true });
-addEventListener("resize", updateChapter);
+addEventListener("resize", () => {
+  if (menu.open && !menuButton.offsetWidth) menu.close();
+  updateChapter();
+  revealCurrentLink();
+});
 updateChapter();
 
 // 端末の画面とポリシーの説明図を拡大する。

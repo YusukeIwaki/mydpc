@@ -92,7 +92,7 @@ function tocHtml() {
   const items = toc.map(entry => "part" in entry
     ? `      <li class="toc-part">${entry.part}</li>`
     : `      <li${entry.sub ? ' class="sub"' : ""}><a href="${entry.page}#${entry.anchor}"><span>${entry.num}</span>${entry.label}</a></li>`);
-  return `  <aside class="sidenav" aria-label="目次">\n    <h2>目次</h2>\n    <ol class="toc">\n${items.join("\n")}\n    </ol>\n  </aside>`;
+  return items.join("\n");
 }
 
 function pageNav(index: number) {

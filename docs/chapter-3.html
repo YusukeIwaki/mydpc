@@ -19,17 +19,26 @@
 
 <header class="topnav">
   <div class="topnav-inner">
+    <button class="menu-button" type="button" aria-label="目次を開く" aria-controls="toc-menu" aria-haspopup="dialog" aria-expanded="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18"/></svg>
+    </button>
     <a class="product" href="index.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6" fill="#1868DB"/><path d="M12 4.5 18 7v5c0 4-2.6 6.3-6 7.5C8.6 18.3 6 16 6 12V7z" fill="#fff"/><path d="m9.2 12 2 2 3.8-4" fill="none" stroke="#1868DB" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>MyDPC</a>
-    <nav class="topnav-links" aria-label="主な章">
-      <a href="index.html#intro">読み方</a><a href="chapter-1.html#flow">第1章 全体像</a><a href="chapter-2.html#ch2">第2章 エンロール</a><a href="chapter-3.html#policy">第3章 ポリシー同期</a><a href="chapter-4.html#reporting">第4章 端末の状態</a><a href="roadmap.html#roadmap">今後の章</a><a href="appendix-a.html#debug">付録</a><a href="https://github.com/YusukeIwaki/mydpc">GitHub</a>
-    </nav>
-    <a class="btn btn-primary lab-link" href="chapter-2.html#setup"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 2h4.5v4.5H2zM9.5 2H14v4.5H9.5zM2 9.5h4.5V14H2zM9.5 9.5h2v2h2.5M14 13.5V14h-4.5v-2"/></svg>QR を作成</a>
+    <a class="github-link" href="https://github.com/YusukeIwaki/mydpc">
+      <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82A7.65 7.65 0 0 1 8 3.86c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+      GitHub
+    </a>
   </div>
 </header>
 
+<dialog id="toc-menu" aria-label="目次"></dialog>
 <div class="page">
-  <aside class="sidenav" aria-label="目次">
-    <h2>目次</h2>
+  <nav class="sidenav" aria-label="目次">
+    <div class="sidenav-header">
+      <h2>目次</h2>
+      <button class="menu-button" type="button" aria-label="目次を閉じる">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg>
+      </button>
+    </div>
     <ol class="toc">
       <li><a href="index.html#intro"><span>·</span>この教材の読み方</a></li>
       <li class="toc-part">本文</li>
@@ -60,7 +69,7 @@
       <li><a href="appendix-b.html#avd"><span>B</span>エミュレーターで試す</a></li>
       <li><a href="appendix-c.html#sources"><span>C</span>AOSP の読みどころ</a></li>
     </ol>
-  </aside>
+  </nav>
 
   <main>
   <div class="content">
