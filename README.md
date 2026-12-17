@@ -2,20 +2,20 @@
 
 会社が従業員に貸し出す端末を例に、Android の端末管理（MDM）を学ぶ教材です。第 1 章で仕組みの全体像をつかみ、第 2 章で Android の初期設定の QR から自作の管理アプリ（DPC）を Device Owner として登録します。第 3 章では、PC で編集したポリシーを検証端末の MyDPC で[同期して適用](#control)し、カメラの禁止と解除を試します。完全管理端末に対応する Android 12 以降のスマートフォンを想定しています。
 
-[教材を読む](https://yusukeiwaki.github.io/mydpc/)　·　[Android アプリ](android/app/src/main/)　·　[Bun サーバー](server/src/)
+[教材を読む](https://mydpc.vercel.app/)　·　[Android アプリ](android/app/src/main/)　·　[Bun サーバー](server/src/)
 
 | 章 | 内容 | 状態 |
 | --- | --- | --- |
-| [第 1 章](https://yusukeiwaki.github.io/mydpc/chapter-1.html) | 仕組みの全体像（読むだけ） | 公開中 |
-| [第 2 章](https://yusukeiwaki.github.io/mydpc/chapter-2.html) | Device Owner としてエンロール（2.1 QR、2.2 ビルドと配信、2.3 端末操作、2.4 登録確認、2.5 実装を読む、2.6 ADB で登録） | 公開中 |
-| [第 3 章](https://yusukeiwaki.github.io/mydpc/chapter-3.html) | セキュリティポリシーを同期して適用する（カメラの禁止、パスワード複雑さ） | 公開中 |
-| [第 4 章](https://yusukeiwaki.github.io/mydpc/chapter-4.html) | 端末ごとのポリシーステータスの更新と同期時のエラー | 構成案・モック |
-| [第 5 章以降](https://yusukeiwaki.github.io/mydpc/roadmap.html) | アプリのインストール、利用制限、初期化などを 1 機能 1 章で追加 | 未執筆 |
-| [付録 A](https://yusukeiwaki.github.io/mydpc/appendix-a.html) / [B](https://yusukeiwaki.github.io/mydpc/appendix-b.html) / [C](https://yusukeiwaki.github.io/mydpc/appendix-c.html) | トラブルシューティング、エミュレーター、AOSP の読みどころ | 公開中 |
+| [第 1 章](https://mydpc.vercel.app/chapter-1.html) | 仕組みの全体像（読むだけ） | 公開中 |
+| [第 2 章](https://mydpc.vercel.app/chapter-2.html) | Device Owner としてエンロール（2.1 QR、2.2 ビルドと配信、2.3 端末操作、2.4 登録確認、2.5 実装を読む、2.6 ADB で登録） | 公開中 |
+| [第 3 章](https://mydpc.vercel.app/chapter-3.html) | セキュリティポリシーを同期して適用する（カメラの禁止、パスワード複雑さ） | 公開中 |
+| [第 4 章](https://mydpc.vercel.app/chapter-4.html) | 端末ごとのポリシーステータスの更新と同期時のエラー | 構成案・モック |
+| [第 5 章以降](https://mydpc.vercel.app/roadmap.html) | アプリのインストール、利用制限、初期化などを 1 機能 1 章で追加 | 未執筆 |
+| [付録 A](https://mydpc.vercel.app/appendix-a.html) / [B](https://mydpc.vercel.app/appendix-b.html) / [C](https://mydpc.vercel.app/appendix-c.html) | トラブルシューティング、エミュレーター、AOSP の読みどころ | 公開中 |
 
 **初期化してもよい、管理権限のある検証専用機を使ってください。** 初期化するとデータが消えます。登録後にサーバーを止めても管理状態は残ります。解除に初期化が必要になる場合があります。
 
-教材は GitHub Pages で公開しているため、ブラウザーだけで読めます。実習用の QR 作成と APK 配信には、手元の PC で Bun を起動します。初めて実習するときは、次のコマンドでソースコードを取得します。
+教材は Vercel で公開しており、ブラウザーだけで読めます。実習用の QR 作成と APK 配信には、手元の PC で Bun を起動します。初めて実習するときは、次のコマンドでソースコードを取得します。
 
 ```sh
 git clone https://github.com/YusukeIwaki/mydpc.git
@@ -24,9 +24,9 @@ cd mydpc
 
 ## 付録 B：Android 16 のエミュレーターで試す
 
-[教材の付録 B](https://yusukeiwaki.github.io/mydpc/appendix-b.html)に起動時の処理と AOSP の該当行をまとめました。[実機と Google Play 版の比較](https://yusukeiwaki.github.io/mydpc/verification/setup-wizard.html)と[エミュレーターの検証結果](docs/verification/avd16/README.md)も参照してください。
+[教材の付録 B](https://mydpc.vercel.app/appendix-b.html)に起動時の処理と AOSP の該当行をまとめました。[実機と Google Play 版の比較](https://mydpc.vercel.app/verification/setup-wizard.html)と[エミュレーターの検証結果](docs/verification/avd16/README.md)も参照してください。
 
-[第 2 章 2.5.2 節の拡張実習](https://yusukeiwaki.github.io/mydpc/chapter-2.html#mode)では、QR の追加情報と Android が渡す管理モードの候補、IMEI・シリアル番号の有無を確認します。[検証用パッチと実測ログ](docs/verification/decisions/)で登録前後の HTTPS 通信を再現できます。エンロール中、Android は APK を取得しますが、通常版の MyDPC 自身は通信しません。拡張例で登録後の拒否を試すときは、パッチ適用後の `server/` で `MYDPC_HOLD=1 bun run avd` を実行します。[Android 12 の Google Setup Wizard で中断した結果](https://yusukeiwaki.github.io/mydpc/chapter-2.html#google-setup-12)も掲載しています。[第三者による登録を防ぐ設計](https://yusukeiwaki.github.io/mydpc/chapter-2.html#enrollment-security)もあわせて読んでください。
+[第 2 章 2.5.2 節の拡張実習](https://mydpc.vercel.app/chapter-2.html#mode)では、QR の追加情報と Android が渡す管理モードの候補、IMEI・シリアル番号の有無を確認します。[検証用パッチと実測ログ](docs/verification/decisions/)で登録前後の HTTPS 通信を再現できます。エンロール中、Android は APK を取得しますが、通常版の MyDPC 自身は通信しません。拡張例で登録後の拒否を試すときは、パッチ適用後の `server/` で `MYDPC_HOLD=1 bun run avd` を実行します。[Android 12 の Google Setup Wizard で中断した結果](https://mydpc.vercel.app/chapter-2.html#google-setup-12)も掲載しています。[第三者による登録を防ぐ設計](https://mydpc.vercel.app/chapter-2.html#enrollment-security)もあわせて読んでください。
 
 Apple Silicon の Mac で動作確認しました。下記の通常のアプリ用ツールに加え、Android Emulator、Platform Tools、OpenSSL、FFmpeg（libx264 対応）が必要です。初回だけ、足りない SDK パッケージを追加します。
 
@@ -95,7 +95,7 @@ bun start
 
 ### 開発用に ADB で Device Owner として登録する
 
-QR の作り直しを省きたい繰り返しの開発では、USB 接続した検証端末へ ADB から登録する方法もあります（[教材 2.6 節](https://yusukeiwaki.github.io/mydpc/chapter-2.html#adb-owner)）。端末の初期設定はアカウントを追加せずに終え、USB デバッグを有効にして次を実行します。
+QR の作り直しを省きたい繰り返しの開発では、USB 接続した検証端末へ ADB から登録する方法もあります（[教材 2.6 節](https://mydpc.vercel.app/chapter-2.html#adb-owner)）。端末の初期設定はアカウントを追加せずに終え、USB デバッグを有効にして次を実行します。
 
 ```sh
 cd android
@@ -111,7 +111,7 @@ adb shell dpm list-owners
 
 ## 第 3 章：セキュリティポリシーの同期
 
-[教材の第 3 章](https://yusukeiwaki.github.io/mydpc/chapter-3.html)に、ポリシーの形、配信 API、適用と読み戻し、制限の解除とエラーの調べ方をまとめました。端末では [PolicySyncer](android/app/src/main/java/dev/mydpc/PolicySync.kt) が取得した JSON を検証し、[DevicePolicyApplier](android/app/src/main/java/dev/mydpc/DevicePolicyApplier.kt) がカメラとパスワードの設定を適用します。画面には Android から読み戻した値を表示します。
+[教材の第 3 章](https://mydpc.vercel.app/chapter-3.html)に、ポリシーの形、配信 API、適用と読み戻し、制限の解除とエラーの調べ方をまとめました。端末では [PolicySyncer](android/app/src/main/java/dev/mydpc/PolicySync.kt) が取得した JSON を検証し、[DevicePolicyApplier](android/app/src/main/java/dev/mydpc/DevicePolicyApplier.kt) がカメラとパスワードの設定を適用します。画面には Android から読み戻した値を表示します。
 
 ```json
 {
@@ -120,13 +120,13 @@ adb shell dpm list-owners
 }
 ```
 
-1. [3.2 節](https://yusukeiwaki.github.io/mydpc/chapter-3.html#policy-server)の例で `server/lesson.ts` を作り、上のポリシーをコードに直接書きます。`server/` で `bun lesson.ts` を起動し、表示された `curl` で確認します。
-2. [3.3 節](https://yusukeiwaki.github.io/mydpc/chapter-3.html#policy-sync)では、同じサーバーを動かしたまま、MyDPC に `https://中継先#接続コード` を入力して同期します。一時 AVD は起動時の「第 3 章の中継先」を使い、実機はポート 3135 に HTTPS を中継します。接続コードはどちらも `lesson.ts` の出力を使います。
-3. [3.4 節](https://yusukeiwaki.github.io/mydpc/chapter-3.html#policy-flip)で `lesson.ts` を改修し、リクエストごとに [server/policy.json](server/policy.json) を読み込むようにします。再起動して接続コードを更新したら、以降は JSON を編集して再同期するだけで設定を変更できます。
+1. [3.2 節](https://mydpc.vercel.app/chapter-3.html#policy-server)の例で `server/lesson.ts` を作り、上のポリシーをコードに直接書きます。`server/` で `bun lesson.ts` を起動し、表示された `curl` で確認します。
+2. [3.3 節](https://mydpc.vercel.app/chapter-3.html#policy-sync)では、同じサーバーを動かしたまま、MyDPC に `https://中継先#接続コード` を入力して同期します。一時 AVD は起動時の「第 3 章の中継先」を使い、実機はポート 3135 に HTTPS を中継します。接続コードはどちらも `lesson.ts` の出力を使います。
+3. [3.4 節](https://mydpc.vercel.app/chapter-3.html#policy-flip)で `lesson.ts` を改修し、リクエストごとに [server/policy.json](server/policy.json) を読み込むようにします。再起動して接続コードを更新したら、以降は JSON を編集して再同期するだけで設定を変更できます。
 
 自作版と比較できる[実装例](server/src/policy.ts)もあります。`bun run policy` は `lesson.ts` と同じポートを使います。実装例を AVD 専用の HTTPS ポートで直接動かす場合は `MYDPC_POLICY=1 bun run avd` を使えます。
 
-**検証専用です。** 同期すると MyDPC が取得した内容に従ってカメラと画面ロックの要件を変更します。自分のサーバーからだけ同期し、接続コードは共有しないでください。適用した設定は残るので、終えるときは[3.5 節](https://yusukeiwaki.github.io/mydpc/chapter-3.html#policy-reset)の手順でカメラの禁止を解除し、複雑さを `none` にして再同期してください。サーバー側を書き換えても、端末が同期するまでは反映されません。
+**検証専用です。** 同期すると MyDPC が取得した内容に従ってカメラと画面ロックの要件を変更します。自分のサーバーからだけ同期し、接続コードは共有しないでください。適用した設定は残るので、終えるときは[3.5 節](https://mydpc.vercel.app/chapter-3.html#policy-reset)の手順でカメラの禁止を解除し、複雑さを `none` にして再同期してください。サーバー側を書き換えても、端末が同期するまでは反映されません。
 
 ## Android の画面構成
 
@@ -138,9 +138,11 @@ adb shell dpm list-owners
 
 ## 教材を更新する
 
-公開元は `main` ブランチの [docs/](docs/) です。本文は [guide/pages/](guide/pages/) の章ごとの HTML 断片、共通の枠組みは [guide/layout.html](guide/layout.html) で編集し、`server/` で `bun run docs` を実行すると [ビルド](server/src/build-docs.ts) が目次と前後リンクを付けたページを `docs/` に書き出します。`docs/*.html` を直接編集せず、生成結果も一緒にコミットしてください。push すると GitHub Pages が更新されます。CSS と JavaScript は `docs/style.css` と `docs/guide.js` を直接編集します。手元で配布する単一 HTML は `server/` で `bun run guide` を実行して生成します。
+`main` に push すると、GitHub と連携した Vercel が [vercel.json](vercel.json) の設定で教材をビルドし、[公開サイト](https://mydpc.vercel.app/)を更新します。公開するのは `docs/dist/site/` の静的ファイルだけです。生成物は Git の管理対象外なので、編集したソースと素材だけをコミットします。
 
-フレームワーク（Astro など）は導入していません。本文は波括弧を含むコード例と SVG 図が多い HTML で、公開は `docs/` 直結のため、レイアウト共通化の利点はこの小さな静的ビルドで得ています。章を増やすときは、断片ファイルを追加し、[ビルドスクリプト](server/src/build-docs.ts) の `pages`、`anchorPage`、`toc` に 1 行ずつ足してください。
+- 本文は [guide/pages/](guide/pages/)、共通レイアウトは [guide/layout.html](guide/layout.html) で編集します。章を増やすときは、[ビルドスクリプト](server/src/build-docs.ts) の `pages`、`anchorPage`、`toc` にも追加します。
+- CSS、JavaScript、画像、検証資料は [docs/](docs/) で編集します。
+- ローカルの教材サーバーはリクエスト時にページを生成します。事前のビルドは不要です。静的サイトを手元で生成するには `server/` で `bun run docs`、配布用の単一 HTML を作るには `bun run guide` を実行します。
 
 ## 検証する
 
@@ -148,7 +150,7 @@ adb shell dpm list-owners
 # server/ で実行
 bun run typecheck
 bun test
-bun run docs    # guide/ の断片から docs/ の各章ページを生成
+bun run docs    # docs/dist/site/ に Vercel と同じ静的サイトを生成
 bun run guide   # docs/dist/MyDPC.html に画像・CSS・JS を埋め込む
 ```
 

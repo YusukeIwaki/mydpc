@@ -1,6 +1,6 @@
 # 登録後の確認で MyDPC が Android に返す結果を試す
 
-[教材の2.5.4 節](https://yusukeiwaki.github.io/mydpc/chapter-2.html#rejected)の[拡張用パッチ](retrofit.patch)です。通常版は端末内で管理状態を確認します。パッチを当てると MyDPC が登録前に `POST /mode`、登録後に `POST /complete` を送ります。
+[教材の2.5.4 節](https://mydpc.vercel.app/chapter-2.html#rejected)の[拡張用パッチ](retrofit.patch)です。通常版は端末内で管理状態を確認します。パッチを当てると MyDPC が登録前に `POST /mode`、登録後に `POST /complete` を送ります。
 
 **Android に返す Activity の結果は MyDPC が決めます。** 登録が確定し、所有者と管理者の状態を確認できたら `RESULT_OK`、利用者が「実習を中断」を押したら `RESULT_CANCELED` を返します。未承認の間は画面を開いたままにして、再確認か中断を待ちます。
 
@@ -15,7 +15,7 @@
 
 ## Android 16 の AVD で再現する
 
-[エミュレーターの準備](https://yusukeiwaki.github.io/mydpc/#avd)を済ませた Apple Silicon Mac を想定しています。通常版のビルドや実機用の QR と混ざらないよう、別のディレクトリに取得します。ポート 48743 を使います。
+[エミュレーターの準備](https://mydpc.vercel.app/appendix-b.html#avd)を済ませた Apple Silicon Mac を想定しています。通常版のビルドや実機用の QR と混ざらないよう、別のディレクトリに取得します。ポート 48743 を使います。
 
 ```sh
 git clone https://github.com/YusukeIwaki/mydpc.git mydpc-online
@@ -57,7 +57,7 @@ Android 16 の旧検証環境での[追加の試験](identifiers.txt)では、2 
 | GET_PROVISIONING_MODE | あり | あり | あり |
 | ADMIN_POLICY_COMPLIANCE | なし | なし | あり |
 
-最初の POST の直後に `dpm list-owners` は `no owners` でした。この結果は、[Android が最初の Intent に識別情報を加える条件](https://android.googlesource.com/platform/packages/apps/ManagedProvisioning/+/android-16.0.0_r1/src/com/android/managedprovisioning/preprovisioning/PreProvisioningActivityController.java#807)と、[登録後の Intent に追加する項目](https://android.googlesource.com/platform/packages/apps/ManagedProvisioning/+/android-16.0.0_r1/src/com/android/managedprovisioning/common/PolicyComplianceUtils.java#126)に対応します。仮想端末での値の有無だけを調べた試験です。[正規の端末かどうかを確認する設計](https://yusukeiwaki.github.io/mydpc/#enrollment-security)は実装していません。
+最初の POST の直後に `dpm list-owners` は `no owners` でした。この結果は、[Android が最初の Intent に識別情報を加える条件](https://android.googlesource.com/platform/packages/apps/ManagedProvisioning/+/android-16.0.0_r1/src/com/android/managedprovisioning/preprovisioning/PreProvisioningActivityController.java#807)と、[登録後の Intent に追加する項目](https://android.googlesource.com/platform/packages/apps/ManagedProvisioning/+/android-16.0.0_r1/src/com/android/managedprovisioning/common/PolicyComplianceUtils.java#126)に対応します。仮想端末での値の有無だけを調べた試験です。[正規の端末かどうかを確認する設計](https://mydpc.vercel.app/chapter-2.html#enrollment-security)は実装していません。
 
 ## QR から HTTP のリクエストまで
 

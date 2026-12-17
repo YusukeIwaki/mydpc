@@ -172,7 +172,7 @@ bun start</code></pre>
       <h3>手順 3　QR を作成する</h3>
       <p>PC のブラウザーで QR 作成画面を開き、「HTTPS の配信元」に手順 2 の URL を貼り付け、「APK を照合して QR を作成」を押します。末尾の <code>/mydpc.apk</code> はサーバーが付けるので不要です。ブラウザーが中継経由で APK を取得し、チェックサム（SHA-256）がサーバー起動時の値と一致すると QR が表示されます。</p>
       <p><a class="btn btn-primary lab-link" href="http://127.0.0.1:3131/lab">この PC で QR 作成画面を開く</a></p>
-      <p class="small">QR 作成画面は手順 1 で起動した Bun が提供します。GitHub Pages 上のこのページからリンクを開く場合も、Bun を起動した PC で開いてください。</p>
+      <p class="small">QR 作成画面は手順 1 で起動した Bun が提供します。公開サイトから上のリンクを開くときも、Bun を起動した PC を使ってください。</p>
       <details><summary>ターミナルで同じ値を計算する</summary>
         <p><code>BASE_URL</code> を実際の URL に置き換えます。1 行目の出力が Bun 起動時の SHA-256（16 進数）、2 行目が QR の <code>PACKAGE_CHECKSUM</code> と一致します。</p>
         <pre class="copy"><code data-lang="sh">BASE_URL='https://dpc.example.org'

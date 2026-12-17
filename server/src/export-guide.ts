@@ -23,6 +23,8 @@ let page = pages[0]!
   .replace("    <nav class=\"pagenav\"", () => `${sections}\n\n    <nav class="pagenav"`)
   // 前へ・次へは単一 HTML では使わない。
   .replace(/\s*<nav class="pagenav"[^>]*>[\s\S]*?<\/nav>/, "")
+  // 単一 HTML に含めない検証資料は公開サイトで開く。
+  .replaceAll('href="verification/', 'href="https://mydpc.vercel.app/verification/')
   // ページ間リンクを、同じファイル内のアンカーに戻す。
   .replaceAll(/href="[a-z-]+\d?\.html#([a-z0-9-]+)"/g, 'href="#$1"')
   .replaceAll(/href="(index|chapter-1|chapter-2|chapter-3|chapter-4|roadmap|appendix-a|appendix-b|appendix-c)\.html"/g,

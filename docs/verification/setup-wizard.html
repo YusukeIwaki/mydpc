@@ -20,7 +20,7 @@
 <div class="page">
 <main>
 <div class="content">
-  <ol class="breadcrumbs"><li><a href="../">MyDPC</a></li><li><a href="../#avd">エミュレーターで試す</a></li><li>検証メモ</li></ol>
+  <ol class="breadcrumbs"><li><a href="../">MyDPC</a></li><li><a href="../appendix-b.html#avd">エミュレーターで試す</a></li><li>検証メモ</li></ol>
   <h1>Google Play 版 AVD で「ようこそ」画面が出ない理由</h1>
   <p class="lede">同じ Android 17（API 37.2）の Pixel 8a と Google Play 版エミュレーターで、初期設定を担当するアプリを比べました。どちらにも Play ストアと ManagedProvisioning は入っています。違いは、管理用の QR を受け取る画面があるかどうかでした。</p>
   <div class="meta"><span class="lozenge">2026 年 12 月 13 日</span><span>ARM64 版イメージと Pixel 8a で確認</span></div>
@@ -86,7 +86,7 @@ adb -s "$device" shell cmd package query-activities --brief --query-flags 512 -a
 
   <h2 style="margin-top:48px">6 回タップを試せたイメージ</h2>
   <p>Android 12 の Google APIs 版（API 31、r11）には <code>SetupWizardPrebuilt.apk</code> が入っていました。検証用のコピーで初期設定のスキップを解除し、<a href="https://github.com/googlesamples/android-testdpc/blob/master/README.md">「ようこそ」の同じ場所を 6 回タップする手順</a>で MyDPC を Device Owner に登録できました。このイメージの <code>com.android.vending</code> は LicenseChecker.apk です。パッケージ名だけでは Play ストアが使えるかどうかは分かりません。</p>
-  <p>Android 16 では、AOSP 版のイメージに Google Setup Wizard を追加する方法を<a href="../#avd">ガイドの 8 章</a>にまとめています。</p>
+  <p>Android 16 では、AOSP 版のイメージに Google Setup Wizard を追加する方法を<a href="../appendix-b.html#avd">教材の付録 B</a>にまとめています。</p>
 
   <footer><p>確認したのは上記の ARM64 版イメージと Pixel 8a だけです。ほかのイメージや実機で登録できるかは確認していません。</p></footer>
 </div>
