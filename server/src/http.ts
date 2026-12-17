@@ -1,18 +1,10 @@
 import { join } from "node:path";
+import { pages, renderPage } from "./build-docs";
 import { apkPath, type Build } from "./provisioning";
 
 const root = join(import.meta.dir, "../..");
-const pages: Record<string, string> = {
-  "/": "docs/index.html",
-  "/index.html": "docs/index.html",
-  "/chapter-1.html": "docs/chapter-1.html",
-  "/chapter-2.html": "docs/chapter-2.html",
-  "/chapter-3.html": "docs/chapter-3.html",
-  "/chapter-4.html": "docs/chapter-4.html",
-  "/roadmap.html": "docs/roadmap.html",
-  "/appendix-a.html": "docs/appendix-a.html",
-  "/appendix-b.html": "docs/appendix-b.html",
-  "/appendix-c.html": "docs/appendix-c.html",
+const assets: Record<string, string> = {
+  "/verification/setup-wizard.html": "docs/verification/setup-wizard.html",
   "/style.css": "docs/style.css",
   "/guide.js": "docs/guide.js",
   "/images/avdstart.png": "docs/images/avdstart.png",
@@ -72,8 +64,15 @@ export async function serveLab(build: Build, req: Request, initialBase = "") {
       return json({ error: error instanceof Error ? error.message : "QR の生成に失敗しました。" }, 400);
     }
   }
-  if (req.method === "GET" && Object.hasOwn(pages, path)) {
-    const file = Bun.file(join(root, pages[path]!));
+  if (req.method === "GET" && (path === "/" || path.endsWith(".html"))) {
+    const file = path === "/" ? "index.html" : path.slice(1);
+    const page = pages.find(page => page.file === file);
+    if (page) return new Response(await renderPage(page), {
+      headers: { ...noCache, "Content-Type": "text/html; charset=utf-8" },
+    });
+  }
+  if (req.method === "GET" && Object.hasOwn(assets, path)) {
+    const file = Bun.file(join(root, assets[path]!));
     if (await file.exists()) return new Response(file, { headers: noCache });
   }
   return new Response("Not found", { status: 404 });

@@ -1,13 +1,14 @@
+import { cp, rm } from "node:fs/promises";
 import { resolve } from "node:path";
 
 // 教材の静的ビルド。guide/layout.html に guide/pages/ の本文断片をはめ込み、
-// 章ごとのページを docs/ に書き出す。目次・前後リンク・ページ間アンカーはここで生成する。
+// 章ごとのページを docs/dist/site/ に書き出す。目次・前後リンク・ページ間アンカーはここで生成する。
 // 章を増やすときは、断片ファイルの追加と pages / anchorPage / toc への 1 行追加で済む。
 const root = resolve(import.meta.dir, "../..");
 const read = (name: string) => Bun.file(resolve(root, name)).text();
 
 type Page = { file: string; title: string; description: string; crumb: string | null; nav: string };
-const pages: Page[] = [
+export const pages: Page[] = [
   { file: "index.html", nav: "この教材の読み方", crumb: null,
     title: "自作 DPC で学ぶ Android MDM 入門 ｜ MyDPC",
     description: "自作の管理アプリ MyDPC を Android 端末に登録し、端末でポリシーを同期してカメラの禁止と解除を試す入門教材です。" },
@@ -114,7 +115,7 @@ function legacyRedirect() {
     .filter(([, page]) => page !== "index.html")
     .map(([anchor, page]) => `"${anchor}":"${page}"`).join(",");
   return `  <script data-legacy-redirect>\n` +
-    `    // 単一ページ時代の #アンカー（mydpc/#flow など）を章ごとのページへ送る。\n` +
+    `    // 単一ページ時代の #アンカー（/#flow など）を章ごとのページへ送る。\n` +
     `    const legacy = {${items}};\n` +
     `    const legacyId = location.hash.slice(1);\n` +
     `    if (legacy[legacyId]) location.replace(legacy[legacyId] + "#" + legacyId);\n` +
@@ -133,12 +134,13 @@ function rewriteLinks(html: string, current: string) {
 const fill = (template: string, token: string, value: string) =>
   template.split(token).join(value);
 
-const layout = (await read("guide/layout.html"))!;
-for (const token of ["%%TITLE%%", "%%DESCRIPTION%%", "%%EXTRA_HEAD%%", "%%TOC%%", "%%BREADCRUMBS%%", "%%CONTENT%%", "%%PAGENAV%%"]) {
-  if (!layout.includes(token)) throw new Error(`guide/layout.html に ${token} がありません。`);
-}
+// ローカルサーバー、単一 HTML、Vercel で同じ教材を使う。
+export async function renderPage(page: Page) {
+  const layout = await read("guide/layout.html");
+  for (const token of ["%%TITLE%%", "%%DESCRIPTION%%", "%%EXTRA_HEAD%%", "%%TOC%%", "%%BREADCRUMBS%%", "%%CONTENT%%", "%%PAGENAV%%"]) {
+    if (!layout.includes(token)) throw new Error(`guide/layout.html に ${token} がありません。`);
+  }
 
-for (const [index, page] of pages.entries()) {
   const fragment = await read(`guide/pages/${page.file}`);
   let html = layout;
   html = fill(html, "%%TITLE%%", page.title);
@@ -146,10 +148,19 @@ for (const [index, page] of pages.entries()) {
   html = fill(html, "%%EXTRA_HEAD%%", page.file === "index.html" ? legacyRedirect() : "");
   html = fill(html, "%%TOC%%", tocHtml());
   html = fill(html, "%%BREADCRUMBS%%", breadcrumbs(page));
-  html = fill(html, "%%CONTENT%%", fragment!);
-  html = fill(html, "%%PAGENAV%%", pageNav(index));
-  html = rewriteLinks(html, page.file);
-  const out = resolve(root, "docs", page.file);
-  await Bun.write(out, html);
+  html = fill(html, "%%CONTENT%%", fragment);
+  html = fill(html, "%%PAGENAV%%", pageNav(pages.indexOf(page)));
+  return rewriteLinks(html, page.file);
+}
+
+if (import.meta.main) {
+  const out = resolve(root, "docs/dist/site");
+  await rm(out, { recursive: true, force: true });
+  for (const page of pages) {
+    await Bun.write(resolve(out, page.file), await renderPage(page));
+  }
+  for (const asset of ["style.css", "guide.js", "images", "verification"]) {
+    await cp(resolve(root, "docs", asset), resolve(out, asset), { recursive: true });
+  }
   console.log(out);
 }
