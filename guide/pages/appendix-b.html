@@ -1,6 +1,6 @@
     <section id="avd">
       <h2><span class="num">付録B</span>Android 16 のエミュレーターで試す</h2>
-      <p><a href="#payload">2.1 節</a>で見た QR を、Android Emulator 上に一時的に作る仮想端末（AVD）で読み取ります。ここではスクリプトが APK のビルド、配信、QR の作成まで行うので、実機用の 2.2〜2.3 節は不要です。</p>
+      <p><a href="#payload">2.2 節</a>で見た QR を、Android Emulator 上に一時的に作る仮想端末（AVD）で読み取ります。ここではスクリプトが APK のビルド、配信、QR の作成まで行うので、実機用の 2.3〜2.4 節は不要です。</p>
       <div class="msg warning"><div><strong>検証専用の一時的な AVD です</strong>
         <p>初回は MindTheGapps 16 ARM64（約 500 MiB）をダウンロードし、SHA-256 を照合します。Google サービスは外部と通信するので、個人のアカウントは入力しないでください。ローカルの HTTPS 用の一時 CA は、この AVD にだけ追加します。</p></div></div>
       <h3>PC の準備と起動</h3>
@@ -24,7 +24,7 @@ MYDPC_POLICY=lesson bun run avd</code></pre>
 
       <p>別のターミナルで、起動時に表示された <code>adb -s &lt;シリアル番号&gt; shell dpm list-owners</code> を実行します。<code>dev.mydpc/.AdminReceiver,DeviceOwner</code> が出れば登録できています。初期設定はその後も続きます。</p>
       <p>この AVD では Google Play 開発者サービスと Play ストアを <code>vendor_required_apps_managed_device</code> に追加し、登録後も使えるようにしています。<a href="https://github.com/YusukeIwaki/mydpc/blob/main/docs/verification/avd16/README.md">検証記録</a>は「Google services」の画面までです。登録の確認だけならここで終了できます。</p>
-      <p class="next"><b>第 3 章まで進む場合</b>は個人アカウントを追加せずに残りの初期設定を終え、ホーム画面から MyDPC を開いて<a href="#verify">2.4 節</a>に戻ります。AVD のウィンドウを閉じると端末データが消え、専用サーバーも止まります。実習の最後まで開いたままにします。</p>
+      <p class="next"><b>第 3 章まで進む場合</b>は個人アカウントを追加せずに残りの初期設定を終え、ホーム画面から MyDPC を開いて<a href="#verify">2.5 節</a>に戻ります。AVD のウィンドウを閉じると端末データが消え、専用サーバーも止まります。実習の最後まで開いたままにします。</p>
       <details><summary>異常終了などで残った一時 AVD をまとめて削除する</summary>
       <p>残った AVD をまとめて消すには、別のターミナルで <code>server/</code> に移動して次を実行します。起動中のものを含め、すべての MyDPC 用の一時 AVD と専用サーバーを終了し、端末データと一時証明書を削除します。</p>
       <pre class="copy"><code data-lang="sh">bun run avd:clean</code></pre>
@@ -60,7 +60,7 @@ MYDPC_POLICY=lesson bun run avd</code></pre>
       <p>Google Play 版の API 36、36.1、37.0、37.1、37.2 では <code>GoogleSdkSetup</code> が起動していました。どのイメージにも Pixel の「ようこそ」画面と QR 読み取りの Activity はありませんでした。Google 版について、パッケージと起動ログから分かったことは<a href="verification/setup-wizard.html">Pixel 実機との比較</a>にまとめています。</p>
 
       <h3>初期設定アプリの差し替え</h3>
-      <p>起動スクリプトは、一時 AVD の SdkSetup を退避してから Google Setup Wizard を追加します。初期設定アプリが 2 つあると、Android は <code>NETWORK_SETUP_WIZARD</code> 権限を付与する相手を決められず、Wi-Fi の選択でエラーになるためです。QR を読んだ後の流れは<a href="#sequence">図 1-2</a> と同じです。</p>
+      <p>起動スクリプトは、一時 AVD の SdkSetup を退避してから Google Setup Wizard を追加します。初期設定アプリが 2 つあると、Android は <code>NETWORK_SETUP_WIZARD</code> 権限を付与する相手を決められず、Wi-Fi の選択でエラーになるためです。QR を読んだ後の流れは<a href="#sequence">図 2-1</a> と同じです。</p>
       <details open><summary>通常のアプリから同じ Intent を送れるか</summary>
         <p>送れません。<a href="https://android.googlesource.com/platform/packages/apps/ManagedProvisioning/+/android-16.0.0_r1/AndroidManifest.xml#166">受け取る側の activity-alias</a> は <code>DISPATCH_PROVISIONING_MESSAGE</code> 権限を要求し、その<a href="https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/res/AndroidManifest.xml#7760">保護レベルは signature|privileged</a> です。通常のアプリが Manifest に書いても取得できません。MyDPC にもこの権限はありません。</p>
       </details>
@@ -71,6 +71,6 @@ MyDPC  ADMIN ok=true
 MyDPC  COMPLIANCE ok=true</code></pre>
       </details>
       <details><summary>インストールと Device Owner の登録はどこで分かれるか</summary>
-        <p><a href="https://android.googlesource.com/platform/packages/apps/ManagedProvisioning/+/android-16.0.0_r1/src/com/android/managedprovisioning/preprovisioning/PreProvisioningActivityController.java#939">前提条件の検査</a>を通ると、<a href="https://android.googlesource.com/platform/packages/apps/ManagedProvisioning/+/android-16.0.0_r1/src/com/android/managedprovisioning/provisioning/AdminIntegratedFlowPrepareController.java#83">準備処理</a>が<a href="https://android.googlesource.com/platform/packages/apps/ManagedProvisioning/+/android-16.0.0_r1/src/com/android/managedprovisioning/provisioning/AbstractProvisioningController.java#193">ダウンロード、検証、インストール</a>を順に実行します（図 1-2 の ③④）。同意の後、<a href="https://android.googlesource.com/platform/packages/apps/ManagedProvisioning/+/android-16.0.0_r1/src/com/android/managedprovisioning/task/ProvisionFullyManagedDeviceTask.java#93">ProvisionFullyManagedDeviceTask</a> からサービスの <a href="https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java#22076">setActiveAdminAndDeviceOwner()</a> が呼ばれます（⑧）。最後に<a href="https://android.googlesource.com/platform/packages/apps/ManagedProvisioning/+/android-16.0.0_r1/AndroidManifest.xml#282">完了用の Activity</a> を経て<a href="https://android.googlesource.com/platform/packages/apps/ManagedProvisioning/+/android-16.0.0_r1/src/com/android/managedprovisioning/finalization/FinalizationInsideSuwControllerLogic.java#79">登録後の確認</a>が呼ばれます（⑩）。</p>
+        <p><a href="https://android.googlesource.com/platform/packages/apps/ManagedProvisioning/+/android-16.0.0_r1/src/com/android/managedprovisioning/preprovisioning/PreProvisioningActivityController.java#939">前提条件の検査</a>を通ると、<a href="https://android.googlesource.com/platform/packages/apps/ManagedProvisioning/+/android-16.0.0_r1/src/com/android/managedprovisioning/provisioning/AdminIntegratedFlowPrepareController.java#83">準備処理</a>が<a href="https://android.googlesource.com/platform/packages/apps/ManagedProvisioning/+/android-16.0.0_r1/src/com/android/managedprovisioning/provisioning/AbstractProvisioningController.java#193">ダウンロード、検証、インストール</a>を順に実行します（図 2-1 の ③④）。同意の後、<a href="https://android.googlesource.com/platform/packages/apps/ManagedProvisioning/+/android-16.0.0_r1/src/com/android/managedprovisioning/task/ProvisionFullyManagedDeviceTask.java#93">ProvisionFullyManagedDeviceTask</a> からサービスの <a href="https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java#22076">setActiveAdminAndDeviceOwner()</a> が呼ばれます（⑧）。最後に<a href="https://android.googlesource.com/platform/packages/apps/ManagedProvisioning/+/android-16.0.0_r1/AndroidManifest.xml#282">完了用の Activity</a> を経て<a href="https://android.googlesource.com/platform/packages/apps/ManagedProvisioning/+/android-16.0.0_r1/src/com/android/managedprovisioning/finalization/FinalizationInsideSuwControllerLogic.java#79">登録後の確認</a>が呼ばれます（⑩）。</p>
       </details>
     </section>

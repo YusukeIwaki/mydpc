@@ -1,9 +1,9 @@
     <section id="sources">
       <h2><span class="num">付録C</span>AOSP の読みどころ</h2>
       <p class="small">本文を終えた後に、OS 側の実装までたどりたいときの付録です。</p>
-      <p>AOSP（Android Open Source Project）は Android のソースコードを公開しているプロジェクトです。<a href="#sequence">図 1-2</a> と見比べてみましょう。Setup Wizard の画面や QR の読み取りは機種ごとに実装が違います。ここでは公開されている ManagedProvisioning の main ブランチを読みます。Android 12 のログに出てくる <code>VerifyPackageTask</code> などは、ブランチによってクラス名が違います。</p>
+      <p>AOSP（Android Open Source Project）は Android のソースコードを公開しているプロジェクトです。<a href="#sequence">図 2-1</a> と見比べてみましょう。Setup Wizard の画面や QR の読み取りは機種ごとに実装が違います。ここでは公開されている ManagedProvisioning の main ブランチを読みます。Android 12 のログに出てくる <code>VerifyPackageTask</code> などは、ブランチによってクラス名が違います。</p>
       <div class="table-wrap"><table class="defs">
-        <thead><tr><th>クラス</th><th>読むと分かること</th><th>図 1-2</th></tr></thead>
+        <thead><tr><th>クラス</th><th>読むと分かること</th><th>図 2-1</th></tr></thead>
         <tbody>
           <tr><td><a href="https://android.googlesource.com/platform/packages/apps/ManagedProvisioning/+/refs/heads/main/src/com/android/managedprovisioning/provisioning/AdminIntegratedFlowPrepareController.java">AdminIntegratedFlowPrepareController</a></td><td>ネットワーク接続と、DPC の取得・インストールをいつ始めるか</td><td class="step">③④</td></tr>
           <tr><td><a href="https://android.googlesource.com/platform/packages/apps/ManagedProvisioning/+/refs/heads/main/src/com/android/managedprovisioning/task/VerifyAdminPackageTask.java">VerifyAdminPackageTask</a></td><td>Receiver とハッシュを、どの順で確認するか</td><td class="step">④</td></tr>

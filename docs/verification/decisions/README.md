@@ -1,6 +1,6 @@
 # 登録後の確認で MyDPC が Android に返す結果を試す
 
-[教材の2.5.4 節](https://mydpc.vercel.app/chapter-2.html#rejected)の[拡張用パッチ](retrofit.patch)です。通常版は端末内で管理状態を確認します。パッチを当てると MyDPC が登録前に `POST /mode`、登録後に `POST /complete` を送ります。
+[教材の 2.8.4 節](https://mydpc.vercel.app/chapter-2.html#rejected)の[拡張用パッチ](retrofit.patch)です。通常版は端末内で管理状態を確認します。パッチを当てると MyDPC が登録前に `POST /mode`、登録後に `POST /complete` を送ります。
 
 **Android に返す Activity の結果は MyDPC が決めます。** 登録が確定し、所有者と管理者の状態を確認できたら `RESULT_OK`、利用者が「実習を中断」を押したら `RESULT_CANCELED` を返します。未承認の間は画面を開いたままにして、再確認か中断を待ちます。
 

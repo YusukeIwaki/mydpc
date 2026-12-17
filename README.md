@@ -26,7 +26,7 @@ cd mydpc
 
 [教材の付録 B](https://mydpc.vercel.app/appendix-b.html)に起動時の処理と AOSP の該当行をまとめました。[実機と Google Play 版の比較](https://mydpc.vercel.app/verification/setup-wizard.html)と[エミュレーターの検証結果](docs/verification/avd16/README.md)も参照してください。
 
-[第 2 章 2.5.2 節の拡張実習](https://mydpc.vercel.app/chapter-2.html#mode)では、QR の追加情報と Android が渡す管理モードの候補、IMEI・シリアル番号の有無を確認します。[検証用パッチと実測ログ](docs/verification/decisions/)で登録前後の HTTPS 通信を再現できます。エンロール中、Android は APK を取得しますが、通常版の MyDPC 自身は通信しません。拡張例で登録後の拒否を試すときは、パッチ適用後の `server/` で `MYDPC_HOLD=1 bun run avd` を実行します。[Android 12 の Google Setup Wizard で中断した結果](https://mydpc.vercel.app/chapter-2.html#google-setup-12)も掲載しています。[第三者による登録を防ぐ設計](https://mydpc.vercel.app/chapter-2.html#enrollment-security)もあわせて読んでください。
+[第 2 章 2.8 節の拡張実習](https://mydpc.vercel.app/chapter-2.html#mode-server)では、QR の追加情報と Android が渡す管理モードの候補、IMEI・シリアル番号の有無を確認します。[検証用パッチと実測ログ](docs/verification/decisions/)で登録前後の HTTPS 通信を再現できます。エンロール中、Android は APK を取得しますが、通常版の MyDPC 自身は通信しません。拡張例で登録後の拒否を試すときは、パッチ適用後の `server/` で `MYDPC_HOLD=1 bun run avd` を実行します。[Android 12 の Google Setup Wizard で中断した結果](https://mydpc.vercel.app/chapter-2.html#google-setup-12)も掲載しています。[第三者による登録を防ぐ設計](https://mydpc.vercel.app/chapter-2.html#enrollment-security)もあわせて読んでください。
 
 Apple Silicon の Mac で動作確認しました。下記の通常のアプリ用ツールに加え、Android Emulator、Platform Tools、OpenSSL、FFmpeg（libx264 対応）が必要です。初回だけ、足りない SDK パッケージを追加します。
 
@@ -95,7 +95,7 @@ bun start
 
 ### 開発用に ADB で Device Owner として登録する
 
-QR の作り直しを省きたい繰り返しの開発では、USB 接続した検証端末へ ADB から登録する方法もあります（[教材 2.6 節](https://mydpc.vercel.app/chapter-2.html#adb-owner)）。端末の初期設定はアカウントを追加せずに終え、USB デバッグを有効にして次を実行します。
+QR の作り直しを省きたい繰り返しの開発では、USB 接続した検証端末へ ADB から登録する方法もあります（[教材 2.7 節](https://mydpc.vercel.app/chapter-2.html#adb-owner)）。端末の初期設定はアカウントを追加せずに終え、USB デバッグを有効にして次を実行します。
 
 ```sh
 cd android
