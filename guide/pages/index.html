@@ -1,0 +1,26 @@
+    <ol class="breadcrumbs"><li><a href="https://github.com/YusukeIwaki/mydpc">MyDPC</a></li><li>教材</li></ol>
+    <h1>自作 DPC で学ぶ Android MDM 入門</h1>
+    <p class="lede">会社が従業員に貸し出したスマートフォンで、カメラを使えなくするにはどうすればよいでしょうか。この教材では、Android の管理アプリ「MyDPC」を使って、端末を管理下に置き、カメラの禁止を設定してから解除するところまで試します。</p>
+    <div class="meta"><span class="lozenge inprogress">Android 12 以降</span><span class="lozenge">Kotlin</span><span class="lozenge">Bun</span></div>
+    <div class="btn-group">
+      <a class="btn btn-primary" href="#flow">第 1 章から読む</a>
+      <a class="btn" href="#ch2">第 2 章 端末の登録</a>
+      <a class="btn" href="#policy">第 3 章 ポリシー同期</a>
+      <a class="btn" href="#reporting">第 4 章 端末の状態（案）</a>
+    </div>
+
+    <section id="intro">
+      <h2>この教材の読み方</h2>
+      <p>組織がスマートフォンなどをまとめて管理する仕組みを <b>MDM</b>（Mobile Device Management）、Android 端末の中で管理の設定を行うアプリを <b>DPC</b>（Device Policy Controller）と呼びます。MyDPC はこの教材用に作った DPC です。</p>
+      <p>Android アプリの開発を始めたばかりでも、まずは用意されたコードを動かして結果を確かめられます。実習では同じアプリを使い続けます。コードを読む箇所では、その直前に端末で見た動きと Kotlin の処理を対応づけます。</p>
+      <ol class="steps">
+        <li><b><a href="#flow">第 1 章　アプリを入れるだけで管理できる？</a></b><p>準備は不要です。初期設定の画面を見ながら、Android が MyDPC に端末全体の管理を任せるまでを追います。</p></li>
+        <li><b><a href="#ch2">第 2 章　検証端末を管理下に置く</a></b><p>PC でアプリと登録用の QR コードを用意します。端末で QR を読み、MyDPC に「Device Owner に登録済み」と出ることを確かめます。</p></li>
+        <li><b><a href="#policy">第 3 章　カメラの禁止を設定し、解除する</a></b><p>PC で設定ファイルを編集し、検証端末の MyDPC で「ポリシーを同期」を押します。保存しただけのときと同期した後の違いを確認します。</p></li>
+        <li><b><a href="#reporting">第 4 章　端末ごとのポリシーステータスを更新する</a> <span class="lozenge inprogress">構成案</span></b><p>端末から伝える情報とエラーの種類を考え、ポリシーの項目ごとに状態を表す JSON と更新 API を設計します。</p></li>
+      </ol>
+      <div class="msg warning"><div><strong>実習には初期化してよい検証端末を使います</strong>
+        <p>初期化すると端末内のデータが消えます。自分が管理する権限を持つ検証専用機を使い、普段使いの端末や従業員に貸し出し中の端末は使わないでください。Apple Silicon の Mac では<a href="#avd">付録 B の仮想端末</a>でも試せます。</p>
+        <p>サーバーを止めても管理状態と設定は残ります。実習後は<a href="#policy-reset">第 3 章の制限の解除</a>と<a href="#cleanup">付録 A の後片付け</a>を確認してください。</p></div></div>
+      <p>登録で止まったら<a href="#debug">付録 A</a>、Android 側のソースコードを調べるときは<a href="#sources">付録 C</a>を参照してください。第 5 章以降の計画は<a href="#roadmap">今後の章</a>にまとめています。</p>
+    </section>

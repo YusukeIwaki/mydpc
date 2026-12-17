@@ -38,11 +38,17 @@ test("ビルド成果物が更新されても配信内容は起動時のまま",
 });
 
 test("教材で参照する画面写真は教材ポートだけで配信する", async () => {
-  const page = await serveLab(build, new Request(origin));
-  const images = [...(await page.text()).matchAll(/<img\b[^>]*\bsrc="(images\/[^"]+)"/g)];
+  const paths = ["/", "/chapter-1.html", "/chapter-2.html", "/chapter-3.html",
+    "/roadmap.html", "/appendix-a.html", "/appendix-b.html", "/appendix-c.html"];
+  const images: RegExpMatchArray[] = [];
+  for (const path of paths) {
+    const page = await serveLab(build, new Request(origin + path));
+    expect(page.status, path).toBe(200);
+    images.push(...(await page.text()).matchAll(/<img\b[^>]*\bsrc="(images\/[^"]+)"/g));
+  }
   expect(images.length).toBeGreaterThan(0);
   for (const [, image] of images) {
-    const req = new Request(new URL(image!, origin));
+    const req = new Request(new URL(image!, origin).href);
     const res = await serveLab(build, req);
     expect(res.status, image).toBe(200);
     expect(res.headers.get("Content-Type"), image).toBe("image/png");

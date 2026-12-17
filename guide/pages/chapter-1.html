@@ -1,0 +1,76 @@
+    <section id="flow" class="chapter-head">
+      <h2><span class="num">第1章</span>仕組みの全体像</h2>
+      <p class="lede">会社が店舗の従業員に、在庫を調べるためのスマートフォンを貸し出しています。店内での撮影を防ぐため、どのアプリからもこの端末のカメラを使えないようにしたいとします。</p>
+      <p>在庫アプリから撮影ボタンを消しても、従業員は別のカメラアプリを開けます。そこで、端末全体に「カメラの使用を禁止する」という設定を適用します。このように組織が端末に求めるルールを<b>ポリシー</b>と呼びます。</p>
+
+      <h3>誰がルールを決め、誰が適用するのか</h3>
+      <figure class="roles">
+        <div class="actor"><img src="images/admin.png" alt=""><b>本社の管理者</b><span>店舗の業務用端末では<br>カメラを禁止すると決める</span></div>
+        <div class="actor"><img src="images/server.png" alt=""><b>管理サーバー</b><span>管理者が決めたルールを保存し、<br>端末からの問い合わせに答える</span></div>
+        <div class="actor"><img src="images/device.png" alt=""><b>従業員が使う端末</b><span>管理アプリがルールを取得し、<br>Android に設定を依頼する</span></div>
+        <figcaption>図 1-1　貸し出し後、端末を持つのは店舗の従業員です。カメラの使用を制限するのは、その端末の Android です。</figcaption>
+      </figure>
+      <p>このように組織で端末を管理する仕組みが <b>MDM</b>（Mobile Device Management）です。端末の中でポリシーを設定する Android アプリを <b>DPC</b>（Device Policy Controller）と呼びます。この教材では自作の DPC「MyDPC」を使います。</p>
+      <p>誰でもアプリを入れるだけで端末全体のカメラを止められたら困ります。Android は、どのアプリに管理を任せたかを記録し、管理機能を呼び出したアプリにその操作を許すか判断します。</p>
+
+      <h3>Device Owner は、端末を管理するアプリの役割</h3>
+      <p>今回のように会社の端末全体を管理する場合、Android は 1 台につき 1 つのアプリを <b>Device Owner</b> に指定します。「Owner」はここではアプリの役割を表します。端末を所有する会社、設定を決める管理者、端末を使う従業員とは区別してください。</p>
+      <p>一方、従業員の私物のスマートフォンで仕事用のアプリやデータを分けたい場合は、端末内に「仕事用プロファイル」という専用の領域を作れます。この領域の管理を任されるアプリが <b>Profile Owner</b> です。この例では個人用のアプリは管理の対象外です。</p>
+      <p>MyDPC が対応するのは、端末全体を管理する<b>完全管理</b>です。初期設定の途中で MyDPC を Device Owner として登録し、端末を管理下に置きます。この登録手続きを<b>エンロール</b>と呼びます。</p>
+
+      <h3>インストールと登録はどこで分かれる？</h3>
+      <p>貸し出し前の新品または初期化済みの端末を想像してください。初期設定で専用の QR コードを読むと、Android は QR に書かれた場所から MyDPC のインストール用ファイル（<b>APK</b>）を取得します。QR を読む時点では、MyDPC はまだ端末にありません。</p>
+      <div class="screens milestones">
+        <figure><a href="images/welcome.png"><img src="images/welcome.png" alt="Android の初期設定の最初の画面。Hi there と表示されている"></a><figcaption><b>読み取り前</b>初期設定アプリが QR を読み取ります。MyDPC はまだ入っていません。</figcaption></figure>
+        <figure><a href="images/consent.png"><img src="images/consent.png" alt="仕事用端末のセットアップに同意する画面"></a><figcaption><b>同意する直前</b>MyDPC はインストール済みです。この時点ではまだ端末全体を管理できません。</figcaption></figure>
+        <figure><a href="images/owner.png"><img src="images/owner.png" alt="MyDPC に Device Owner に登録済みと表示された画面"></a><figcaption><b>初期設定の終了後</b>MyDPC を開くと、Android が管理を任せたことを確認できます。カメラはまだ禁止していません。</figcaption></figure>
+      </div>
+      <p class="caption">初期設定は Android 12、登録の確認は Android 16 での撮影例です。MyDPC は同期機能を追加する前の画面です。各画像を押すと拡大できます。</p>
+      <p><b>インストール</b>でできるようになるのは、MyDPC を起動することです。起動した MyDPC が「完全管理に対応しています」と答え、端末をセットアップする人が同意した後に、Android が <b>Device Owner として登録</b>します。ここで初めて MyDPC は端末全体の管理機能を使えます。カメラへのアクセスをアプリごとに許可するダイアログから、この役割を取得することはできません。</p>
+
+      <h3 id="sequence">初期設定の裏側を追う</h3>
+      <p>実習では PC 上でサーバーを動かして QR と APK を用意します。端末側では、初期設定アプリ（<b>Setup Wizard</b>）が QR を読み、管理のためのセットアップを担当するシステムアプリ（<b>ManagedProvisioning</b>）に処理を引き継ぎます。</p>
+      <p>図 1-2 は Android 12 の検証で登録に成功したときの流れです。まずは <b>④ と ⑧</b> に注目してください。番号は第 2 章のログと付録の調べ方にも対応しています。</p>
+      <figure class="sequence">
+        <figcaption>図 1-2　QR の読み取りから初期設定に戻るまで</figcaption>
+        <h4>MyDPC が端末に入るまで</h4>
+        <ol>
+          <li>Setup Wizard が QR を読み取ります。</li>
+          <li>Setup Wizard が QR の情報を ManagedProvisioning に渡します。</li>
+          <li>ManagedProvisioning が PC のサーバーから APK を取得します。</li>
+          <li><strong>インストール</strong>　取得したファイルが QR の指定と一致することを確かめ、MyDPC を端末に入れます。</li>
+        </ol>
+        <h4>MyDPC は起動できるが、まだ管理できない</h4>
+        <ol start="5">
+          <li>ManagedProvisioning が MyDPC を起動し、管理方法を選ぶよう求めます。</li>
+          <li>MyDPC が候補から「完全管理」を選んで返します。</li>
+          <li>端末をセットアップする人が管理の説明を読み、同意します。</li>
+        </ol>
+        <h4>Android が管理を任せ、MyDPC が結果を確かめる</h4>
+        <ol start="8">
+          <li><strong>Device Owner 登録</strong>　Android がこの端末の管理アプリとして MyDPC を記録します。</li>
+          <li>MyDPC が Android から「管理者として有効になった」という通知を受け取ります。</li>
+          <li>ManagedProvisioning が MyDPC を再び起動し、初期設定を続けてよいか尋ねます。</li>
+          <li>MyDPC が Android に、自分が Device Owner であり、管理者として有効かを問い合わせます。</li>
+          <li>両方を確認できたので、MyDPC は「続けてよい」と返します。</li>
+          <li>ManagedProvisioning が Setup Wizard に完了を伝え、残りの初期設定に進みます。</li>
+        </ol>
+      </figure>
+      <details><summary>実装を読むときの手がかり　Android と MyDPC のやり取り</summary>
+        <p>アプリから Android の機能を使うための窓口を API と呼びます。⑧ で登録情報を保存するのは Android 内部の <code>DevicePolicyManagerService</code> です。⑪ で MyDPC が使う窓口は <code>DevicePolicyManager</code> です。</p>
+        <p>Android が別のアプリに処理を頼むとき、依頼内容とデータをまとめた <code>Intent</code> を渡します。⑤ と ⑩ では MyDPC の中にある 2 つの <code>Activity</code>（画面や処理の起点）がそれぞれ起動し、結果を返して閉じます。⑨ は通知を受ける <code>AdminReceiver</code> の出番です。</p>
+        <ul>
+          <li>②　検証環境では、初期設定アプリが <code>PROVISION_MANAGED_DEVICE_FROM_TRUSTED_SOURCE</code> で登録処理を依頼します。通常のアプリから同じ処理を開始できない理由は<a href="#avd">付録 B</a>で説明します。</li>
+          <li>⑤⑥　<code>GET_PROVISIONING_MODE</code> に対し、成功を示す <code>RESULT_OK</code> と完全管理を示す <code>1</code> を返します。</li>
+          <li>⑨　<code>DEVICE_ADMIN_ENABLED</code> を受け取り、時刻を記録します。</li>
+          <li>⑩〜⑫　<code>ADMIN_POLICY_COMPLIANCE</code> に対し、<code>isDeviceOwnerApp</code> と <code>isAdminActive</code> が両方とも <code>true</code> なら <code>RESULT_OK</code> を返します。</li>
+        </ul>
+        <p>対応するコードは<a href="#code">2.5 節</a>、Android 側の処理は<a href="#sources">付録 C</a>からたどれます。</p>
+      </details>
+
+      <h3>この章のまとめと演習</h3>
+      <p>MyDPC が端末に入ること、管理を任されること、カメラを禁止することは別々の出来事です。次の 2 問で区別できるか確かめてください。</p>
+      <details><summary>同意画面で止めている間に、MyDPC が起動した記録があります。もう管理できる？</summary><p>まだです。④ でインストールを終え、⑤⑥ で管理方法を答えた段階です。⑦ の同意を経て ⑧ で登録されます。</p></details>
+      <details><summary>「Device Owner に登録済み」と表示されていますが、撮影できます。なぜでしょう？</summary><p>登録によって MyDPC はカメラを禁止できるようになりました。実際に禁止する処理を呼ぶのは、第 3 章でポリシーを同期したときです。</p></details>
+      <p class="next">次は<a href="#ch2">第 2 章</a>で、検証端末に MyDPC を登録します。実機と仮想端末のどちらを使うかは、章の冒頭で選べます。</p>
+    </section>

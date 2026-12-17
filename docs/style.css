@@ -68,11 +68,16 @@ code{font-family:var(--ds-font-family-code);font-size:.875em}
 .sidenav ol{list-style:none;padding:0}
 .sidenav a{display:flex;gap:var(--ds-space-100);align-items:baseline;padding:6px var(--ds-space-100);border-radius:var(--ds-radius-small);
   font-size:14px;line-height:20px;color:var(--ds-text-subtle);font-weight:var(--ds-font-weight-medium)}
-.sidenav a span{color:var(--ds-text-subtlest);font-variant-numeric:tabular-nums;min-width:1.2em}
+.sidenav a span{color:var(--ds-text-subtlest);font-variant-numeric:tabular-nums;min-width:1.2em;flex:none;white-space:nowrap}
 .sidenav a:hover{background:var(--ds-background-neutral-subtle-hovered);text-decoration:none}
 .sidenav a.active{background:var(--ds-background-selected);color:var(--ds-text-selected);box-shadow:inset 2px 0 0 var(--ds-border-selected)}
 .sidenav a.active span{color:var(--ds-text-selected)}
 .sidenav .sub a{padding-left:calc(var(--ds-space-100) + 1.7em);font-weight:400;font-size:13px}
+.sidenav .toc-part{font:var(--ds-font-weight-bold) 11px/16px var(--ds-font-family-body);color:var(--ds-text-subtlest);letter-spacing:.08em;margin:var(--ds-space-200) var(--ds-space-100) var(--ds-space-050)}
+
+.chapter-head h2{font-size:1.75rem}
+.next{margin-top:var(--ds-space-300)!important;padding:var(--ds-space-150) var(--ds-space-200);background:var(--ds-background-selected);border-radius:var(--ds-radius-medium);font-size:15px}
+
 main{min-width:0;padding:var(--ds-space-500) var(--ds-space-600) var(--ds-space-800)}
 .content{max-width:820px}
 
@@ -86,6 +91,9 @@ h1{font:var(--ds-font-weight-bold) 2rem/1.35 var(--ds-font-family-body);margin:v
 
 /* ── Headings & body text ──────────────────────── */
 section{padding-top:var(--ds-space-600);margin-top:var(--ds-space-600);border-top:1px solid var(--ds-border)}
+.content>section:first-of-type{border-top:0;margin-top:var(--ds-space-300);padding-top:0}
+.pagenav{display:flex;justify-content:space-between;gap:var(--ds-space-200);margin-top:var(--ds-space-800);padding-top:var(--ds-space-300);border-top:1px solid var(--ds-border);font-size:15px}
+.pagenav a{font-weight:var(--ds-font-weight-medium)}
 h2{font:var(--ds-font-weight-bold) 1.5rem/1.45 var(--ds-font-family-body);margin-bottom:var(--ds-space-200)}
 h3{font:var(--ds-font-weight-bold) 1.25rem/1.5 var(--ds-font-family-body);margin:var(--ds-space-500) 0 var(--ds-space-150)}
 h4{font:var(--ds-font-weight-bold) 1rem/1.5 var(--ds-font-family-body);margin:var(--ds-space-400) 0 var(--ds-space-100)}
@@ -186,14 +194,129 @@ svg .mono{font-family:var(--ds-font-family-code)}
 .legend .k-dpms{background:#E7F9FF;border-color:#2898BD}.legend .k-user{background:#FFF5DB;border-color:#E06C00}
 .legend .k-ext{background:#fff;border-style:dashed;border-color:#7D818A}
 
-/* 2 列のカード */
-.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--ds-space-200);margin-top:var(--ds-space-300)}
-.card{border:1px solid var(--ds-border);border-radius:var(--ds-radius-large);padding:var(--ds-space-200);background:var(--ds-surface)}
-.card svg{display:block;width:100%;max-width:260px;height:auto;margin:0 auto var(--ds-space-150)}
-.card h4{margin:0 0 var(--ds-space-050)}
-.card p{margin-top:var(--ds-space-050)!important;font-size:15px}
-.card.selected{border:2px solid var(--ds-border-selected);padding:calc(var(--ds-space-200) - 1px)}
+/* 第 3 章のコード例と同期画面の模式図 */
+pre.policy-example{padding-right:var(--ds-space-200)}
+.sync-design .sync-vertical{display:none}
+@media(max-width:720px){
+  .sync-design .sync-horizontal{display:none}
+  .sync-design .sync-vertical{display:block;max-width:390px;margin:auto}
+}
+.sync-scenes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:46px;margin:22px 0 16px}
+.sync-scenes>div{position:relative}
+.sync-scenes>div+div::before{content:"→";position:absolute;top:128px;left:-46px;width:46px;text-align:center;font:32px/1 sans-serif;color:#8054be}
+.sync-phone{position:relative;max-width:212px;min-height:282px;margin:auto;padding:8px 10px 20px;border:3px solid #455b73;border-radius:19px;background:#f2f6fb;font-size:13px;line-height:1.6}
+.sync-phone::after{content:"";position:absolute;bottom:7px;left:36%;width:28%;height:4px;background:#6c7d90;border-radius:4px}
+.sync-phone>b{display:block;background:#d5e6fc;color:#234776;margin:-8px -10px 16px;padding:8px 12px;border-radius:16px 16px 0 0;font-size:15px}
+.sync-address,.sync-action{display:block;padding:6px 8px;margin-top:12px;background:white;border:1px solid #7390af;border-radius:5px}
+.sync-action{background:#2960ac;color:white;border:none;border-radius:24px;text-align:center;font-weight:600}
+.busy .sync-address,.busy .sync-action{color:#556375;background:#dbe3ed;border-color:#b8c6d6}
+.sync-phone svg.sync-tap{position:absolute;top:142px;right:-3px;width:70px}
+.sync-readback{margin-top:12px;background:#d4f5e8;border-radius:6px;padding:4px 6px;color:#09543a;font-size:12px}
+.sync-readback b,.sync-instruction b{display:block;font-size:14px}
+.sync-instruction{max-width:216px;margin:12px auto 0;font-size:14px;line-height:1.65}
+.sync-instruction b{margin-bottom:3px;color:#234776;font-size:15px}
+@media(min-width:1001px) and (max-width:1090px){
+  .sync-scenes{gap:30px}
+  .sync-scenes>div+div::before{width:30px;left:-30px;font-size:26px}
+  .sync-phone{min-height:300px}
+}
+@media(max-width:760px){
+  .sync-scenes{grid-template-columns:1fr;gap:40px}
+  .sync-scenes>div+div::before{content:"↓";top:-37px;left:calc(50% - 23px)}
+  .sync-instruction{margin-top:8px}
+}
 
+/* 管理者、サーバー、端末の役割と同期の体験 */
+.roles{display:flex;flex-wrap:wrap;gap:var(--ds-space-200);margin:var(--ds-space-300) 0}
+.actor{flex:1 1 0;min-width:0;text-align:center}
+.actor img{display:block;width:100%;height:124px;object-fit:contain;margin-bottom:var(--ds-space-100)}
+.actor b,.actor span{display:block}
+.actor span{font-size:14px;color:var(--ds-text-subtle);margin-top:4px}
+.roles figcaption{flex-basis:100%;text-align:center}
+.sequence,.sync-demo{margin:var(--ds-space-300) 0;padding:var(--ds-space-200) 0;border-block:1px solid var(--ds-border)}
+.sequence figcaption,.sync-demo figcaption{color:var(--ds-text-subtle)}
+.sequence h4{margin-top:var(--ds-space-200);color:var(--ds-text-information)}
+.sequence ol{padding-left:2em;list-style-type:decimal}
+.sequence li::marker{color:var(--ds-text-information);font-weight:var(--ds-font-weight-semibold)}
+.sequence strong{color:var(--ds-text-accent-green)}
+.policy-story{margin:var(--ds-space-300) 0}
+.policy-story a{display:block;cursor:zoom-in}
+.policy-story img{display:block;width:100%;height:auto}
+.policy-story figcaption{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--ds-space-300);margin-top:var(--ds-space-200);color:var(--ds-text-subtle)}
+.policy-story b{display:block;color:var(--ds-text);font-size:15px;margin-bottom:4px}
+/* 第 3 章の管理画面、保存した注文書、MyDPC の画面 */
+.policy-lab{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:16px;margin:24px 0 16px;font-size:14px;line-height:1.5}
+.lab-place{display:block;margin-bottom:12px;font-size:15px;text-align:center}
+.policy-browser{border:2px solid #435979;border-radius:12px;overflow:hidden;box-shadow:0 4px 0 #d7e4f0}
+.browser-bar{display:flex;gap:8px;align-items:center;padding:7px 12px;background:#e9f2fe;color:#294669;font-size:12px;font-weight:600}
+.browser-bar::before{content:"";width:7px;height:7px;background:#7297bd;box-shadow:11px 0 #7297bd,22px 0 #7297bd;border-radius:50%;margin-right:24px}
+.policy-editor{padding:16px}
+.policy-editor>b{font-size:16px}
+.policy-editor fieldset{margin:14px 0 0;padding:0;border:0;min-width:0}
+.policy-editor legend{padding:0;font-weight:600}
+.policy-editor label{display:inline-flex;gap:5px;align-items:center;min-height:38px;cursor:pointer}
+.policy-editor label+label{margin-left:9px}
+.policy-editor input{width:17px;height:17px;margin:0;accent-color:var(--ds-background-brand-bold);cursor:pointer}
+.policy-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:12px}
+.policy-lab .btn{justify-content:center;height:38px}
+.policy-actions .btn{min-width:84px}
+.policy-lab .btn:disabled{cursor:wait;opacity:.65}
+#draft-status{font-size:13px;color:var(--ds-text-subtle)}
+#draft-status.unsaved{color:var(--ds-text-warning)}
+.policy-storage img{display:block;margin:0 auto;width:100%;height:128px;object-fit:contain}
+.policy-sheet{position:relative;max-width:196px;margin:-8px auto 0;padding:12px 16px;border:1px solid #e1c384;background:#fffbef;box-shadow:0 3px 0 #f5e7c7}
+.policy-sheet::after{content:"";position:absolute;top:-1px;right:-1px;border:10px solid;border-color:white white #efd597 #efd597}
+.policy-sheet b{display:block;border-bottom:1px solid #e1c384;padding-bottom:6px}
+.policy-lab dt{margin-top:8px;font-size:13px;color:var(--ds-text-subtle)}
+.policy-lab dd{font-weight:600;font-size:15px}
+.policy-phone{position:relative;width:100%;max-width:212px;margin:auto;padding:22px 14px;border-radius:26px;border:5px solid #293d59;background:#f1f7ff;box-shadow:0 3px 0 #acbfd3}
+.policy-phone::before,.policy-phone::after{content:"";position:absolute;left:50%;transform:translateX(-50%);border-radius:6px;background:#293d59}
+.policy-phone::before{top:6px;width:7px;height:7px}
+.policy-phone::after{bottom:7px;width:52px;height:3px}
+.policy-phone b{font-size:17px;color:#294669}
+.policy-phone dd{display:flex;align-items:center;gap:8px;min-height:36px}
+.policy-phone svg{width:27px;height:25px}
+.policy-phone[data-camera=allow] .camera-slash{display:none}
+.policy-phone .btn{width:100%;margin-top:14px;border-radius:24px;background:#146956;color:white}
+.policy-phone .btn:hover{background:#115241}
+.sync-demo[data-phase=fetch] .policy-sheet,.sync-demo[data-phase=apply] .policy-phone{outline:3px solid var(--ds-border-focused);outline-offset:3px}
+.policy-phone [disabled]::before{content:"";width:13px;height:13px;border:2px solid #ffffff70;border-top-color:white;border-radius:50%}
+@media (prefers-reduced-motion:no-preference){
+  .policy-phone [disabled]::before{animation:sync-spin .75s linear infinite}
+  @keyframes sync-spin{to{transform:rotate(1turn)}}
+}
+.sync-demo [role=status]{background:var(--ds-background-information);color:var(--ds-text-information);padding:10px 14px;border-radius:6px;font-size:14px}
+.sync-demo small{display:block;margin-top:8px;color:var(--ds-text-subtle);font-size:13px}
+@media (max-width:740px){
+  .policy-lab{grid-template-columns:1fr 1fr;gap:22px 12px;margin-inline:auto;max-width:478px}
+  .policy-lab>div:first-child{grid-column:1/-1}
+  .policy-editor{padding:12px 16px}
+  .policy-editor fieldset{margin-top:8px}
+  .policy-actions{margin-top:6px}
+  .policy-phone{padding-inline:9px}
+  .policy-sheet{padding:10px}
+  .policy-lab .btn{font-size:13px;padding-inline:8px}
+}
+@media (max-width:360px){
+  .policy-lab{grid-template-columns:1fr}
+  .policy-storage{display:flex;align-items:center}
+  .policy-storage img{width:40%;height:auto}
+  .policy-sheet{width:60%;margin:0}
+}
+.screens.milestones{grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--ds-space-300)}
+.milestones figure>a{width:100%;max-width:158px;align-self:center}
+@media (max-width:640px){
+  .roles{flex-direction:column}
+  .actor{flex:auto;display:grid;grid-template-columns:32% 1fr;text-align:left;align-items:center}
+  .actor img{grid-row:1 / span 3;height:auto;margin:0}
+  .actor b{align-self:end}
+  .actor span{align-self:start;grid-row:span 2}
+  .policy-story figcaption{grid-template-columns:1fr;gap:var(--ds-space-150)}
+  dialog.wide{max-width:96vw;overflow-x:auto}
+  dialog.wide img{max-width:none;width: min(800px,190vh);height:auto}
+  .screens.milestones{grid-template-columns:1fr}
+  .screens.milestones figure{display:grid;grid-template-columns:30% 1fr;align-items:center;gap:16px}
+}
 /* 横に流れる手順（標準 AVD との比較など） */
 .lanes{display:grid;gap:var(--ds-space-200)}
 .lane>b{display:block;font-size:14px;margin-bottom:var(--ds-space-100)}
@@ -238,6 +361,10 @@ svg .mono{font-family:var(--ds-font-family-code)}
 .lab select{width:100%;max-width:440px;height:40px;padding:0 var(--ds-space-100);border:1px solid var(--ds-border-input);border-radius:var(--ds-radius-small);background:var(--ds-surface);font-size:15px}
 .verdicts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--ds-space-200);margin-top:var(--ds-space-200)}
 .verdicts>div{border:1px solid var(--ds-border);border-radius:var(--ds-radius-medium);padding:var(--ds-space-150) var(--ds-space-200);border-top:3px solid var(--ds-border-bold)}
+#report-lab img{display:block;width:100%;height:110px;object-fit:contain;margin-bottom:8px}
+#report-lab .verdicts p{min-height:3.3em}
+#report-lab button{margin-top:12px}
+#report-lab button[hidden]{display:none}
 .verdicts b{display:block;font-size:15px}
 .verdicts small{display:block;font:12px/1.5 var(--ds-font-family-code);color:var(--ds-text-subtlest)}
 .verdicts p{margin:var(--ds-space-100) 0!important;font-size:14px;color:var(--ds-text-subtle);min-height:4.8em}
@@ -267,7 +394,7 @@ dialog button{position:fixed;top:16px;right:16px;width:36px;height:36px;border:0
   :root{font-size:15px}
   h1{font-size:1.6rem}
   .lede{font-size:16px}
-  .cards,.verdicts,.split{grid-template-columns:minmax(0,1fr)}
+  .verdicts,.split{grid-template-columns:minmax(0,1fr)}
   .screens{grid-template-columns:repeat(2,minmax(0,1fr))}
   .screens.single{grid-template-columns:minmax(0,1fr)}
   .split>a{max-width:240px}
@@ -277,7 +404,8 @@ dialog button{position:fixed;top:16px;right:16px;width:36px;height:36px;border:0
   .page{display:block}
   main{padding:0}
   section{break-before:page;border:0}
-  .fig,pre,table,.msg{break-inside:avoid}
+  .fig,pre,table,.msg,.roles,.milestones,.policy-story{break-inside:avoid}
+  .sync-demo{display:none}
 }
 
 /* ── 図（SVG）で共通に使う色と線 ───────────────── */

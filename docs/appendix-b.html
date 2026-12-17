@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>付録B Android 16 のエミュレーターで試す ｜ MyDPC</title>
+  <meta name="description" content="実機がない場合に、Google Setup Wizard 入りの一時 AVD で第 2 章と同じ登録の流れを試す方法です。">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="guide.js"></script>
+</head>
+<body id="top">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 1 10 5 0 9z" fill="#505258"/></marker>
+    <marker id="ahg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 1 10 5 0 9z" fill="#22A06B"/></marker>
+    <marker id="ahr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 1 10 5 0 9z" fill="#C9372C"/></marker>
+  </defs>
+</svg>
+
+<header class="topnav">
+  <div class="topnav-inner">
+    <a class="product" href="index.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6" fill="#1868DB"/><path d="M12 4.5 18 7v5c0 4-2.6 6.3-6 7.5C8.6 18.3 6 16 6 12V7z" fill="#fff"/><path d="m9.2 12 2 2 3.8-4" fill="none" stroke="#1868DB" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>MyDPC</a>
+    <nav class="topnav-links" aria-label="主な章">
+      <a href="index.html#intro">読み方</a><a href="chapter-1.html#flow">第1章 全体像</a><a href="chapter-2.html#ch2">第2章 エンロール</a><a href="chapter-3.html#policy">第3章 ポリシー同期</a><a href="chapter-4.html#reporting">第4章 端末の状態</a><a href="roadmap.html#roadmap">今後の章</a><a href="appendix-a.html#debug">付録</a><a href="https://github.com/YusukeIwaki/mydpc">GitHub</a>
+    </nav>
+    <a class="btn btn-primary lab-link" href="chapter-2.html#setup"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 2h4.5v4.5H2zM9.5 2H14v4.5H9.5zM2 9.5h4.5V14H2zM9.5 9.5h2v2h2.5M14 13.5V14h-4.5v-2"/></svg>QR を作成</a>
+  </div>
+</header>
+
+<div class="page">
+  <aside class="sidenav" aria-label="目次">
+    <h2>目次</h2>
+    <ol class="toc">
+      <li><a href="index.html#intro"><span>·</span>この教材の読み方</a></li>
+      <li class="toc-part">本文</li>
+      <li><a href="chapter-1.html#flow"><span>1</span>仕組みの全体像</a></li>
+      <li><a href="chapter-2.html#ch2"><span>2</span>Device Owner としてエンロール</a></li>
+      <li class="sub"><a href="chapter-2.html#payload"><span>2.1</span>QR コードの中身</a></li>
+      <li class="sub"><a href="chapter-2.html#setup"><span>2.2</span>APK のビルドと配信</a></li>
+      <li class="sub"><a href="chapter-2.html#phone"><span>2.3</span>端末での操作</a></li>
+      <li class="sub"><a href="chapter-2.html#verify"><span>2.4</span>登録の確認</a></li>
+      <li class="sub"><a href="chapter-2.html#code"><span>2.5</span>DPC の実装を読む</a></li>
+      <li class="sub"><a href="chapter-2.html#adb-owner"><span>2.6</span>ADB で登録する（開発用）</a></li>
+      <li><a href="chapter-3.html#policy"><span>3</span>ポリシーを同期して適用する</a></li>
+      <li class="sub"><a href="chapter-3.html#usecase"><span>3.1</span>同期の仕組み</a></li>
+      <li class="sub"><a href="chapter-3.html#policy-server"><span>3.2</span>PC で配信する</a></li>
+      <li class="sub"><a href="chapter-3.html#policy-sync"><span>3.3</span>端末で同期する</a></li>
+      <li class="sub"><a href="chapter-3.html#policy-flip"><span>3.4</span>変更と再同期</a></li>
+      <li class="sub"><a href="chapter-3.html#policy-reset"><span>3.5</span>制限を解除する</a></li>
+      <li class="sub"><a href="chapter-3.html#policy-note"><span>3.6</span>実装とエラー</a></li>
+      <li><a href="chapter-4.html#reporting"><span>4</span>ポリシーステータスの更新（案）</a></li>
+      <li class="sub"><a href="chapter-4.html#status-fields"><span>4.1</span>端末から伝える情報</a></li>
+      <li class="sub"><a href="chapter-4.html#report-errors"><span>4.2</span>エラーの種類</a></li>
+      <li class="sub"><a href="chapter-4.html#status-payload"><span>4.3</span>ステータスの JSON</a></li>
+      <li class="sub"><a href="chapter-4.html#report-api"><span>4.4</span>更新 API を作る</a></li>
+      <li class="sub"><a href="chapter-4.html#report-device"><span>4.5</span>端末から更新する</a></li>
+      <li><a href="roadmap.html#roadmap"><span>·</span>今後の章</a></li>
+      <li class="toc-part">付録</li>
+      <li><a href="appendix-a.html#debug"><span>A</span>うまくいかないとき</a></li>
+      <li><a href="appendix-b.html#avd"><span>B</span>エミュレーターで試す</a></li>
+      <li><a href="appendix-c.html#sources"><span>C</span>AOSP の読みどころ</a></li>
+    </ol>
+  </aside>
+
+  <main>
+  <div class="content">
+    <ol class="breadcrumbs"><li><a href="index.html">MyDPC</a></li><li>付録B エミュレーターで試す</li></ol>
+    <section id="avd">
+      <h2><span class="num">付録B</span>Android 16 のエミュレーターで試す</h2>
+      <p><a href="chapter-2.html#payload">2.1 節</a>で見た QR を、Android Emulator 上に一時的に作る仮想端末（AVD）で読み取ります。ここではスクリプトが APK のビルド、配信、QR の作成まで行うので、実機用の 2.2〜2.3 節は不要です。</p>
+      <div class="msg warning"><div><strong>検証専用の一時的な AVD です</strong>
+        <p>初回は MindTheGapps 16 ARM64（約 500 MiB）をダウンロードし、SHA-256 を照合します。Google サービスは外部と通信するので、個人のアカウントは入力しないでください。ローカルの HTTPS 用の一時 CA は、この AVD にだけ追加します。</p></div></div>
+      <h3>PC の準備と起動</h3>
+      <p>この手順は Apple Silicon の Mac 用です。JDK 17、Bun、OpenSSL、FFmpeg（libx264 対応）、Android SDK の Platform 37.1 と 36、Build Tools 36.0.0、Platform Tools、Emulator を使います。Android Studio の SDK Manager で必要な SDK と Command-line Tools 20.0、Android 16 の AOSP 版 ARM64 イメージを用意します。Android CLI を使う場合は、次のコマンドで不足分を追加できます。</p>
+      <pre class="copy"><code data-lang="sh">android sdk install 'platforms;android-37.1' 'platforms;android-36' 'cmdline-tools;20.0' 'system-images;android-36;default;arm64-v8a'</code></pre>
+      <p>まだソースコードを取得していない場合は、ターミナルで次を実行します。</p>
+      <pre class="copy"><code data-lang="sh">git clone https://github.com/YusukeIwaki/mydpc.git
+cd mydpc</code></pre>
+      <p>プロジェクトのルート（<code>mydpc/</code>）から起動します。<code>MYDPC_POLICY=lesson</code> を付けると、第 3 章で自作する HTTP サーバー（PC のポート 3135）への HTTPS 中継も起動します。サーバーを作るのは第 3 章に進んでからでかまいません。登録の操作は変わりません。登録だけ試す場合は、最後の行を <code>bun run avd</code> にしてもかまいません。</p>
+      <pre class="copy"><code data-lang="sh">cd server
+bun install --frozen-lockfile
+MYDPC_POLICY=lesson bun run avd</code></pre>
+      <p>一度ホーム画面が表示されます。ターミナルに 6 回タップの案内が出るまで待ちます。<a href="chapter-3.html#policy-sync">3.3 節</a>では、同じターミナルの「第 3 章の中継先」に表示された URL と、自作の <code>lesson.ts</code> が表示する接続コードを使います。</p>
+      <h3>初期設定で QR を読み取る</h3>
+      <p>スクリプトが Android の公開版（AOSP）のシステムイメージに MindTheGapps で Google Setup Wizard と関連サービスを追加します。仮想カメラには登録用の QR が映るので、PC に QR を表示する操作は要りません。</p>
+      <div class="screens">
+        <figure><a href="images/avdstart.png"><img loading="lazy" src="images/avdstart.png" alt="Google Setup Wizard の Hi there 画面"></a><figcaption><b><span class="badge">1</span>Google Setup Wizard</b>「Hi there」の文字を 6 回続けてタップします。背面カメラが QR を読み取ります。</figcaption></figure>
+        <figure><a href="images/avdwifi.png"><img loading="lazy" src="images/avdwifi.png" alt="AndroidWifi が接続済みと表示された Wi-Fi の選択画面"></a><figcaption><b><span class="badge">2</span>Wi-Fi の選択</b>Connected と出ていても AndroidWifi をタップし、準備が終わるのを待ちます。組織の管理の説明で Next を押します。</figcaption></figure>
+        <figure><a href="images/avdconsent.png"><img loading="lazy" src="images/avdconsent.png" alt="Android 16 の管理への同意画面"></a><figcaption><b><span class="badge">3</span>ManagedProvisioning</b>APK はもうインストールされています。Accept &amp; continue を押し、次の説明で Next を押します。</figcaption></figure>
+      </div>
+
+      <p>別のターミナルで、起動時に表示された <code>adb -s &lt;シリアル番号&gt; shell dpm list-owners</code> を実行します。<code>dev.mydpc/.AdminReceiver,DeviceOwner</code> が出れば登録できています。初期設定はその後も続きます。</p>
+      <p>この AVD では Google Play 開発者サービスと Play ストアを <code>vendor_required_apps_managed_device</code> に追加し、登録後も使えるようにしています。<a href="https://github.com/YusukeIwaki/mydpc/blob/main/docs/verification/avd16/README.md">検証記録</a>は「Google services」の画面までです。登録の確認だけならここで終了できます。</p>
+      <p class="next"><b>第 3 章まで進む場合</b>は個人アカウントを追加せずに残りの初期設定を終え、ホーム画面から MyDPC を開いて<a href="chapter-2.html#verify">2.4 節</a>に戻ります。AVD のウィンドウを閉じると端末データが消え、専用サーバーも止まります。実習の最後まで開いたままにします。</p>
+      <details><summary>異常終了などで残った一時 AVD をまとめて削除する</summary>
+      <p>残った AVD をまとめて消すには、別のターミナルで <code>server/</code> に移動して次を実行します。起動中のものを含め、すべての MyDPC 用の一時 AVD と専用サーバーを終了し、端末データと一時証明書を削除します。</p>
+      <pre class="copy"><code data-lang="sh">bun run avd:clean</code></pre>
+
+      </details>
+      <h3>標準の AVD では QR の入口が出ない理由</h3>
+      <p>Android 16 の公開タグ <code>android-16.0.0_r1</code> のコードと、API 36 の ARM64 版 AVD（default、r2）での観察結果です。</p>
+      <figure class="fig">
+        <div class="title"><span>図 B-1</span>起動してからの流れの違い</div>
+        <div class="lanes">
+          <div class="lane"><b>標準の AVD</b>
+            <ol class="flow">
+              <li><span>起動</span></li>
+              <li><span>SdkSetup が HOME として起動<small>優先度 3</small></span></li>
+              <li><span>初期設定完了のフラグを 1 にする<small>USER_SETUP_COMPLETE など</small></span></li>
+              <li><span class="bad">ランチャーが開く<small>初期設定からの QR 登録はできない</small></span></li>
+            </ol></div>
+          <div class="lane"><b>bun run avd の AVD</b>
+            <ol class="flow">
+              <li><span>起動</span></li>
+              <li><span>SdkSetup を退避し、Google Setup Wizard を追加<small>初期設定前の状態に戻す</small></span></li>
+              <li><span class="sw">「Hi there」で 6 回タップし、QR を読む</span></li>
+              <li><span class="mp">ManagedProvisioning が MyDPC を取得</span></li>
+              <li><span class="dpc">MyDPC が Device Owner に</span></li>
+            </ol></div>
+        </div>
+      </figure>
+      <ol class="steps">
+        <li><b><a href="https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/services/core/java/com/android/server/wm/RootWindowContainer.java#1368">RootWindowContainer</a></b><p>起動時に HOME を担当する Activity を決めます。<a href="https://android.googlesource.com/device/generic/goldfish/+/android-16.0.0_r1/provision/SdkSetup/AndroidManifest.xml#35">SdkSetup の Manifest</a> では DefaultActivity が HOME と SETUP_WIZARD を宣言しており、優先度は 3 です。</p></li>
+        <li><b><a href="https://android.googlesource.com/device/generic/goldfish/+/android-16.0.0_r1/provision/SdkSetup/src/com/android/sdksetup/DefaultActivity.java#23">SdkSetup の DefaultActivity</a></b><p>処理の本体は親クラスの <a href="https://android.googlesource.com/device/generic/goldfish/+/android-16.0.0_r1/provision/EmulatorProvisonLib/src/com/android/sdksetup/ProvisionActivity.java#50">ProvisionActivity</a> です。<a href="https://android.googlesource.com/device/generic/goldfish/+/android-16.0.0_r1/provision/EmulatorProvisonLib/src/com/android/sdksetup/ProvisionActivity.java#248">初期設定が終わっていなければ</a> Wi-Fi などを準備し、<a href="https://android.googlesource.com/device/generic/goldfish/+/android-16.0.0_r1/provision/EmulatorProvisonLib/src/com/android/sdksetup/ProvisionActivity.java#82">postProvision()</a> で USER_SETUP_COMPLETE と DEVICE_PROVISIONED を 1 にします。最後に自分の Activity を無効にするので、次の HOME は通常のランチャーになります。</p></li>
+        <li><b><a href="https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java#15578">DevicePolicyManagerService</a></b><p>ユーザーの初期設定が終わると、サービスも mUserSetupComplete を true にして保存します。通常の登録経路では<a href="https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java#17278">初期設定済みの端末を拒否</a>します。実際に設定値だけを 0 に戻した直後は STATUS_USER_SETUP_COMPLETED（4）でした。一時 AVD の中で<a href="https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java#18517">テスト用の同期処理</a>を呼ぶと、STATUS_OK（0）に変わりました。</p></li>
+      </ol>
+      <p>Google Play 版の API 36、36.1、37.0、37.1、37.2 では <code>GoogleSdkSetup</code> が起動していました。どのイメージにも Pixel の「ようこそ」画面と QR 読み取りの Activity はありませんでした。Google 版について、パッケージと起動ログから分かったことは<a href="https://yusukeiwaki.github.io/mydpc/verification/setup-wizard.html">Pixel 実機との比較</a>にまとめています。</p>
+
+      <h3>初期設定アプリの差し替え</h3>
+      <p>起動スクリプトは、一時 AVD の SdkSetup を退避してから Google Setup Wizard を追加します。初期設定アプリが 2 つあると、Android は <code>NETWORK_SETUP_WIZARD</code> 権限を付与する相手を決められず、Wi-Fi の選択でエラーになるためです。QR を読んだ後の流れは<a href="chapter-1.html#sequence">図 1-2</a> と同じです。</p>
+      <details open><summary>通常のアプリから同じ Intent を送れるか</summary>
+        <p>送れません。<a href="https://android.googlesource.com/platform/packages/apps/ManagedProvisioning/+/android-16.0.0_r1/AndroidManifest.xml#166">受け取る側の activity-alias</a> は <code>DISPATCH_PROVISIONING_MESSAGE</code> 権限を要求し、その<a href="https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/res/AndroidManifest.xml#7760">保護レベルは signature|privileged</a> です。通常のアプリが Manifest に書いても取得できません。MyDPC にもこの権限はありません。</p>
+      </details>
+      <details><summary>登録後の確認まで進んだかを調べる</summary>
+        <p>起動時に表示された端末を指定して <code>adb -s &lt;シリアル番号&gt; logcat -d -s MyDPC</code> を実行します。検証では、管理モードの選択、管理者の有効化、登録後の確認の順に成功しました。</p>
+        <pre><code>MyDPC  MODE ok=true
+MyDPC  ADMIN ok=true
+MyDPC  COMPLIANCE ok=true</code></pre>
+      </details>
+      <details><summary>インストールと Device Owner の登録はどこで分かれるか</summary>
+        <p><a href="https://android.googlesource.com/platform/packages/apps/ManagedProvisioning/+/android-16.0.0_r1/src/com/android/managedprovisioning/preprovisioning/PreProvisioningActivityController.java#939">前提条件の検査</a>を通ると、<a href="https://android.googlesource.com/platform/packages/apps/ManagedProvisioning/+/android-16.0.0_r1/src/com/android/managedprovisioning/provisioning/AdminIntegratedFlowPrepareController.java#83">準備処理</a>が<a href="https://android.googlesource.com/platform/packages/apps/ManagedProvisioning/+/android-16.0.0_r1/src/com/android/managedprovisioning/provisioning/AbstractProvisioningController.java#193">ダウンロード、検証、インストール</a>を順に実行します（図 1-2 の ③④）。同意の後、<a href="https://android.googlesource.com/platform/packages/apps/ManagedProvisioning/+/android-16.0.0_r1/src/com/android/managedprovisioning/task/ProvisionFullyManagedDeviceTask.java#93">ProvisionFullyManagedDeviceTask</a> からサービスの <a href="https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java#22076">setActiveAdminAndDeviceOwner()</a> が呼ばれます（⑧）。最後に<a href="https://android.googlesource.com/platform/packages/apps/ManagedProvisioning/+/android-16.0.0_r1/AndroidManifest.xml#282">完了用の Activity</a> を経て<a href="https://android.googlesource.com/platform/packages/apps/ManagedProvisioning/+/android-16.0.0_r1/src/com/android/managedprovisioning/finalization/FinalizationInsideSuwControllerLogic.java#79">登録後の確認</a>が呼ばれます（⑩）。</p>
+      </details>
+    </section>
+
+    <nav class="pagenav" aria-label="前後の章"><a class="prev-page" href="appendix-a.html">← 付録A うまくいかないとき</a><a class="next-page" href="appendix-c.html">付録C AOSP の読みどころ →</a></nav>
+
+
+    <footer>
+      <p><a href="https://github.com/YusukeIwaki/mydpc">GitHub リポジトリ</a>　·　<a href="https://github.com/YusukeIwaki/mydpc/blob/main/docs/verification/README.md">検証の記録</a>　·　<a href="#top">ページの先頭へ</a></p>
+    </footer>
+  </div>
+  </main>
+</div>
+<dialog id="viewer" aria-label="画像の拡大"><button type="button" aria-label="閉じる">×</button><img alt=""></dialog>
+</body>
+</html>

@@ -1,7 +1,9 @@
 package dev.mydpc
 
 import android.app.Activity
+import android.app.admin.DevicePolicyManager
 import android.app.admin.DevicePolicyManager.*
+import android.content.ComponentName
 import android.content.Intent
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
@@ -39,7 +41,9 @@ class ProvisioningTest {
     }
 
     @Test fun complianceReflectsActualOwner() {
-        val owner = context.dpm.isDeviceOwnerApp(context.packageName) && context.dpm.isAdminActive(context.admin)
+        val dpm = context.getSystemService(DevicePolicyManager::class.java)
+        val admin = ComponentName(context, AdminReceiver::class.java)
+        val owner = dpm.isDeviceOwnerApp(context.packageName) && dpm.isAdminActive(admin)
         val result = launch(ACTION_ADMIN_POLICY_COMPLIANCE)
         assertEquals(if (owner) Activity.RESULT_OK else Activity.RESULT_CANCELED, result.resultCode)
     }

@@ -2,24 +2,14 @@ diff --git a/android/app/build.gradle.kts b/android/app/build.gradle.kts
 index e1929c9..5b38178 100644
 --- a/android/app/build.gradle.kts
 +++ b/android/app/build.gradle.kts
-@@ -24,6 +24,7 @@ android {
-
+@@ -25,6 +25,7 @@ android {
  dependencies {
      implementation(project(":ui"))
+     implementation("com.squareup.okhttp3:okhttp:4.12.0")
 +    implementation("com.squareup.retrofit2:retrofit:3.0.0")
      androidTestImplementation("androidx.test:runner:1.7.0")
      androidTestImplementation("androidx.test.ext:junit:1.3.0")
  }
-diff --git a/android/app/src/main/AndroidManifest.xml b/android/app/src/main/AndroidManifest.xml
-index c9fb59f..e560bb8 100644
---- a/android/app/src/main/AndroidManifest.xml
-+++ b/android/app/src/main/AndroidManifest.xml
-@@ -1,4 +1,5 @@
- <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-+    <uses-permission android:name="android.permission.INTERNET" />
-     <uses-feature android:name="android.software.device_admin" android:required="true" />
-     <application
-         android:allowBackup="false"
 diff --git a/android/app/src/main/java/dev/mydpc/DecisionApi.kt b/android/app/src/main/java/dev/mydpc/DecisionApi.kt
 new file mode 100644
 index 0000000..552aa05
@@ -134,14 +124,16 @@ index 825bf8e..e5d6d4d 100644
      }
  }
 diff --git a/android/app/src/main/java/dev/mydpc/PolicyComplianceActivity.kt b/android/app/src/main/java/dev/mydpc/PolicyComplianceActivity.kt
-index 8f2ea9b..f59dc6e 100644
+index 1403b8e..0964279 100644
 --- a/android/app/src/main/java/dev/mydpc/PolicyComplianceActivity.kt
 +++ b/android/app/src/main/java/dev/mydpc/PolicyComplianceActivity.kt
-@@ -1,17 +1,113 @@
+@@ -1,21 +1,117 @@
  package dev.mydpc
 
 -import android.app.Activity
+ import android.app.admin.DevicePolicyManager
  import android.app.admin.DevicePolicyManager.ACTION_ADMIN_POLICY_COMPLIANCE
+ import android.content.ComponentName
  import android.os.Bundle
 +import android.util.Log
 +import androidx.activity.ComponentActivity
@@ -173,6 +165,8 @@ index 8f2ea9b..f59dc6e 100644
      override fun onCreate(savedInstanceState: Bundle?) {
          super.onCreate(savedInstanceState)
 -        // この教材では追加の必須ポリシーはない。端末全体の管理者であることを確認する。
+-        val dpm = getSystemService(DevicePolicyManager::class.java)
+-        val admin = ComponentName(this, AdminReceiver::class.java)
 -        val ready = intent.action == ACTION_ADMIN_POLICY_COMPLIANCE &&
 -            dpm.isDeviceOwnerApp(packageName) && dpm.isAdminActive(admin)
 -        record(Step.COMPLIANCE, ready)
@@ -220,6 +214,8 @@ index 8f2ea9b..f59dc6e 100644
 +        val extras = intent.adminExtras()
 +        val store = extras?.getString("dev.mydpc.plan") == "store"
 +        val ticket = extras?.getString("dev.mydpc.ticket")
++        val dpm = getSystemService(DevicePolicyManager::class.java)
++        val admin = ComponentName(this, AdminReceiver::class.java)
 +        val owner = dpm.isDeviceOwnerApp(packageName)
 +        val active = dpm.isAdminActive(admin)
 +        Log.i("MyDPC", "COMPLIANCE owner=$owner active=$active store=$store ticketPresent=${!ticket.isNullOrBlank()}")

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>%%TITLE%%</title>
+  <meta name="description" content="%%DESCRIPTION%%">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="guide.js"></script>
+%%EXTRA_HEAD%%</head>
+<body id="top">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 1 10 5 0 9z" fill="#505258"/></marker>
+    <marker id="ahg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 1 10 5 0 9z" fill="#22A06B"/></marker>
+    <marker id="ahr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 1 10 5 0 9z" fill="#C9372C"/></marker>
+  </defs>
+</svg>
+
+<header class="topnav">
+  <div class="topnav-inner">
+    <a class="product" href="index.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6" fill="#1868DB"/><path d="M12 4.5 18 7v5c0 4-2.6 6.3-6 7.5C8.6 18.3 6 16 6 12V7z" fill="#fff"/><path d="m9.2 12 2 2 3.8-4" fill="none" stroke="#1868DB" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>MyDPC</a>
+    <nav class="topnav-links" aria-label="主な章">
+      <a href="index.html#intro">読み方</a><a href="chapter-1.html#flow">第1章 全体像</a><a href="chapter-2.html#ch2">第2章 エンロール</a><a href="chapter-3.html#policy">第3章 ポリシー同期</a><a href="chapter-4.html#reporting">第4章 端末の状態</a><a href="roadmap.html#roadmap">今後の章</a><a href="appendix-a.html#debug">付録</a><a href="https://github.com/YusukeIwaki/mydpc">GitHub</a>
+    </nav>
+    <a class="btn btn-primary lab-link" href="chapter-2.html#setup"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 2h4.5v4.5H2zM9.5 2H14v4.5H9.5zM2 9.5h4.5V14H2zM9.5 9.5h2v2h2.5M14 13.5V14h-4.5v-2"/></svg>QR を作成</a>
+  </div>
+</header>
+
+<div class="page">
+%%TOC%%
+
+  <main>
+  <div class="content">
+%%BREADCRUMBS%%%%CONTENT%%
+%%PAGENAV%%
+
+    <footer>
+      <p><a href="https://github.com/YusukeIwaki/mydpc">GitHub リポジトリ</a>　·　<a href="https://github.com/YusukeIwaki/mydpc/blob/main/docs/verification/README.md">検証の記録</a>　·　<a href="#top">ページの先頭へ</a></p>
+    </footer>
+  </div>
+  </main>
+</div>
+<dialog id="viewer" aria-label="画像の拡大"><button type="button" aria-label="閉じる">×</button><img alt=""></dialog>
+</body>
+</html>

@@ -16,6 +16,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
 import dev.mydpc.ui.R as UiR
+import kotlinx.coroutines.launch
 
 internal data class DeviceState(
     val owner: Boolean,
@@ -28,6 +29,7 @@ internal data class DeviceState(
 internal fun DeviceScreen(
     state: DeviceState,
     snackbar: SnackbarHostState,
+    policySync: PolicySyncer,
     onMessageChange: (Boolean) -> Unit,
 ) {
     var showInfo by rememberSaveable { mutableStateOf(false) }
@@ -58,11 +60,58 @@ internal fun DeviceScreen(
                 OwnerCard(state)
                 Spacer(Modifier.height(16.dp))
                 LockSetting(state, onMessageChange)
+                if (state.owner && state.active) PolicyPanel(policySync)
                 SetupHistory(state.events)
             }
         }
     }
     if (showInfo) AboutDialog { showInfo = false }
+}
+
+@Composable
+private fun PolicyPanel(syncer: PolicySyncer) {
+    var input by remember { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
+    Card(Modifier.padding(top = 16.dp).fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.policy), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.policy_detail), style = MaterialTheme.typography.bodyMedium)
+            OutlinedTextField(
+                value = input,
+                onValueChange = { input = it },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                enabled = !syncer.syncing,
+                label = { Text(stringResource(R.string.policy_url)) },
+                placeholder = { Text(stringResource(R.string.control_example)) },
+                isError = syncer.error == PolicyError.Url,
+            )
+            Button(
+                onClick = { scope.launch { syncer.sync(input) } },
+                enabled = input.isNotBlank() && !syncer.syncing,
+            ) {
+                Text(stringResource(if (syncer.syncing) R.string.syncing else R.string.sync))
+            }
+            syncer.applied?.let { applied ->
+                Text(
+                    stringResource(
+                        R.string.synced_format,
+                        stringResource(if (applied.cameraDisabled) R.string.camera_off else R.string.camera_on),
+                        applied.requiredPasswordComplexity,
+                    ),
+                )
+            }
+            val errorText = when (syncer.error) {
+                PolicyError.Url -> stringResource(R.string.sync_error_url)
+                PolicyError.Network -> stringResource(R.string.sync_error_network)
+                PolicyError.Server -> stringResource(R.string.sync_error_server, syncer.httpCode ?: 0)
+                PolicyError.Invalid -> stringResource(R.string.sync_error_invalid)
+                PolicyError.Owner -> stringResource(R.string.sync_error_owner)
+                null -> null
+            }
+            if (errorText != null) Text(errorText, color = MaterialTheme.colorScheme.error)
+        }
+    }
 }
 
 @Composable

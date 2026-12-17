@@ -1,6 +1,20 @@
 <resources>
     <string name="app_name">MyDPC</string>
-    <string name="admin_description">端末全体の管理を学ぶためのアプリです。操作するとロック画面のメッセージを変更できます。</string>
+    <string name="admin_description">端末管理の実習用です。ロック画面のメッセージを変更できます。サーバーからセキュリティポリシーを同期すると、カメラの使用とパスワードの複雑さの要件を変更できます。</string>
+    <string name="policy">セキュリティポリシー</string>
+    <string name="policy_detail">サーバーからポリシーを取得し、カメラの使用とパスワードの複雑さの要件を適用します。適用した設定は同期後も残ります。</string>
+    <string name="policy_url">自分で起動したサーバーの接続先</string>
+    <string name="control_example">https://host:port#接続コード</string>
+    <string name="sync">ポリシーを同期</string>
+    <string name="syncing">同期中…</string>
+    <string name="synced_format">適用済み　カメラ %1$s　パスワード複雑さ %2$s</string>
+    <string name="camera_off">禁止</string>
+    <string name="camera_on">許可</string>
+    <string name="sync_error_url">接続先の形式が違います。HTTPS の URL と接続コードを確認してください。</string>
+    <string name="sync_error_network">サーバーに届きませんでした。前回適用した設定のままです。ネットワークを確認して、もう一度同期してください。</string>
+    <string name="sync_error_server">サーバーがエラー（%1$d）を返しました。前回適用した設定のままです。</string>
+    <string name="sync_error_invalid">ポリシーの中身が想定と違うため適用しませんでした。前回適用した設定のままです。</string>
+    <string name="sync_error_owner">Device Owner ではないため適用できません。</string>
     <string name="owner_yes">Device Owner に登録済み</string>
     <string name="owner_no">Device Owner 未登録</string>
     <string name="owner_detail">MyDPC がこの端末全体を管理しています。</string>

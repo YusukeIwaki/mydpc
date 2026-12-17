@@ -1,6 +1,6 @@
 # Android 16 で QR から Device Owner になるまで
 
-[再現手順](../../../README.md) · [起動スクリプト](../../../android/avd/run.sh) · [教材の第 8 章](https://yusukeiwaki.github.io/mydpc/#avd)
+[再現手順](../../../README.md) · [起動スクリプト](../../../android/avd/run.sh) · [教材の付録 B](https://yusukeiwaki.github.io/mydpc/appendix-b.html#avd)
 
 ## Google Setup Wizard
 

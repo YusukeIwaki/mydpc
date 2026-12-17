@@ -1,5 +1,7 @@
 package dev.mydpc
 
+import android.app.admin.DevicePolicyManager
+import android.content.ComponentName
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -15,13 +17,16 @@ import kotlinx.coroutines.launch
 class MainActivity : ComponentActivity() {
     private var state by mutableStateOf<DeviceState?>(null)
     private val snackbar = SnackbarHostState()
+    private val dpm by lazy { getSystemService(DevicePolicyManager::class.java) }
+    private val admin by lazy { ComponentName(this, AdminReceiver::class.java) }
+    private val policySync by lazy { PolicySyncer(DevicePolicyApplier(applicationContext)) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
             MyDpcTheme {
-                state?.let { DeviceScreen(it, snackbar, ::setLockMessage) }
+                state?.let { DeviceScreen(it, snackbar, policySync, ::setLockMessage) }
             }
         }
     }

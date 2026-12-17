@@ -1,8 +1,6 @@
 package dev.mydpc
 
 import android.app.admin.DeviceAdminReceiver
-import android.app.admin.DevicePolicyManager
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 
@@ -16,6 +14,3 @@ class AdminReceiver : DeviceAdminReceiver() {
         context.record(Step.COMPLETE)
     }
 }
-
-internal val Context.dpm get() = getSystemService(DevicePolicyManager::class.java)
-internal val Context.admin get() = ComponentName(this, AdminReceiver::class.java)

@@ -25,4 +25,32 @@ await Bun.write(file("qr.png"), await QRCode.toBuffer(JSON.stringify(info.payloa
   errorCorrectionLevel: "M", margin: 4, scale: 4,
 }));
 console.log(info.url, info.sha256);
+if (process.env.MYDPC_POLICY === "1") {
+  const { startPolicy, printPolicy } = await import("./policy");
+  printPolicy(startPolicy({
+    port: 0,
+    tls: { cert: Bun.file(file("server.pem")), key: Bun.file(file("server.key")) },
+  }), file("ca.pem"));
+} else if (process.env.MYDPC_POLICY === "lesson") {
+  // 端末からは HTTPS で受け、認証とポリシーの配信は受講者の lesson.ts に任せる。
+  const relay = Bun.serve({
+    hostname: "127.0.0.1",
+    port: 0,
+    tls: { cert: Bun.file(file("server.pem")), key: Bun.file(file("server.key")) },
+    async fetch(req) {
+      if (new URL(req.url).pathname !== "/policy") return new Response(null, { status: 404 });
+      if (req.method !== "GET") return new Response(null, { status: 405, headers: { Allow: "GET" } });
+      try {
+        return await fetch("http://127.0.0.1:3135/policy", {
+          headers: { Authorization: req.headers.get("Authorization") ?? "" },
+          redirect: "error",
+          signal: AbortSignal.timeout(5000),
+        });
+      } catch {
+        return Response.json({ error: "lesson.ts の起動とポート 3135 を確認してください。" }, { status: 502 });
+      }
+    },
+  });
+  console.log(`第 3 章の中継先  https://10.0.2.2:${relay.port} （第 3 章で lesson.ts の #接続コードを付けます）`);
+}
 await Bun.write(file("ready"), "ok");

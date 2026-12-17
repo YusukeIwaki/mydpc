@@ -1,0 +1,77 @@
+    <section id="reporting" class="chapter-head">
+      <h2><span class="num">第4章</span>端末ごとのポリシーステータスを更新する</h2>
+      <p class="lede">本社が棚卸しのためにカメラを許可し、同時にパスワードの複雑さを「高」に変更しました。店舗の端末に「同期に失敗しました」と出たら、カメラも使えないのでしょうか。</p>
+      <p class="jump"><a href="#status-fields">4.1 伝える情報</a><a href="#report-errors">4.2 エラーの種類</a><a href="#status-payload">4.3 JSON の設計</a><a href="#report-api">4.4 サーバー側</a><a href="#report-device">4.5 端末側</a></p>
+      <p class="small"><span class="lozenge inprogress">構成案</span> ステータスの形式は仮案です。更新 API と MyDPC からの送信処理は今後の実習で実装します。</p>
+
+      <h3 id="status-fields"><span class="num">4.1</span>端末はサーバーに何を伝えるべきか？</h3>
+      <p><a href="#policy-note">第 3 章</a>の MyDPC は、カメラとパスワードの設定を順番に変更します。カメラの設定だけが反映された場合を考えてみましょう。本社の管理者が次のことを判断するには、どんな情報が必要でしょうか。</p>
+      <ul>
+        <li>どの端末で、どの設定が有効になっているか。</li>
+        <li>それぞれの設定は、いつ適用されたか。</li>
+        <li>適用できなかった項目や、現在の値を確認できない項目はあるか。その理由は何か。</li>
+      </ul>
+
+      <h3 id="report-errors"><span class="num">4.2</span>同期のどこで、どんなエラーが起きるか？</h3>
+      <p>次の状況で、端末が確認できる値と、サーバーに伝えられることを考えます。</p>
+      <ul>
+        <li><b>壊れたデータ</b>　取得には成功したが、JSON の形式や値の型が違う。</li>
+        <li><b>サーバーの異常</b>　ポリシーの取得時に HTTP 503 が返る。</li>
+        <li><b>端末側の拒否</b>　カメラの設定は成功したが、Android がパスワードの設定を拒否する。</li>
+        <li><b>ネットワークエラー</b>　ポリシーを取得する前、または適用した直後に圏外になる。</li>
+      </ul>
+      <details id="report-demo"><summary>モックで考える　店舗の端末と本社の PC には何が見える？</summary>
+        <p>9 時の時点ではカメラは禁止、パスワードの複雑さは「中」でした。10 時に同期したときの状況を切り替えてみましょう。</p>
+        <div class="lab" id="report-lab" hidden>
+          <label for="report-case">10 時の同期で起きたことを選んでください</label>
+          <select id="report-case">
+            <option value="pending">適用後、ステータス更新前に圏外になった</option>
+            <option value="success">適用もステータス更新も成功した</option>
+            <option value="invalid">壊れたデータが届いた</option>
+            <option value="server">取得時にサーバーが 503 を返した</option>
+            <option value="rejected">パスワードの設定だけ拒否された</option>
+            <option value="offline">取得前から圏外だった</option>
+          </select>
+          <div aria-live="polite" aria-atomic="true">
+            <div class="verdicts">
+              <div data-side="store">
+                <img src="images/device.png" alt="">
+                <b>店舗 01 の端末</b>
+                <p></p><span class="lozenge"></span>
+              </div>
+              <div data-side="office">
+                <img src="images/admin.png" alt="">
+                <b>本社の管理者　店舗 01 のステータス</b>
+                <p></p><span class="lozenge"></span>
+              </div>
+            </div>
+            <p class="small" data-explanation></p>
+          </div>
+          <button type="button" class="btn btn-primary" data-resend>通信を復旧してステータスを更新</button>
+        </div>
+      </details>
+
+      <h3 id="status-payload"><span class="num">4.3</span>ポリシーの項目ごとにステータスを決める</h3>
+      <p>カメラの許可は確認できたものの、パスワードの設定は拒否され、現在の要求水準も読み戻せなかったとします。これを次のような JSON で表してみます。</p>
+      <pre data-title="ポリシーステータスの例（仮案）"><code data-lang="json">{
+  "camera": {
+    "status": "enabled",
+    "appliedAt": "2026-12-17T01:00:00Z"
+  },
+  "passwordComplexity": {
+    "status": "undefined",
+    "errors": ["device_rejected", "readback_failed"]
+  }
+}</code></pre>
+      <p><code>status</code> は端末で確認できた状態、<code>appliedAt</code> は適用時刻、<code>errors</code> はその項目で起きたエラーです。現在の値が分からない場合を、仮に文字列 <code>"undefined"</code> で表します。</p>
+
+      <h3 id="report-api"><span class="num">4.4</span>lesson.ts で端末ごとのステータスを更新する</h3>
+      <p><a href="#policy-flip">3.4 節</a>で作った <code>lesson.ts</code> に、次の API を追加します。</p>
+      <pre><code data-lang="http">PUT /:device_uuid/policyStatus</code></pre>
+      <p><code>:device_uuid</code> に端末の UUID を指定し、本文に 4.3 節の JSON を送ります。まずは <code>curl</code> で同じ端末に異なる値を 2 回送り、その端末のステータスが新しい内容に置き換わることを確認します。</p>
+
+      <h3 id="report-device"><span class="num">4.5</span>MyDPC からステータスを更新する</h3>
+      <p>第 3 章の同期処理に、項目ごとの読み戻し結果とエラーから JSON を組み立て、4.4 節の API を呼ぶ処理を加えます。カメラだけ適用できた場合も、本社から両方の状態を見分けられるか確かめます。</p>
+      <p id="report-retry">最後に、端末への適用後に通信が切れた場合を試します。通信が戻ったら、どの処理からやり直せばよいでしょうか。</p>
+      <p class="next">第 5 章以降の計画は<a href="#roadmap">今後の章</a>で紹介します。</p>
+    </section>

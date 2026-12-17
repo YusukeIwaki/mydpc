@@ -1,0 +1,581 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>第3章 セキュリティポリシーを同期して適用する ｜ MyDPC</title>
+  <meta name="description" content="PC で設定を保存し、端末でポリシーを同期してカメラの禁止と画面ロックの要件を適用します。再同期で制限を解除するまでを試します。">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="guide.js"></script>
+</head>
+<body id="top">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 1 10 5 0 9z" fill="#505258"/></marker>
+    <marker id="ahg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 1 10 5 0 9z" fill="#22A06B"/></marker>
+    <marker id="ahr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 1 10 5 0 9z" fill="#C9372C"/></marker>
+  </defs>
+</svg>
+
+<header class="topnav">
+  <div class="topnav-inner">
+    <a class="product" href="index.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6" fill="#1868DB"/><path d="M12 4.5 18 7v5c0 4-2.6 6.3-6 7.5C8.6 18.3 6 16 6 12V7z" fill="#fff"/><path d="m9.2 12 2 2 3.8-4" fill="none" stroke="#1868DB" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>MyDPC</a>
+    <nav class="topnav-links" aria-label="主な章">
+      <a href="index.html#intro">読み方</a><a href="chapter-1.html#flow">第1章 全体像</a><a href="chapter-2.html#ch2">第2章 エンロール</a><a href="chapter-3.html#policy">第3章 ポリシー同期</a><a href="chapter-4.html#reporting">第4章 端末の状態</a><a href="roadmap.html#roadmap">今後の章</a><a href="appendix-a.html#debug">付録</a><a href="https://github.com/YusukeIwaki/mydpc">GitHub</a>
+    </nav>
+    <a class="btn btn-primary lab-link" href="chapter-2.html#setup"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 2h4.5v4.5H2zM9.5 2H14v4.5H9.5zM2 9.5h4.5V14H2zM9.5 9.5h2v2h2.5M14 13.5V14h-4.5v-2"/></svg>QR を作成</a>
+  </div>
+</header>
+
+<div class="page">
+  <aside class="sidenav" aria-label="目次">
+    <h2>目次</h2>
+    <ol class="toc">
+      <li><a href="index.html#intro"><span>·</span>この教材の読み方</a></li>
+      <li class="toc-part">本文</li>
+      <li><a href="chapter-1.html#flow"><span>1</span>仕組みの全体像</a></li>
+      <li><a href="chapter-2.html#ch2"><span>2</span>Device Owner としてエンロール</a></li>
+      <li class="sub"><a href="chapter-2.html#payload"><span>2.1</span>QR コードの中身</a></li>
+      <li class="sub"><a href="chapter-2.html#setup"><span>2.2</span>APK のビルドと配信</a></li>
+      <li class="sub"><a href="chapter-2.html#phone"><span>2.3</span>端末での操作</a></li>
+      <li class="sub"><a href="chapter-2.html#verify"><span>2.4</span>登録の確認</a></li>
+      <li class="sub"><a href="chapter-2.html#code"><span>2.5</span>DPC の実装を読む</a></li>
+      <li class="sub"><a href="chapter-2.html#adb-owner"><span>2.6</span>ADB で登録する（開発用）</a></li>
+      <li><a href="chapter-3.html#policy"><span>3</span>ポリシーを同期して適用する</a></li>
+      <li class="sub"><a href="chapter-3.html#usecase"><span>3.1</span>同期の仕組み</a></li>
+      <li class="sub"><a href="chapter-3.html#policy-server"><span>3.2</span>PC で配信する</a></li>
+      <li class="sub"><a href="chapter-3.html#policy-sync"><span>3.3</span>端末で同期する</a></li>
+      <li class="sub"><a href="chapter-3.html#policy-flip"><span>3.4</span>変更と再同期</a></li>
+      <li class="sub"><a href="chapter-3.html#policy-reset"><span>3.5</span>制限を解除する</a></li>
+      <li class="sub"><a href="chapter-3.html#policy-note"><span>3.6</span>実装とエラー</a></li>
+      <li><a href="chapter-4.html#reporting"><span>4</span>ポリシーステータスの更新（案）</a></li>
+      <li class="sub"><a href="chapter-4.html#status-fields"><span>4.1</span>端末から伝える情報</a></li>
+      <li class="sub"><a href="chapter-4.html#report-errors"><span>4.2</span>エラーの種類</a></li>
+      <li class="sub"><a href="chapter-4.html#status-payload"><span>4.3</span>ステータスの JSON</a></li>
+      <li class="sub"><a href="chapter-4.html#report-api"><span>4.4</span>更新 API を作る</a></li>
+      <li class="sub"><a href="chapter-4.html#report-device"><span>4.5</span>端末から更新する</a></li>
+      <li><a href="roadmap.html#roadmap"><span>·</span>今後の章</a></li>
+      <li class="toc-part">付録</li>
+      <li><a href="appendix-a.html#debug"><span>A</span>うまくいかないとき</a></li>
+      <li><a href="appendix-b.html#avd"><span>B</span>エミュレーターで試す</a></li>
+      <li><a href="appendix-c.html#sources"><span>C</span>AOSP の読みどころ</a></li>
+    </ol>
+  </aside>
+
+  <main>
+  <div class="content">
+    <ol class="breadcrumbs"><li><a href="index.html">MyDPC</a></li><li>第3章 セキュリティポリシーを同期して適用する</li></ol>
+    <section id="policy" class="chapter-head">
+      <h2><span class="num">第3章</span>セキュリティポリシーを同期して適用する</h2>
+      <p class="lede">店舗の業務用スマートフォンに、本社の管理者が 2 つのルールを決めました。店内で撮影できないようにすることと、画面ロックに推測されにくいパスワードを求めることです。</p>
+      <p class="jump"><a href="#usecase">3.1 同期の仕組み</a><a href="#policy-server">3.2 JSON の配信と確認</a><a href="#policy-sync">3.3 端末で同期</a><a href="#policy-flip">3.4 変更と再同期</a><a href="#policy-reset">3.5 制限を解除</a><a href="#policy-note">3.6 実装とエラー</a></p>
+
+      <h3 id="usecase"><span class="num">3.1</span>管理者の決めたルールは、どうやって店舗の端末に届く？</h3>
+      <p>本社の管理者が PC で MDM の Web 管理画面を開き、店舗用の端末に求める設定を選びます。これを 1 枚の注文書にまとめたものが<b>管理ポリシー</b>です。</p>
+      <figure class="policy-story">
+        <a href="images/policy.png"><img src="images/policy.png" width="1922" height="818" alt="本社の管理者が PC の Web 画面でカメラ使用禁止とパスワード強度「中以上」を指定。MDM サーバーに保存された管理ポリシーを、店舗で従業員が使うスマートフォンが取得し、両方の設定を反映する。"></a>
+        <figcaption>
+          <span><b>① 本社の管理者が指定する</b>Web 画面で「カメラ使用禁止」と「パスワード強度は中以上」を選んで保存します。</span>
+          <span><b>② MDM サーバーが保管する</b>店舗用の管理ポリシーを保存し、端末から問い合わせが来たら最新の内容を返します。</span>
+          <span><b>③ 店舗の端末が反映する</b>端末の管理アプリがポリシーを取得し、Android にカメラの制限と画面ロックの要件を設定します。</span>
+        </figcaption>
+      </figure>
+      <p>従業員は引き続き在庫アプリを使えますが、カメラでの撮影はできません。画面ロックのパスワードを設定するときには、Android が「中」以上の強度を求めます。管理者が決めるのは必要な強度で、パスワードそのものは従業員が決めます。</p>
+
+      <h4>管理画面でポリシーを更新し、店舗の端末で同期する</h4>
+      <p>棚卸しのため、店舗の端末で撮影できるようにしましょう。管理者が Web 画面で「保存」を押すと、MDM サーバーにある注文書が書き換わります。端末がその注文書を取りに行き、設定を反映するのが<b>同期</b>です。</p>
+      <figure class="sync-demo" id="sync-demo" hidden>
+        <figcaption><b>操作してみましょう</b>　「カメラの利用」で「許可する」を選び、「保存」を押してください。サーバーと端末の表示を見比べてから、端末で「ポリシーを同期」を押してみましょう。</figcaption>
+        <div class="policy-lab">
+          <div>
+            <b class="lab-place">① 本社の管理者</b>
+            <form class="policy-browser" aria-label="店舗用の管理ポリシーを編集" autocomplete="off">
+              <div class="browser-bar">MDM 管理画面</div>
+              <div class="policy-editor">
+                <b>店舗用の管理ポリシー</b>
+                <fieldset>
+                  <legend>カメラの利用</legend>
+                  <label><input type="radio" name="camera" value="allow">許可する</label>
+                  <label><input type="radio" name="camera" value="deny" checked>禁止する</label>
+                </fieldset>
+                <fieldset>
+                  <legend>パスワードの複雑性</legend>
+                  <label><input type="radio" name="complexity" value="high">高</label>
+                  <label><input type="radio" name="complexity" value="medium" checked>中</label>
+                  <label><input type="radio" name="complexity" value="low">低</label>
+                </fieldset>
+                <div class="policy-actions">
+                  <button type="submit" class="btn btn-primary">保存</button>
+                  <span id="draft-status"></span>
+                </div>
+              </div>
+            </form>
+          </div>
+          <div class="policy-host">
+            <b class="lab-place">② MDM サーバー</b>
+            <div class="policy-storage">
+              <img src="images/server.png" width="480" height="320" loading="lazy" alt="">
+              <div class="policy-sheet">
+                <b>保存したポリシー</b>
+                <dl>
+                  <dt>カメラの利用</dt><dd id="saved-camera"></dd>
+                  <dt>パスワードの複雑性</dt><dd id="saved-complexity"></dd>
+                </dl>
+              </div>
+            </div>
+          </div>
+          <div>
+            <b class="lab-place">③ 店舗の端末</b>
+            <div class="policy-phone">
+              <b>MyDPC</b>
+              <dl>
+                <dt>カメラの利用</dt>
+                <dd>
+                  <svg viewBox="0 0 32 28" aria-hidden="true" fill="none" stroke="#273e58" stroke-width="2" stroke-linejoin="round">
+                    <path fill="#acd0ec" d="M3 7h6l3-4h8l3 4h6v17H3z"/>
+                    <circle cx="16" cy="15" r="6" fill="#fff"/>
+                    <path class="camera-slash" d="M4 26 28 2" stroke="#c9372c" stroke-width="3.5" stroke-linecap="round"/>
+                  </svg>
+                  <span id="applied-camera"></span>
+                </dd>
+                <dt>パスワードの複雑性</dt>
+                <dd>
+                  <svg viewBox="0 0 32 28" aria-hidden="true" fill="none" stroke="#273e58" stroke-width="2">
+                    <path d="M10 12V8a6 6 0 1 1 12 0v4"/>
+                    <rect x="6" y="11" width="20" height="15" rx="3" fill="#ffda79"/>
+                    <path d="M16 16v5" stroke-width="3" stroke-linecap="round"/>
+                  </svg>
+                  <span id="applied-complexity"></span>
+                </dd>
+              </dl>
+              <button class="btn btn-primary" type="button" id="sync-policy">ポリシーを同期</button>
+            </div>
+          </div>
+        </div>
+        <p role="status" aria-atomic="true"></p>
+        <p>次は「パスワードの複雑性」だけを「高」に変え、保存して同期してみてください。カメラの設定は変わらず、次に画面ロックのパスワードを設定するときに必要な強度が上がります。</p>
+        <small>このデモはページ内だけで動きます。実際のサーバーや端末の設定は変わりません。</small>
+      </figure>
+
+      <aside class="msg" aria-label="補足"><div><strong>NOTE　端末を紛失して、同期ボタンを押せないときは？</strong>
+        <p>ここまで見てきたように、端末がサーバーに問い合わせて管理ポリシーを取りに行く方式を <b>Pull 型</b>と呼びます。この章では「ポリシーを同期」ボタンを押すと、端末が問い合わせを始めます。</p>
+        <p>では、紛失した端末をすぐに初期化したいときはどうでしょう。拾った人が同期ボタンを押すまで使えてしまっては困ります。そこで、<a href="roadmap.html#roadmap">後の章</a>では Firebase Cloud Messaging（FCM）の<b>プッシュ</b>を使い、サーバーから端末に「今すぐ指示を取りに来て」と知らせる方法を扱います。端末が圏外にあるときなどは、<a href="https://firebase.google.com/docs/cloud-messaging/customize-messages/setting-message-lifespan?hl=ja">プッシュがすぐに届かないこともあります</a>。</p>
+        <p>まずはシンプルな Pull 型で、端末が管理ポリシーを取得し、Android に適用するまでの基本を押さえましょう。</p>
+      </div></aside>
+
+      <h4>注文書の中身を JSON で表す</h4>
+      <p>先ほどの Web 管理画面で選んだ「カメラの利用は禁止、パスワードの複雑性は中」を、サーバーから端末に渡す JSON で表すとこうなります。</p>
+      <pre data-title="実習で最初に配信するポリシー"><code data-lang="json">{
+  "disableCamera": true,
+  "passwordComplexity": "medium"
+}</code></pre>
+      <ul>
+        <li><code>disableCamera</code> は「カメラを禁止するか」です。<code>true</code> は禁止、<code>false</code> は MyDPC による禁止の解除です。引用符は付けません。</li>
+        <li><code>passwordComplexity</code> は、端末の画面ロックに求める最低限の複雑さです。<code>"none"</code>（要件なし）、<code>"low"</code>、<code>"medium"</code>、<code>"high"</code> から選びます。今使っている暗証番号はポリシーに含めません。</li>
+      </ul>
+      <p>「現在の設定を反転する」という命令にすると、同じ内容を 2 回受け取ったときに元に戻ってしまいます。<code>true</code> のように目標の状態を書けば、何度同期しても禁止のままです。</p>
+      <div class="msg warning"><div><strong>始める前に、解除方法を確認してください</strong>
+        <p>自分の検証端末と自分で起動したサーバーを使います。設定は通信を切っても残ります。実習を終えるときは<a href="#policy-reset">3.5 節</a>で両方の制限を解除してからサーバーを止めてください。接続コードは第三者に共有しないでください。</p></div></div>
+
+      <h3 id="policy-server"><span class="num">3.2</span>PC でポリシーを配信する</h3>
+      <p>PC で <b>先ほどの JSON を返す HTTP サーバー</b>を作ります。まずはポリシーの値をソースコードに直接書き、MyDPC の代わりに同じ PC から <code>curl</code> で取得してみましょう。</p>
+
+      <h4>アプリから見た API を、サーバー側から考える</h4>
+      <p>アプリで API を呼ぶときは、リクエストを作ってレスポンスを待ちます。サーバー側で書くのは、その間の処理です。今回は次の 1 往復だけを作ります。</p>
+      <pre data-title="curl から送るリクエスト（架空の例）"><code data-lang="http">GET /policy HTTP/1.1
+Host: 127.0.0.1:3135
+Authorization: Bearer 0123456789abcdef0123</code></pre>
+      <pre data-title="サーバーから返すレスポンス（抜粋）"><code data-lang="http">HTTP/1.1 200 OK
+Content-Type: application/json
+
+{"disableCamera":true,"passwordComplexity":"medium"}</code></pre>
+      <p><code>127.0.0.1</code> はこの PC 自身、<code>3135</code> は今回のサーバーが待ち受けるポートです。<code>/policy</code> はポリシーを取得するための API のパスです。<code>Authorization</code> には、サーバーの起動時に作る接続コードを <code>Bearer</code> の後に付けて送ります。</p>
+
+      <h4>実装してみよう</h4>
+      <p>プロジェクトの <code>server/</code> に <code>lesson.ts</code> を作り、次のコードを保存します。Bun があれば、この 1 ファイルだけで動きます。</p>
+      <p><a href="https://bun.com/docs/runtime/http/server">Bun.serve</a> に渡す <code>fetch</code> は、リクエストが届くたびに Bun が呼び出す関数です。引数の <code>req</code> でリクエストを確認し、最後に <code>Response.json(policy)</code> でポリシーを JSON に変換して返します。</p>
+      <pre class="copy policy-example" data-title="server/lesson.ts"><code data-lang="ts">const policy = {
+  "disableCamera": true,
+  "passwordComplexity": "medium"
+};
+
+// 起動するたびに新しい接続コードを作る
+const code = crypto.getRandomValues(new Uint8Array(10)).toHex();
+
+const server = Bun.serve({
+  hostname: "127.0.0.1",
+  port: 3135,
+  fetch(req) {
+    if (new URL(req.url).pathname !== "/policy") {
+      return new Response("Not found", { status: 404 });
+    }
+    if (req.method !== "GET") {
+      return new Response("Method not allowed", {
+        status: 405, headers: { Allow: "GET" }
+      });
+    }
+    if (req.headers.get("Authorization") !== "Bearer " + code) {
+      return new Response("Unauthorized", { status: 401 });
+    }
+
+    return Response.json(policy);
+  }
+});
+
+// 端末の入力用と PC の確認用に、同じ接続コードを表示する
+console.log(`端末用   #${code}`);
+console.log("PC確認");
+console.log(`curl -i -H "Authorization: Bearer ${code}" ${server.url}policy`);</code></pre>
+      <p>パスが違えば 404、GET 以外なら 405、接続コードが合わなければ 401 を返して処理を終えます。3 つの確認を通ったときだけ、冒頭の <code>policy</code> がレスポンスの本文になります。</p>
+
+      <h4>PC で起動する</h4>
+      <p>プロジェクトのルート（<code>mydpc/</code>）から次を実行します。すでに <code>server/</code> にいる場合は 2 行目だけを実行してください。</p>
+      <pre class="copy"><code data-lang="sh">cd server
+bun lesson.ts</code></pre>
+      <p>「PC確認」の下に、自分の接続コードが入ったコマンドが表示されます。サーバーがリクエストを待っているので、このターミナルは開いたままにします。</p>
+
+      <h4>別のターミナルから curl で確かめる</h4>
+      <p>起動時に表示された <code>curl</code> の行をコピーし、別のターミナルで実行します。<code>-H</code> で接続コードをヘッダーに付け、<code>-i</code> で応答のステータスとヘッダーも表示します。</p>
+      <pre data-title="実行例（接続コードは毎回変わります）"><code data-lang="sh">curl -i -H "Authorization: Bearer 0123456789abcdef0123" http://127.0.0.1:3135/policy</code></pre>
+      <pre data-title="確認する 3 か所（ほかのヘッダーは省略）"><code data-lang="http">HTTP/1.1 200 OK
+Content-Type: application/json
+
+{"disableCamera":true,"passwordComplexity":"medium"}</code></pre>
+      <details><summary>うまくいかないとき、または 401 も試したいとき</summary>
+        <p>接続できなければ、サーバーが起動中か、ポートは合っているかを確認します。404 ならパスが <code>/policy</code> か、405 ならメソッドが GET かを確認します。</p>
+        <p>接続コードを 1 文字変えて送ると、401 が返ってポリシーを取得できません。元のコマンドに戻し、もう一度 200 を確認してください。</p>
+      </details>
+      <div class="msg success"><div><strong>ここまでで 3.2 は完了です</strong><p>ステータスが 200、Content-Type が <code>application/json</code> で、本文の 2 項目が <code>lesson.ts</code> の <code>policy</code> と一致すれば成功です。<b>このサーバーは起動したまま</b>にします。次は同じポリシーを MyDPC から取得します。</p></div></div>
+
+      <h3 id="policy-sync"><span class="num">3.3</span>端末で同期し、カメラの禁止を確認する</h3>
+      <h4>デバイスオーナーになったら、どんな画面が必要？</h4>
+      <p>検証端末を使う人が知りたいのは「どこから設定を取るか」「今、通信しているか」「結局、何が変わったか」です。第 2 章の登録状態を確認する画面に、<b>接続先の入力欄、同期ボタン、結果の表示欄</b>を足せば、1 画面で試せます。</p>
+      <figure class="fig sync-flow">
+        <div class="title">MyDPC の「セキュリティポリシー」欄の変化</div>
+        <div class="sync-scenes">
+          <div>
+            <div class="sync-phone">
+              <b>MyDPC</b>
+              <strong>セキュリティポリシー</strong>
+              <span class="sync-address">https://…#0123…</span>
+              <span class="sync-action">ポリシーを同期</span>
+              <svg class="sync-tap" viewBox="0 0 76 88" aria-hidden="true">
+                <circle cx="23" cy="19" r="15" fill="none" stroke="#e6891c" stroke-width="2.5"/>
+                <path d="M37 78C34 72 29 68 24 66L7 59Q1 55 5 51Q8 48 14 49L26 51L18 21Q16 14 21 13Q26 11 28 18L34 36Q35 30 40 30Q44 30 46 35Q47 30 52 31Q56 31 58 37Q61 33 65 37Q69 41 71 54Q72 62 68 71L69 76L40 84Z" fill="#ffda9f" stroke="#493b2a" stroke-width="2.4" stroke-linejoin="round"/>
+                <path d="M34 36l2 7m10-8 2 6m10-4 1 4" fill="none" stroke="#493b2a" stroke-width="2.3" stroke-linecap="round"/>
+              </svg>
+            </div>
+            <div class="sync-instruction"><b>① 接続先を入力</b>「ポリシーを同期」をタップ。</div>
+          </div>
+          <div>
+            <div class="sync-phone busy">
+              <b>MyDPC</b>
+              <strong>セキュリティポリシー</strong>
+              <span class="sync-address">https://…#0123…</span>
+              <span class="sync-action">同期中…</span>
+            </div>
+            <div class="sync-instruction"><b>② 同期中</b>入力欄とボタンを無効にして、処理が終わるまで待ちます。</div>
+          </div>
+          <div>
+            <div class="sync-phone">
+              <b>MyDPC</b>
+              <strong>セキュリティポリシー</strong>
+              <span class="sync-address">https://…#0123…</span>
+              <span class="sync-action">ポリシーを同期</span>
+              <div class="sync-readback"><b>✓ 適用済み</b>カメラ 禁止<br>パスワード複雑さ medium</div>
+            </div>
+            <div class="sync-instruction"><b>③ 結果を確認</b>同じ画面のボタンの下に、Android から読み戻した値が出ます。</div>
+          </div>
+        </div>
+        <figcaption>通信に失敗したら、③ の位置にエラーが出ます。接続先やネットワークを確認し、① と同じボタンで再試行します。</figcaption>
+      </figure>
+      <p>サーバーから <code>true</code> が返ってきた段階で「カメラ 禁止」と表示すると、Android が設定を受け付けなかった場合にも成功に見えてしまいます。適用後に Android に設定を問い合わせることを<b>読み戻し</b>と呼びます。③ の「適用済み」には、この回答を使います。</p>
+
+      <h4>画面を開いていないときにも、同じ同期処理を使うには？</h4>
+      <p>今はボタンを押すと同期が始まります。後の章で FCM のプッシュを受け取ったときにも、取得する JSON や Android に反映する手順は同じです。そこで、<b>同期を始めるきっかけ、同期処理、結果の見せ方</b>を分けて設計してみましょう。</p>
+
+      <figure class="fig sync-design">
+        <div class="title">設計例　同期する処理は 1 つ、呼び出し元と表示先は 2 通り</div>
+        <svg aria-hidden="true" width="0" height="0" style="position:absolute;width:0;height:0">
+          <defs>
+            <marker id="sync-head" viewBox="0 0 10 8" refX="9" refY="4" markerWidth="8" markerHeight="7" orient="auto"><path d="M0 0 10 4 0 8 2 4Z" fill="#8054be"/></marker>
+            <!-- 同期の入口 -->
+            <g id="sync-touch" stroke="#425b79" stroke-width="2">
+              <rect x="0" y="0" width="52" height="76" rx="6" fill="#f3f7fc"/>
+              <path d="M1 12h50" stroke-width="7" stroke="#9ab5d5"/>
+              <rect x="7" y="25" width="38" height="8" rx="2" fill="white" stroke="#9ab5d5"/>
+              <rect x="7" y="39" width="38" height="13" rx="6" fill="#3974bc" stroke="none"/>
+              <path d="M45 80L25 66Q21 60 28 60L35 62L30 47Q30 40 36 44L42 56Q47 52 51 56Q56 53 59 58Q65 57 68 71L67 79" fill="#ffda9f" stroke="#493b2a" stroke-linejoin="round"/>
+            </g>
+            <g id="sync-cloud" stroke="#428bbb" stroke-width="2.4">
+              <path d="M-23 21C-48 21-47-8-30-9C-28-30 3-37 11-17C25-23 35-14 35-4C52 0 48 21 32 21Z" fill="#e6f6ff"/>
+              <path d="M-13-6 17 4-13 15-8 5Z" stroke-linejoin="round" fill="#428bbb"/>
+            </g>
+            <!-- 同期から状態を更新する -->
+            <g id="sync-gear" fill="#c5f3e1" stroke="#147858" stroke-width="2.7" stroke-linejoin="round">
+              <path d="M-8-43H8L10-33 17-30 26-36 37-25 31-16 34-9 44-7V8L34 10 31 17 37 26 26 37 17 31 10 34 8 44H-8L-10 34-17 31-26 37-37 26-31 17-34 10-44 8V-7L-34-9-31-16-37-25-26-36-17-30-10-33Z"/>
+              <circle r="20" fill="white"/>
+              <path d="M-10 0-3 7 10-7" fill="none" stroke-width="4" stroke-linecap="round"/>
+            </g>
+            <g id="sync-data" stroke="#527baa" stroke-width="2.4" fill="#c9e0fa">
+              <path d="M-44-29H44V29C44 49-44 49-44 29Z"/>
+              <ellipse cy="-29" rx="44" ry="14" fill="#e7f2ff"/>
+              <path d="M-44-10C-44 10 44 10 44-10M-44 9C-44 29 44 29 44 9" fill="none"/>
+            </g>
+            <!-- 同じ状態を画面と通知に反映する -->
+            <g id="sync-screen" stroke="#425b79" stroke-width="2">
+              <rect width="52" height="76" rx="6" fill="#f3f7fc"/>
+              <path d="M1 12h50" stroke-width="7" stroke="#9ab5d5"/>
+              <circle cx="26" cy="38" r="13" fill="#168763" stroke="none"/>
+              <path d="M19 38l5 5 9-10" fill="none" stroke="white" stroke-width="3"/>
+              <path d="M10 59h32m-32 7h23" stroke="#7998bb" stroke-width="3"/>
+            </g>
+            <g id="sync-bell" fill="#ffdf9f" stroke="#975c0c" stroke-width="2.5" stroke-linejoin="round">
+              <circle cy="-24" r="5"/><circle cy="20" r="7"/>
+              <path d="M-26 16Q-19 9-19-5A19 19 0 0 1 19-5Q19 9 26 16Z"/>
+              <path d="M24-19Q31-12 30-3M-24-19Q-31-12-30-3" fill="none"/>
+            </g>
+          </defs>
+        </svg>
+        <svg class="sync-horizontal" viewBox="0 0 780 320" role="img" aria-label="画面の ViewModel と将来の FCM 受信サービスが同じ syncPolicy を呼ぶ。同期処理は進行状況と結果を記録し、画面と将来の通知がその状態を読み取って表示する。">
+          <g font-size="16" font-weight="650" fill="#273950" text-anchor="middle">
+            <text x="87" y="22">同期のきっかけ</text>
+            <text x="299" y="22">共通の処理</text>
+            <text x="492" y="22">同期の状態</text>
+            <text x="687" y="22">利用者への表示</text>
+          </g>
+          <g fill="none" stroke="#8054be" stroke-width="2.4" marker-end="url(#sync-head)">
+            <path d="M131 78H179L246 142"/>
+            <path d="M131 239H179L246 175" stroke-dasharray="7 4"/>
+            <path d="M348 158H437"/>
+            <path d="M546 142L606 78H644"/>
+            <path d="M546 175L606 239H644" stroke-dasharray="7 4"/>
+          </g>
+          <g text-anchor="middle" font-size="14" fill="#684296">
+            <text x="169" y="66">呼び出す</text><text x="393" y="145">更新する</text><text x="608" y="66">反映する</text>
+          </g>
+          <use href="#sync-touch" x="57" y="38"/>
+          <use href="#sync-cloud" x="87" y="235"/>
+          <use href="#sync-gear" x="299" y="158"/>
+          <use href="#sync-data" x="492" y="156"/>
+          <use href="#sync-screen" x="661" y="38"/>
+          <use href="#sync-bell" x="687" y="234"/>
+          <g text-anchor="middle" font-size="15" fill="#273950">
+            <text x="87" y="140" font-weight="650">ボタンをタップ</text>
+            <text x="87" y="161">ViewModel</text>
+            <text x="87" y="286" font-weight="650">FCM のプッシュ</text>
+            <text x="87" y="307">受信サービス</text>
+            <text x="299" y="91" class="mono" font-weight="650">syncPolicy()</text>
+            <text x="299" y="232">取得・検証</text>
+            <text x="299" y="254">適用・読み戻し</text>
+            <text x="492" y="91" font-weight="650">状態を記録</text>
+            <text x="492" y="232">同期中・成功・失敗</text>
+            <text x="492" y="254">前回の適用値</text>
+            <text x="687" y="140" font-weight="650">MyDPC の画面</text>
+            <text x="687" y="161">「カメラ 禁止」</text>
+            <text x="687" y="286" font-weight="650">Android の通知</text>
+            <text x="687" y="307">「同期が完了しました」</text>
+          </g>
+        </svg>
+        <svg class="sync-vertical" viewBox="0 0 330 656" role="img" aria-label="ボタンと FCM の両方から共通の同期処理を呼び、記録した状態を画面や通知に反映する設計例">
+          <use href="#sync-touch" x="49" y="12"/>
+          <use href="#sync-cloud" x="246" y="59"/>
+          <use href="#sync-gear" x="83" y="246"/>
+          <use href="#sync-data" x="83" y="402"/>
+          <use href="#sync-screen" x="57" y="515"/>
+          <use href="#sync-bell" x="246" y="558"/>
+          <g stroke="#8054be" stroke-width="2.4" fill="none" marker-end="url(#sync-head)">
+            <path d="M83 149V193"/>
+            <path d="M246 149V171H100V193" stroke-dasharray="7 4"/>
+            <path d="M83 301V347"/>
+            <path d="M83 456V505"/>
+            <path d="M100 456V478H246V505" stroke-dasharray="7 4"/>
+          </g>
+          <g fill="#273950" font-size="16" text-anchor="middle">
+            <text x="83" y="116" font-weight="650">ボタンをタップ</text>
+            <text x="83" y="138">ViewModel</text>
+            <text x="246" y="116" font-weight="650">FCM のプッシュ</text>
+            <text x="246" y="138">受信サービス</text>
+            <text x="83" y="618" font-weight="650">MyDPC の画面</text>
+            <text x="83" y="642">「カメラ 禁止」</text>
+            <text x="246" y="618" font-weight="650">Android の通知</text>
+            <text x="246" y="642">「同期が完了」</text>
+          </g>
+          <g fill="#273950" font-size="16">
+            <text x="147" y="225" font-weight="650" class="mono">syncPolicy()</text>
+            <text x="147" y="252">取得・検証</text>
+            <text x="147" y="276">適用・読み戻し</text>
+            <text x="147" y="381" font-weight="650">状態を記録</text>
+            <text x="147" y="408">同期中・成功・失敗</text>
+            <text x="147" y="432">前回の適用値</text>
+          </g>
+          <text x="106" y="329" fill="#684296" font-size="15">更新する</text>
+        </svg>
+        <figcaption>実線はボタンから同期して画面で確認する流れです。破線は将来の拡張です。FCM で同期を始めた場合も、後から画面を開けば同じ結果が分かる設計にします。</figcaption>
+      </figure>
+      <ul>
+        <li><b>呼び出す側</b>では、ボタンを押したら ViewModel から、将来は FCM を受け取ったらバックグラウンドのサービスから、同じ <code>syncPolicy()</code> を呼びます。画面を閉じた後も使えるように、入力した接続先と接続コードをアプリ専用の領域に保存しておきます。</li>
+        <li><b>同期処理</b>は開始時に「同期中」を記録し、取得・検証・適用・読み戻しを行います。成功時は読み戻した値、失敗時は理由を記録します。前回成功したときの値と今回の成否を分けて保存すれば、再び画面を開いたときも両方を表示できます。</li>
+        <li><b>表示する側</b>が、状態に応じて画面の文言や通知の内容を決めます。例えば 401 なら、画面には「接続コードを確認してください」、通知には「同期に失敗しました」と出せます。同期処理には画面や通知を操作するコードが要りません。</li>
+      </ul>
+      <p class="small">参考　<a href="https://qiita.com/YusukeIwaki/items/046a3c56adb28b9fa7e0">いまこそAndroidのDownloadProviderのソースを読もう</a>。操作を受ける部分、裏で動く処理、状態を表示する部分の関係を図で追えます。</p>
+      <aside class="msg"><div><strong>今の MyDPC で実装している範囲</strong>
+        <p>教材では <code>PolicyPanel</code> のボタンから <code>PolicySyncer.sync(input)</code> を呼び、同期中の表示、適用した値、エラーを画面に出します。入力と結果はメモリ上にだけ保持します。上図の ViewModel、バックグラウンド同期、状態の永続化、通知は設計例です。実際のコードは<a href="#policy-note">3.6 節</a>で追います。</p>
+      </div></aside>
+
+      <h4>検証端末から自分の lesson.ts につなぐ</h4>
+      <p>3.2 節では PC の <code>curl</code> から <code>GET /policy</code> を呼びました。今度は、第 2 章で登録した端末の MyDPC から同じ API を呼びます。<b><code>lesson.ts</code> はそのまま使います。</b></p>
+      <p>端末で <code>127.0.0.1</code> を指定すると、端末自身を指します。また、MyDPC が接続できるのは HTTPS のみです。そこで端末から HTTPS でアクセスできる中継先を用意し、PC で動いている <code>lesson.ts</code> のポート 3135 に転送します。</p>
+      <p><b>実機の場合</b>　<a href="chapter-2.html#setup">2.2 節</a>と同じように、PC の別のターミナルで HTTPS の中継を起動します。今回はポリシー用の 3135 を指定します。Cloudflare Quick Tunnel を使う場合は次を実行し、表示された <code>https://…trycloudflare.com</code> を使います。</p>
+      <pre class="copy"><code data-lang="sh">cloudflared tunnel --url http://127.0.0.1:3135</code></pre>
+      <p><b>付録 B の仮想端末（AVD）の場合</b>　<a href="appendix-b.html#avd">付録 B</a>で <code>MYDPC_POLICY=lesson bun run avd</code> を実行したときに、中継も起動しています。ターミナルの「第 3 章の中継先」に表示された <code>https://10.0.2.2:ポート</code> を使います。</p>
+      <details><summary>AVD の起動時に「第 3 章の中継先」が出ていない場合</summary>
+        <p>今の端末を登録したまま、上の実機と同じ方法で 3135 への HTTPS 中継を起動できます。以前の手順で <code>MYDPC_POLICY=1</code> を付けた場合に表示される「MyDPC に入力」は別のサーバー用です。今回の実習には、今起動した中継の URL と <code>lesson.ts</code> の接続コードを使います。</p>
+      </details>
+      <p><b>MyDPC に入力する文字列を作る</b>　中継先の URL の末尾に、<code>lesson.ts</code> 起動時の「端末用」に表示された <code>#</code> と接続コードを付けます。接続コードは 3.2 節の <code>curl</code> で <code>Bearer</code> の後にある 20 文字です。</p>
+      <pre data-title="入力例（URL とコードは自分の値に置換）"><code>https://example.trycloudflare.com#0123456789abcdef0123</code></pre>
+
+      <h4>実際に同期して、カメラを開いてみよう</h4>
+      <p>適用結果は端末の画面にだけ表示され、サーバーには報告されません。</p>
+      <ol class="steps">
+        <li><b>同期前にカメラアプリを開く</b><p>検証端末でプレビューが映るか確かめます。次に MyDPC を開き、「Device Owner に登録済み」と 2 項目の <code>true</code> を確認します。「セキュリティポリシー」が見当たらなければ<a href="#policy-errors">下の確認事項</a>を参照してください。</p></li>
+        <li><b>接続先を入力して「ポリシーを同期」を押す</b><p>「自分で起動したサーバーの接続先」に、上で用意した文字列を <code>#</code> 以降も含めて入力します。<code>/policy</code> はアプリが付けます。</p></li>
+        <li><b>「適用済み」の 2 項目を読む</b><p>エラーがなく、「カメラ 禁止」「パスワード複雑さ medium」と表示されれば、Android から読み戻した値が 3.2 節の配信内容と一致しています。</p></li>
+        <li><b>自分でカメラアプリを開き直す</b><p>同期前に映っていたプレビューが使えなくなったことを確認します。機種によっては管理者による制限を知らせるメッセージが出ます。カメラアプリがない仮想端末では、読み戻しの確認までにします。</p></li>
+      </ol>
+      <p><code>medium</code> は Android が受け付けた画面ロックの要求水準です。この表示から、今の暗証番号が条件を満たしているかまでは分かりません。実習で暗証番号を変更する必要はありません。</p>
+
+      <h3 id="policy-flip"><span class="num">3.4</span>ポリシーをファイルから読み込み、変更を同期する</h3>
+      <p>棚卸しの日だけ、店舗で写真を撮れるようにしましょう。今の <code>lesson.ts</code> では、撮影を許可するたびにソースコードを書き換えてサーバーを再起動し、端末の接続コードも入れ直すことになります。</p>
+      <p>そこで、<b>ポリシーを <code>lesson.ts</code> から <code>policy.json</code> に移し、端末から要求が来るたびに読み込む</b>ように改修します。MyDPC が呼ぶ <code>GET /policy</code> と応答の形式はそのままです。</p>
+
+      <h4>まず、カメラを禁止したままポリシーを移す</h4>
+      <p><code>lesson.ts</code> の冒頭にある <code>const policy = { … };</code> のうち、<code>{</code> から <code>}</code> までがポリシーです。同じフォルダーにある <code>policy.json</code> を開き、次の内容で保存します。JSON ファイルには変数名や末尾のセミコロンは書きません。</p>
+      <pre class="copy policy-example" data-title="server/policy.json"><code data-lang="json">{
+  "disableCamera": true,
+  "passwordComplexity": "medium"
+}</code></pre>
+
+      <h4>lesson.ts の読み込み処理を変える</h4>
+      <ol>
+        <li>冒頭の <code>const policy = { … };</code> を削除します。接続コードを作る <code>const code</code> 以降は残します。</li>
+        <li>ファイルの読み込みを <code>await</code> で待てるように、<code>fetch(req) {</code> を <code>async fetch(req) {</code> に変えます。</li>
+        <li>パス、メソッド、接続コードを確認した後の <code>return Response.json(policy);</code> を、次のコードに置き換えます。</li>
+      </ol>
+      <pre class="copy policy-example" data-title="lesson.ts の fetch 内"><code data-lang="ts">try {
+  const file = Bun.file(import.meta.dir + "/policy.json");
+  const policy = await file.json();
+  if (typeof policy?.disableCamera !== "boolean" ||
+      !["none", "low", "medium", "high"].includes(policy.passwordComplexity) ||
+      Object.keys(policy).length !== 2) {
+    return Response.json({ error: "ポリシーの項目や値が不正です" }, { status: 500 });
+  }
+  return Response.json(policy, {
+    headers: { "Cache-Control": "no-store" }
+  });
+} catch {
+  return Response.json({ error: "policy.json を読み込めません" }, { status: 500 });
+}</code></pre>
+      <p><code>import.meta.dir</code> は <code>lesson.ts</code> があるフォルダーです。<code>file.json()</code> を <code>fetch</code> の中で実行するので、次のリクエストで保存後の内容を読めます。</p>
+
+      <h4>コードを変えたので、ここで一度だけ再起動する</h4>
+      <p>HTTPS の中継は動かしたまま、<code>bun lesson.ts</code> を実行したターミナルで Ctrl+C を押し、同じ場所で次を実行します。</p>
+      <pre class="copy"><code data-lang="sh">bun lesson.ts</code></pre>
+      <p><b>接続コードが変わります。</b> 次の 2 か所で新しいコードを使います。</p>
+      <ul>
+        <li><b>PC</b>　新しく表示された <code>curl</code> を別のターミナルで実行します。HTTP 200 で、変更前と同じ <code>true</code> と <code>"medium"</code> が返れば成功です。</li>
+        <li><b>MyDPC</b>　接続先の URL はそのままに、<code>#</code> 以降を新しい「端末用」の値に差し替えます。「ポリシーを同期」を押して、エラーがなく「カメラ 禁止」と表示されるか確認します。</li>
+      </ul>
+
+      <h4>棚卸しの間だけカメラを許可する</h4>
+      <p>今度は <code>server/policy.json</code> の <code>disableCamera</code> だけを <code>false</code> に変えて保存します。<b>ここからはサーバーの再起動も、接続コードの入れ直しも不要です。</b></p>
+      <pre data-title="server/policy.json（棚卸し中）"><code data-lang="json">{
+  "disableCamera": false,
+  "passwordComplexity": "medium"
+}</code></pre>
+      <div class="table-wrap"><table>
+        <thead><tr><th>操作</th><th>PC の配信値</th><th>端末での確認</th></tr></thead>
+        <tbody>
+          <tr><td>PC で保存し、先ほどの <code>curl</code> を再実行</td><td><code>false</code></td><td>まだ禁止。カメラアプリを開いても撮影できない</td></tr>
+          <tr><td>端末で「ポリシーを同期」を押す</td><td><code>false</code></td><td>「カメラ 許可」。同期前に使えたカメラが再び使えるか確かめる</td></tr>
+          <tr><td>棚卸しが終わった想定で、PC で <code>true</code> に戻し、端末で再同期</td><td><code>true</code></td><td>「カメラ 禁止」。再び使えなくなる</td></tr>
+        </tbody>
+      </table></div>
+      <p>同じ設定を配信していても、まだ同期していない端末には以前の設定が残ります。サーバーが正しい値を返したことと、個々の端末が適用できたことは別々に確かめる必要があります。</p>
+      <details><summary>追加の実験　配信できない設定を書いたらどうなる？</summary>
+        <p>カメラを禁止した状態で、PC のファイルの <code>true</code> を引用符付きの <code>"false"</code> にして保存します。真偽値を期待する箇所に文字列があるので、サーバーはエラー（HTTP 500）を返します。同期しても端末の禁止は解除されません。PC で <code>curl</code> を実行して原因を読み、次の手順で正しい JSON に戻してください。</p>
+      </details>
+
+      <h3 id="policy-reset"><span class="num">3.5</span>実習で加えた制限を解除する</h3>
+      <p>サーバーと中継を動かしたまま、PC の <code>server/policy.json</code> を次の内容にして保存します。</p>
+      <pre class="copy" data-title="server/policy.json（制限を解除）"><code data-lang="json">{
+  "disableCamera": false,
+  "passwordComplexity": "none"
+}</code></pre>
+      <ol>
+        <li>端末でもう一度同期し、エラーがなく「カメラ 許可」「パスワード複雑さ none」と出ることを確認します。失敗したら<a href="#policy-errors">原因を確認</a>して再同期します。</li>
+        <li><code>lesson.ts</code> を Ctrl+C で止めます。別途起動した HTTPS 中継も Ctrl+C で止めます。付録 B の一時 AVD はウィンドウを閉じると専用の中継も止まります。</li>
+        <li>次回も最初から試せるように、配信を止めた後でファイルを開始時の <code>true</code> と <code>"medium"</code> に戻します。ここでは同期しません。</li>
+      </ol>
+      <p>この操作で解除されるのは MyDPC が設定した 2 項目の制限です。画面ロックの暗証番号や、実機の Device Owner 登録は残ります。実機の管理自体を終了する場合は<a href="appendix-a.html#cleanup">付録 A</a>を参照してください。</p>
+
+      <h3 id="policy-note"><span class="num">3.6</span>同期ボタンの中で何が起きるか</h3>
+      <p>「ポリシーを同期」を押すと、サーバーから最新のポリシーを取得し、端末に適用します。</p>
+      <pre data-title="同期処理のイメージ（擬似コード）"><code data-lang="kotlin">val policyJson = fetchWithRetry(inputUrlText)
+applied = policyApplier.applyPolicy(parsePolicy(policyJson))</code></pre>
+      <p><a href="https://github.com/YusukeIwaki/mydpc/blob/main/android/app/src/main/java/dev/mydpc/PolicySync.kt"><code>parsePolicy</code></a> で JSON を検証し、<code>SecurityPolicy</code> に変換して <a href="https://github.com/YusukeIwaki/mydpc/blob/main/android/app/src/main/java/dev/mydpc/DevicePolicyApplier.kt"><code>DevicePolicyApplier</code></a> に渡します。</p>
+      <pre data-title="DevicePolicyApplier.kt"><code data-lang="kotlin">internal class DevicePolicyApplier(context: Context) {
+    private val manager = context.getSystemService(DevicePolicyManager::class.java)
+    private val receiver = ComponentName(context, AdminReceiver::class.java)
+    private val packageName = context.packageName
+
+    fun applyPolicy(policy: SecurityPolicy): AppliedPolicy {
+        check(manager.isDeviceOwnerApp(packageName) &amp;&amp; manager.isAdminActive(receiver)) {
+            "Active Device Owner required"
+        }
+        val complexity = complexityValue(policy.passwordComplexity)
+        manager.setCameraDisabled(receiver, policy.disableCamera)
+        manager.setRequiredPasswordComplexity(complexity)
+        return AppliedPolicy(
+            cameraDisabled = manager.getCameraDisabled(receiver),
+            requiredPasswordComplexity = complexityName(manager.getRequiredPasswordComplexity()),
+        )
+    }
+}</code></pre>
+      <p>カメラと画面ロックの設定を変更したら、Android から両方の値を読み戻します。画面の「適用済み」に表示するのは、この読み戻した値です。</p>
+
+      <details id="policy-errors"><summary>同期に失敗したときの確認事項</summary>
+        <ul>
+          <li><b>同期ボタンがない</b>　<a href="chapter-2.html#verify">2.4 節</a>の 2 項目を確認します。両方とも <code>true</code> なら、同期機能を含む版の APK を使っているか確認します。</li>
+          <li><b>接続先の形式が違う</b>　HTTPS の配信元に <code>#</code> と、数字と a〜f からなる 20 文字の接続コードを付けます。パスやクエリは入力しません。</li>
+          <li><b>サーバーに届かない</b>　端末のネットワーク、中継先、<code>lesson.ts</code> のポート 3135 を確認します。</li>
+          <li><b>HTTP 401</b>　接続コードが一致しません。サーバーを再起動すると変わるので、最新の出力から入力し直します。</li>
+          <li><b>HTTP 502</b>　中継先が応答を受け取れません。まず PC で最新の <code>curl</code> を実行し、<code>lesson.ts</code> が応答するか確認します。</li>
+          <li><b>HTTP 500</b>　PC確認用の <code>curl</code> でサーバーのエラーを読みます。ファイルを読み込めない場合や、JSON の項目・型・値に誤りがある場合は、再試行だけでは直りません。</li>
+          <li><b>「ポリシーの中身が想定と違う」</b>　端末が受け取った応答を処理できませんでした。接続先が正しいか、JSON が 3.1 節の形式に合うか確認してください。</li>
+        </ul>
+        <p>エラーと一緒に前回の「適用済み」が残ることがあります。前回成功したときの読み戻し値なので、今回の結果はエラーを解消して再同期した後に確かめてください。</p>
+      </details>
+
+      <h3>この章のまとめと演習</h3>
+      <details><summary>管理者が禁止を解除したのに、店舗ではまだ撮影できません。何を調べますか？</summary>
+        <p>まず PC で配信内容を調べ、次に端末で変更後の同期が成功したかを確認します。端末で「カメラ 許可」と出たら、カメラアプリでも確認します。配信内容、Android の設定、実際の動作の 3 つを分けて調べます。</p>
+      </details>
+      <details><summary>2 台のうち 1 台だけが同期しました。PC の配信内容から、それがどちらか分かりますか？</summary>
+        <p>分かりません。適用後の値は端末にだけ表示されます。管理者が PC で見分けるには、各端末から識別情報と適用結果を報告する仕組みが必要です。</p>
+      </details>
+      <p class="next">次の<a href="chapter-4.html#reporting">第 4 章（構成案）</a>では、端末から何を伝えるか、同期中にどんなエラーが起きるかを考え、項目ごとにステータスを更新する API を設計します。</p>
+    </section>
+
+    <nav class="pagenav" aria-label="前後の章"><a class="prev-page" href="chapter-2.html">← 第2章 Device Owner としてエンロール</a><a class="next-page" href="chapter-4.html">第4章 端末の状態を更新する →</a></nav>
+
+
+    <footer>
+      <p><a href="https://github.com/YusukeIwaki/mydpc">GitHub リポジトリ</a>　·　<a href="https://github.com/YusukeIwaki/mydpc/blob/main/docs/verification/README.md">検証の記録</a>　·　<a href="#top">ページの先頭へ</a></p>
+    </footer>
+  </div>
+  </main>
+</div>
+<dialog id="viewer" aria-label="画像の拡大"><button type="button" aria-label="閉じる">×</button><img alt=""></dialog>
+</body>
+</html>

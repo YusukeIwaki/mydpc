@@ -1,0 +1,814 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>第2章 Device Owner としてエンロールする ｜ MyDPC</title>
+  <meta name="description" content="実機または仮想端末で QR から MyDPC を登録し、動作を確認して実装を読みます。開発用に ADB で登録する方法も紹介します。">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="guide.js"></script>
+</head>
+<body id="top">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 1 10 5 0 9z" fill="#505258"/></marker>
+    <marker id="ahg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 1 10 5 0 9z" fill="#22A06B"/></marker>
+    <marker id="ahr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 1 10 5 0 9z" fill="#C9372C"/></marker>
+  </defs>
+</svg>
+
+<header class="topnav">
+  <div class="topnav-inner">
+    <a class="product" href="index.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6" fill="#1868DB"/><path d="M12 4.5 18 7v5c0 4-2.6 6.3-6 7.5C8.6 18.3 6 16 6 12V7z" fill="#fff"/><path d="m9.2 12 2 2 3.8-4" fill="none" stroke="#1868DB" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>MyDPC</a>
+    <nav class="topnav-links" aria-label="主な章">
+      <a href="index.html#intro">読み方</a><a href="chapter-1.html#flow">第1章 全体像</a><a href="chapter-2.html#ch2">第2章 エンロール</a><a href="chapter-3.html#policy">第3章 ポリシー同期</a><a href="chapter-4.html#reporting">第4章 端末の状態</a><a href="roadmap.html#roadmap">今後の章</a><a href="appendix-a.html#debug">付録</a><a href="https://github.com/YusukeIwaki/mydpc">GitHub</a>
+    </nav>
+    <a class="btn btn-primary lab-link" href="chapter-2.html#setup"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 2h4.5v4.5H2zM9.5 2H14v4.5H9.5zM2 9.5h4.5V14H2zM9.5 9.5h2v2h2.5M14 13.5V14h-4.5v-2"/></svg>QR を作成</a>
+  </div>
+</header>
+
+<div class="page">
+  <aside class="sidenav" aria-label="目次">
+    <h2>目次</h2>
+    <ol class="toc">
+      <li><a href="index.html#intro"><span>·</span>この教材の読み方</a></li>
+      <li class="toc-part">本文</li>
+      <li><a href="chapter-1.html#flow"><span>1</span>仕組みの全体像</a></li>
+      <li><a href="chapter-2.html#ch2"><span>2</span>Device Owner としてエンロール</a></li>
+      <li class="sub"><a href="chapter-2.html#payload"><span>2.1</span>QR コードの中身</a></li>
+      <li class="sub"><a href="chapter-2.html#setup"><span>2.2</span>APK のビルドと配信</a></li>
+      <li class="sub"><a href="chapter-2.html#phone"><span>2.3</span>端末での操作</a></li>
+      <li class="sub"><a href="chapter-2.html#verify"><span>2.4</span>登録の確認</a></li>
+      <li class="sub"><a href="chapter-2.html#code"><span>2.5</span>DPC の実装を読む</a></li>
+      <li class="sub"><a href="chapter-2.html#adb-owner"><span>2.6</span>ADB で登録する（開発用）</a></li>
+      <li><a href="chapter-3.html#policy"><span>3</span>ポリシーを同期して適用する</a></li>
+      <li class="sub"><a href="chapter-3.html#usecase"><span>3.1</span>同期の仕組み</a></li>
+      <li class="sub"><a href="chapter-3.html#policy-server"><span>3.2</span>PC で配信する</a></li>
+      <li class="sub"><a href="chapter-3.html#policy-sync"><span>3.3</span>端末で同期する</a></li>
+      <li class="sub"><a href="chapter-3.html#policy-flip"><span>3.4</span>変更と再同期</a></li>
+      <li class="sub"><a href="chapter-3.html#policy-reset"><span>3.5</span>制限を解除する</a></li>
+      <li class="sub"><a href="chapter-3.html#policy-note"><span>3.6</span>実装とエラー</a></li>
+      <li><a href="chapter-4.html#reporting"><span>4</span>ポリシーステータスの更新（案）</a></li>
+      <li class="sub"><a href="chapter-4.html#status-fields"><span>4.1</span>端末から伝える情報</a></li>
+      <li class="sub"><a href="chapter-4.html#report-errors"><span>4.2</span>エラーの種類</a></li>
+      <li class="sub"><a href="chapter-4.html#status-payload"><span>4.3</span>ステータスの JSON</a></li>
+      <li class="sub"><a href="chapter-4.html#report-api"><span>4.4</span>更新 API を作る</a></li>
+      <li class="sub"><a href="chapter-4.html#report-device"><span>4.5</span>端末から更新する</a></li>
+      <li><a href="roadmap.html#roadmap"><span>·</span>今後の章</a></li>
+      <li class="toc-part">付録</li>
+      <li><a href="appendix-a.html#debug"><span>A</span>うまくいかないとき</a></li>
+      <li><a href="appendix-b.html#avd"><span>B</span>エミュレーターで試す</a></li>
+      <li><a href="appendix-c.html#sources"><span>C</span>AOSP の読みどころ</a></li>
+    </ol>
+  </aside>
+
+  <main>
+  <div class="content">
+    <ol class="breadcrumbs"><li><a href="index.html">MyDPC</a></li><li>第2章 Device Owner としてエンロール</li></ol>
+    <section id="ch2" class="chapter-head">
+      <h2><span class="num">第2章</span>Device Owner としてエンロールする</h2>
+      <p class="lede">この章では、Android に MyDPC を端末全体の管理アプリとして登録します。まず端末の種類を選び、登録後に MyDPC の画面で「Device Owner に登録済み」と表示されるところまで進めます。</p>
+      <div class="msg warning"><div><strong>初期化してよい検証専用機を使ってください</strong>
+        <p>実機の QR 登録は初期設定の途中で行います。初期化するとデータが消えます。登録後に管理を解除する際にも初期化が必要になることがあります。日常使いの端末や、ほかの組織の管理下にある端末は使わないでください。</p></div></div>
+      <h3>どの端末で試しますか？</h3>
+      <ul>
+        <li><b>実機</b>　企業向けの QR 登録に対応した Android 12 以降の端末を用意します。<a href="#payload">2.1 節</a>で QR の役割を読み、<a href="#setup">2.2 節</a>で PC を準備して、<a href="#phone">2.3 節</a>で端末を操作します。</li>
+        <li><b>仮想端末</b>　Apple Silicon の Mac なら、Android Emulator 上で動く仮想端末（AVD）を使えます。2.1 節を読んだら<a href="appendix-b.html#avd">付録 B</a>で起動と登録を行い、<a href="#verify">2.4 節</a>に戻ります。2.2〜2.3 節の作業は不要です。</li>
+      </ul>
+      <p>登録の確認が済んだら<a href="#code">2.5 節</a>でコードを読みます。<a href="#adb-owner">2.6 節</a>は開発用の別の登録方法です。QR で登録した端末では実行しません。</p>
+    </section>
+
+    <section id="payload">
+      <h2><span class="num">2.1</span>QR コードの中身</h2>
+      <p>まだ MyDPC が入っていない端末に、どこから何を入れるかを伝えるのが QR コードです。実習用のサーバーが自動で作るので、ここでは次の 3 点だけ押さえてください。</p>
+      <ol>
+        <li><b>何を登録するか</b>　MyDPC の中で、Android から管理に関する通知を受ける部品（<code>AdminReceiver</code>）を指定します。</li>
+        <li><b>どこから取得するか</b>　端末がインストール用ファイル（APK）をダウンロードする URL を指定します。</li>
+        <li><b>同じファイルか</b>　APK の中身から計算した照合用の値（チェックサム）を入れます。</li>
+      </ol>
+      <p>QR の中身は、ここでは項目名と値の組を並べた JSON という形式のテキストです。次は読み取り内容の例です。Wi-Fi の設定や第 3 章のポリシーは含めません。</p>
+      <pre><code data-lang="json">{
+  "android.app.extra.PROVISIONING_DEVICE_ADMIN_COMPONENT_NAME":
+    "dev.mydpc/.AdminReceiver",
+  "android.app.extra.PROVISIONING_DEVICE_ADMIN_PACKAGE_DOWNLOAD_LOCATION":
+    "https://dpc.example.org/mydpc.apk",
+  "android.app.extra.PROVISIONING_DEVICE_ADMIN_PACKAGE_CHECKSUM":
+    "4h99k58ocCyeGn0xmIv5k5Tph2b8orUe9N33uhebqNM"
+}</code></pre>
+      <details><summary>JSON の項目名と値の読み方</summary>
+      <div class="table-wrap"><table>
+        <thead><tr><th class="wrap">キー（<code>PROVISIONING_DEVICE_ADMIN_</code> 以降）</th><th>内容</th></tr></thead>
+        <tbody>
+          <tr><td><code>COMPONENT_NAME</code></td><td>管理者として登録する Receiver。<code>パッケージ名/クラス名</code> の形で書きます。<code>.AdminReceiver</code> は <code>dev.mydpc.AdminReceiver</code> の省略形です。ランチャーに出る Activity ではありません。</td></tr>
+          <tr><td><code>PACKAGE_DOWNLOAD_LOCATION</code></td><td>APK の URL。端末から HTTPS でアクセスでき、ログインや確認画面を挟まずに APK 本体が返ってくる必要があります。</td></tr>
+          <tr><td><code>PACKAGE_CHECKSUM</code></td><td>APK ファイル全体の SHA-256。32 バイトの値を URL セーフな Base64 にしたものです。この実装では末尾の <code>=</code> を付けません。</td></tr>
+        </tbody>
+      </table></div>
+
+      </details>
+      <details><summary>チェックサムの計算と照合の仕組み</summary>
+      <p>この教材では、ファイルから固定長の値（ハッシュ）を計算する SHA-256 を使います。端末もダウンロードした APK から同じ方法で計算して QR の値と比べます。一致しなければインストールしません。</p>
+      <figure class="fig">
+        <div class="title"><span>図 2-1</span>PC と端末で同じ計算をして比べる</div>
+        <div class="scroll">
+        <svg viewBox="0 0 800 210" role="img" aria-labelledby="f21t">
+          <title id="f21t">PC では app-debug.apk の SHA-256 を Base64url にして QR に入れ、端末ではダウンロードした APK に同じ計算をして結果を比べる</title>
+          <text class="t tb" x="10" y="52">PC</text>
+          <text class="ts" x="10" y="70" font-size="11">Bun の起動時</text>
+          <rect class="b-pc" x="110" y="35" width="170" height="40" rx="6"/>
+          <text class="t mono" x="195" y="60" text-anchor="middle" font-size="12">app-debug.apk</text>
+          <path class="ln" d="M280 55H308" marker-end="url(#ah)"/>
+          <rect class="b-pc" x="310" y="35" width="96" height="40" rx="6"/>
+          <text class="t" x="358" y="60" text-anchor="middle">SHA-256</text>
+          <path class="ln" d="M406 55H434" marker-end="url(#ah)"/>
+          <rect class="b-pc" x="436" y="35" width="104" height="40" rx="6"/>
+          <text class="t" x="488" y="60" text-anchor="middle">Base64url</text>
+          <path class="ln" d="M540 55H568" marker-end="url(#ah)"/>
+          <rect class="b-pc" x="570" y="35" width="130" height="40" rx="6" stroke-width="2"/>
+          <text class="t tb" x="635" y="60" text-anchor="middle">QR の値</text>
+
+          <text class="t tb" x="10" y="152">端末</text>
+          <text class="ts" x="10" y="170" font-size="11">ダウンロード後</text>
+          <rect class="b-mp" x="110" y="135" width="170" height="40" rx="6"/>
+          <text class="t" x="195" y="160" text-anchor="middle">ダウンロードした APK</text>
+          <path class="ln" d="M280 155H308" marker-end="url(#ah)"/>
+          <rect class="b-mp" x="310" y="135" width="96" height="40" rx="6"/>
+          <text class="t" x="358" y="160" text-anchor="middle">SHA-256</text>
+          <path class="ln" d="M406 155H434" marker-end="url(#ah)"/>
+          <rect class="b-mp" x="436" y="135" width="104" height="40" rx="6"/>
+          <text class="t" x="488" y="160" text-anchor="middle">Base64url</text>
+          <path class="ln" d="M540 155H568" marker-end="url(#ah)"/>
+          <rect class="b-mp" x="570" y="135" width="130" height="40" rx="6" stroke-width="2"/>
+          <text class="t tb" x="635" y="160" text-anchor="middle">計算した値</text>
+
+          <path class="ln" d="M700 55H750V81"/>
+          <path class="ln" d="M700 155H750V129"/>
+          <circle cx="750" cy="105" r="24" fill="#fff" stroke="#292A2E" stroke-width="1.5"/>
+          <text class="t tb" x="750" y="110" text-anchor="middle" font-size="16">=</text>
+          <text class="ts" x="205" y="109" font-size="11">QR の URL から GET</text>
+          <path class="ln ret" d="M195 75V133"/>
+        </svg>
+        </div>
+        <figcaption>2 つの値が一致すれば、ManagedProvisioning はインストールに進みます。</figcaption>
+      </figure>
+      <p>APK が 1 バイトでも変わると照合に失敗します。PC の配信サーバーは起動時に APK を 1 回だけ読み込み、同じバイト列をハッシュの計算と配信の両方に使います。APK をビルドし直したら、配信サーバーを再起動して QR も作り直してください。</p>
+      <details><summary>署名のチェックサム（SIGNATURE_CHECKSUM）との違い</summary>
+        <p><code>PROVISIONING_DEVICE_ADMIN_SIGNATURE_CHECKSUM</code> は APK の署名証明書のハッシュです。同じ鍵で署名した別のビルドも照合を通ります。このガイドでは配信するファイルを 1 つに固定したいので、パッケージ全体のチェックサムだけを指定しています。どちらを使う場合も APK への署名は必要です。</p>
+        <p>ハッシュで確かめられるのは、QR が指すファイルと届いたファイルが同じことだけです。QR そのものを差し替えられると、URL もハッシュも変わってしまいます。自分で作った QR だけを使ってください。</p>
+      </details>
+
+      </details>
+      <details id="admin-extras"><summary>拡張例　DPC に独自の値を渡す</summary>
+      <p>QR には DPC 宛ての値も入れられます。たとえば同じ APK を店舗と本社の両方で使う場合、URL だけではどちらの端末かを区別できません。<code>PROVISIONING_ADMIN_EXTRAS_BUNDLE</code> に入れた値は、Android がそのまま DPC に渡します。</p>
+      <pre><code data-lang="json">"android.app.extra.PROVISIONING_ADMIN_EXTRAS_BUNDLE": {
+  "dev.mydpc.plan": "store",
+  "dev.mydpc.ticket": "demo-01"
+}</code></pre>
+      <p>外側のキーは Android が定義したものです。内側の 2 つはこのガイドの拡張例で決めたキーで、<code>plan</code> は用途（<code>store</code> は店舗用）、<code>ticket</code> は登録申請の番号（架空）です。</p>
+      <p>通常の登録用 QR にはこの項目はありません。この値を使った判定は<a href="#mode">2.5.2 節</a>で扱います。QR は誰でも読めるので、パスワードや長く使う秘密鍵は入れないでください。</p>
+      </details>
+      <p>仮想端末を使う場合は、ここから<a href="appendix-b.html#avd">付録 B の起動手順</a>に進みます。</p>
+    </section>
+
+    <section id="setup">
+      <h2><span class="num">2.2</span>APK のビルドと配信</h2>
+      <p>ここからは実機用の手順です。PC でソースコードから APK を作り（ビルド）、端末がダウンロードできるようにします。PC 上で教材のサーバーを動かすために使うのが Bun です。</p>
+      <h3>手順 1　PC で APK をビルドしてサーバーを起動する</h3>
+      <p>まずターミナルでソースコードを取得します。取得済みなら、プロジェクトのルート（<code>android/</code> と <code>server/</code> が並ぶ <code>mydpc/</code>）に移動します。</p>
+      <pre class="copy"><code data-lang="sh">git clone https://github.com/YusukeIwaki/mydpc.git
+cd mydpc</code></pre>
+      <p>PC には Java の開発環境（JDK 17）、Android の開発ツール（SDK）、<a href="https://bun.sh/">Bun</a> が必要です。Android Studio では <code>android/</code> を開き、SDK Manager で Android SDK Platform 37.1 と Build Tools 36.0.0 を確認します。SDK の場所は環境変数 <code>ANDROID_HOME</code> または <code>android/local.properties</code> の <code>sdk.dir</code> で指定します。</p>
+      <p>プロジェクトのルートから次を実行します。<code>gradlew</code> はこのプロジェクトのビルドツールを起動するスクリプトです。初回は必要なファイルのダウンロードに時間がかかります。</p>
+      <pre class="copy"><code data-lang="sh">cd android
+./gradlew :app:assembleDebug</code></pre>
+      <p><code>BUILD SUCCESSFUL</code> と出たら、同じターミナルでサーバー用のライブラリを取得して起動します。</p>
+      <pre class="copy"><code data-lang="sh">cd ../server
+bun install --frozen-lockfile
+bun start</code></pre>
+      <p>「教材」「QR 作成」「APK 配信」の URL が表示されたら、このターミナルは開いたままにします。ホスト名の後にある 3131 や 3132 という番号（ポート）によって、同じ PC 内のどのサービスに接続するかが決まります。</p>
+      <p>配信されるのは <code>android/app/build/outputs/apk/debug/app-debug.apk</code> です。デバッグ署名の APK なので、実運用や社内配布には使わないでください。</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>URL</th><th>内容</th><th>公開</th></tr></thead>
+        <tbody>
+          <tr><td><code>http://127.0.0.1:3131/</code></td><td>このガイドと QR 作成画面（<code>/lab</code>）</td><td><span class="lozenge">PC 内だけ</span></td></tr>
+          <tr><td><code>http://127.0.0.1:3132/mydpc.apk</code></td><td>APK の配信</td><td><span class="lozenge inprogress">HTTPS で中継する</span></td></tr>
+        </tbody>
+      </table></div>
+
+      <h3>手順 2　APK を HTTPS で公開する</h3>
+      <p>実習では、端末から暗号化した通信（HTTPS）で APK を取得します。端末から見た <code>127.0.0.1</code> は端末自身なので、PC のサーバーには届きません。外からアクセスできる HTTPS の URL を用意し、そこに来たリクエストを PC の 3132 番ポートだけに転送します。これを以下では「中継」と呼びます。</p>
+      <figure class="fig">
+        <div class="title"><span>図 2-2</span>端末から APK までの経路</div>
+        <div class="scroll">
+        <svg viewBox="0 0 800 290" role="img" aria-labelledby="f31t">
+          <title id="f31t">端末は HTTPS 中継を経由して PC の 3132 番ポートから APK を取得する。端末から 127.0.0.1 には届かない</title>
+          <rect class="b-pc" x="10" y="30" width="300" height="240" rx="10"/>
+          <text class="t tb" x="28" y="58" font-size="14">開発 PC</text>
+          <rect x="30" y="80" width="260" height="64" rx="6" fill="#fff" stroke="#B7B9BE" stroke-width="1.5"/>
+          <text class="t tb mono" x="46" y="106" font-size="12.5">127.0.0.1:3131</text>
+          <text class="ts" x="46" y="128">ガイドと QR 作成画面</text>
+          <rect x="30" y="170" width="260" height="64" rx="6" fill="#fff" stroke="#22A06B" stroke-width="2"/>
+          <text class="t tb mono" x="46" y="196" font-size="12.5">127.0.0.1:3132</text>
+          <text class="ts" x="46" y="218">APK の配信（GET /mydpc.apk）</text>
+
+          <path d="M400 232h120a30 30 0 0 0 2-60 42 42 0 0 0-78-14 32 32 0 0 0-48 22 26 26 0 0 0 4 52z" fill="#E9F2FE" stroke="#357DE8" stroke-width="1.5"/>
+          <text class="t tb" x="456" y="200" text-anchor="middle">HTTPS 中継</text>
+          <text class="ts" x="456" y="220" text-anchor="middle" font-size="10.5">Cloudflare Quick Tunnel など</text>
+          <text class="ts mono" x="460" y="140" text-anchor="middle" font-size="11">https://….trycloudflare.com</text>
+          <path class="ln" d="M380 202H293" marker-end="url(#ah)"/>
+          <text class="ts" x="336" y="194" text-anchor="middle">転送</text>
+
+          <rect x="660" y="70" width="80" height="150" rx="12" fill="#fff" stroke="#292A2E" stroke-width="2"/>
+          <rect x="666" y="84" width="68" height="120" rx="4" fill="#F8EEFE"/>
+          <text class="t tb" x="700" y="246" text-anchor="middle">検証端末</text>
+          <text class="ts" x="700" y="264" text-anchor="middle">初期設定中</text>
+          <path class="ln" d="M658 190H556" marker-end="url(#ah)"/>
+          <text class="ts mono" x="606" y="181" text-anchor="middle" font-size="10.5">GET /mydpc.apk</text>
+
+          <path class="ln r ret" d="M658 112H293" marker-end="url(#ahr)"/>
+          <path d="M468 104l14 14m0-14-14 14" stroke="#C9372C" stroke-width="2.5"/>
+          <text class="ts c-ng halo" x="475" y="96" text-anchor="middle">端末の 127.0.0.1 は端末自身なので届かない</text>
+        </svg>
+        </div>
+        <figcaption>QR には中継側の HTTPS の URL を入れます。3131 は中継しません。</figcaption>
+      </figure>
+      <p>HTTPS のリバースプロキシがあれば、転送先を <code>http://127.0.0.1:3132</code> にします。なければ <a href="https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/">Cloudflare Quick Tunnel</a> が手軽です。<a href="https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/downloads/">cloudflared</a> をインストールし、別のターミナルで次を実行します。</p>
+      <pre class="copy"><code data-lang="sh">cloudflared tunnel --url http://127.0.0.1:3132</code></pre>
+      <p>表示された <code>https://…trycloudflare.com</code> を控えておきます。この URL を知っていれば誰でも APK を取得できるので、中継は検証の間だけにしてください。登録の確認が終わるまで中継を動かしておきます。</p>
+
+      <h3>手順 3　QR を作成する</h3>
+      <p>PC のブラウザーで QR 作成画面を開き、「HTTPS の配信元」に手順 2 の URL を貼り付け、「APK を照合して QR を作成」を押します。末尾の <code>/mydpc.apk</code> はサーバーが付けるので不要です。ブラウザーが中継経由で APK を取得し、チェックサム（SHA-256）がサーバー起動時の値と一致すると QR が表示されます。</p>
+      <p><a class="btn btn-primary lab-link" href="http://127.0.0.1:3131/lab">この PC で QR 作成画面を開く</a></p>
+      <p class="small">QR 作成画面は手順 1 で起動した Bun が提供します。GitHub Pages 上のこのページからリンクを開く場合も、Bun を起動した PC で開いてください。</p>
+      <details><summary>ターミナルで同じ値を計算する</summary>
+        <p><code>BASE_URL</code> を実際の URL に置き換えます。1 行目の出力が Bun 起動時の SHA-256（16 進数）、2 行目が QR の <code>PACKAGE_CHECKSUM</code> と一致します。</p>
+        <pre class="copy"><code data-lang="sh">BASE_URL='https://dpc.example.org'
+curl -fS "$BASE_URL/mydpc.apk" -o /tmp/mydpc-verify.apk
+openssl dgst -sha256 /tmp/mydpc-verify.apk
+openssl dgst -sha256 -binary /tmp/mydpc-verify.apk |
+  openssl base64 -A | tr '+/' '-_' | tr -d '='
+echo</code></pre>
+        <p>16 進数の文字列を Base64 にすると別の値になります。<code>-binary</code> で 32 バイトのまま渡してください。</p>
+      </details>
+    </section>
+
+    <section id="phone">
+      <h2><span class="num">2.3</span>端末での操作</h2>
+      <p>PC の QR 作成画面に QR が表示されたら、初期設定中の実機を操作します。登録が進まないときは<a href="appendix-a.html#debug">付録 A</a>を確認してください。写真の 1〜5 は Android 12 の初期設定画面、6 は Android 16 で登録した後の MyDPC の画面です。画像をクリックすると拡大します。機種や OS のバージョンによって文言や順序は変わります。先にネットワーク接続を求める機種もあります。</p>
+      <div class="screens">
+        <figure><a href="images/welcome.png"><img loading="lazy" src="images/welcome.png" alt="Hi there と表示された初期設定の最初の画面"></a><figcaption><b><span class="badge">1</span>最初の画面を 6 回タップ</b>「開始」を押す前に、同じ場所を続けて 6 回タップします。QR の読み取り画面が開きます。</figcaption></figure>
+        <figure><a href="images/wifi.png"><img loading="lazy" src="images/wifi.png" alt="Wi-Fi の接続先を選ぶ画面"></a><figcaption><b><span class="badge">2</span>QR を読んで Wi-Fi に接続</b>PC に表示した QR を読み取り、APK の URL に届くネットワークを選びます。</figcaption></figure>
+        <figure><a href="images/landing.png"><img loading="lazy" src="images/landing.png" alt="組織が所有する端末であることを知らせる画面"></a><figcaption><b><span class="badge">3</span>組織の管理についての説明</b>組織が所有する端末になるという説明です。検証用の端末であることを確かめて進みます。</figcaption></figure>
+        <figure><a href="images/consent.png"><img loading="lazy" src="images/consent.png" alt="仕事用端末のセットアップへの同意画面"></a><figcaption><b><span class="badge">4</span>同意する</b>この時点で APK のインストールと管理モードの選択（図 1-2 の ④〜⑥）は終わっています。</figcaption></figure>
+        <figure><a href="images/privacy.png"><img loading="lazy" src="images/privacy.png" alt="管理者が確認・変更できる範囲の説明"></a><figcaption><b><span class="badge">5</span>残りの初期設定</b>管理者が見られる範囲の説明です。MyDPC が結果を返した後も、初期設定はしばらく続きます。</figcaption></figure>
+        <figure><a href="images/owner.png"><img loading="lazy" src="images/owner.png" alt="MyDPC の画面に Device Owner に登録済みと表示されている"></a><figcaption><b><span class="badge">6</span>MyDPC を開く</b>ホーム画面が出たらアプリ一覧から MyDPC を開きます。「Device Owner に登録済み」と出れば成功です。</figcaption></figure>
+      </div>
+      <div class="msg"><div><strong>撮影した環境</strong>
+        <p>Android 12 の画面は、検証用のシステムイメージで Setup Wizard を有効にし、仮想カメラで QR を読み取ったものです。テスト用の CA 証明書はその一時的な端末にだけ追加しました。実機では、端末が最初から信頼している証明書の HTTPS を使ってください。MyDPC の写真はポリシー同期機能を追加する前のものです。現在の版には登録後に「セキュリティポリシー」も表示されます。</p></div></div>
+    </section>
+
+    <section id="verify">
+      <h2><span class="num">2.4</span>登録の確認</h2>
+      <div class="split">
+        <div>
+          <h3 style="margin-top:0">アプリで確認する</h3>
+          <p>MyDPC を開き、<b>「Device Owner に登録済み」</b>と、下の 2 項目が両方とも <code>true</code>（はい）になっていることを確認します。これで登録の実習は成功です。</p>
+          <p>アプリは画面に戻るたびに、Android の管理機能を呼ぶ窓口（API）である <code>DevicePolicyManager</code>（コードでは <code>dpm</code>）に問い合わせます。Device Owner かどうかは <code>isDeviceOwnerApp</code> で判断します。<code>isAdminActive</code> は端末管理者として有効かどうかだけを返すので、Device Owner でなくても <code>true</code> になることがあります。</p>
+          <pre data-title="MainActivity で管理状態を確認する"><code data-lang="kotlin">val dpm = getSystemService(DevicePolicyManager::class.java)
+val admin = ComponentName(this, AdminReceiver::class.java)
+val owner = dpm.isDeviceOwnerApp(packageName)
+val active = dpm.isAdminActive(admin)</code></pre>
+          <h4>ロック画面で管理機能を試す</h4>
+          <p>「ロック画面のメッセージ」をオンにすると、<code>setDeviceOwnerLockScreenInfo</code> で「MyDPC 検証端末」を設定します。Device Owner でなければ呼べない API です。ロック画面で表示を確かめたら、スイッチをオフに戻します（<code>null</code> を渡して解除します）。</p>
+          <p class="small">設定している間は、利用者が入力した所有者情報より優先して表示されます。表示される位置は機種やロック画面の設定によって違います。</p>
+        </div>
+        <a href="images/owner.png"><img loading="lazy" src="images/owner.png" alt="isDeviceOwnerApp と isAdminActive がどちらも true になった MyDPC の画面"></a>
+      </div>
+
+      <p>実機用の HTTPS 中継はここで Ctrl+C で停止できます。PC の <code>bun start</code> も、ローカルの教材や下の APK 照合を使い終えたら止めます。<b>付録 B の AVD で第 3 章へ進む場合は、起動したままにしてください。</b></p>
+      <h3>PC からも確認する（任意）</h3>
+      <p>ADB（Android Debug Bridge）は PC から端末の状態を調べられるツールです。Android SDK の Platform Tools に含まれます。実機では初期設定が終わった後、開発者向けオプションで USB デバッグを有効にし、PC に接続して端末側で許可します。</p>
+      <p>PC で <code>adb devices</code> を実行し、対象が <code>device</code> と表示されることを確認します。複数台ある場合は、以下の各コマンドの先頭の <code>adb</code> を <code>adb -s &lt;シリアル番号&gt;</code> に置き換えます。1 行目が管理アプリの一覧、残りは詳細な設定とログを確認するコマンドです。</p>
+      <pre class="copy"><code data-lang="sh">adb shell dpm list-owners
+adb shell dumpsys device_policy
+adb logcat -d -s MyDPC ManagedProvisioning</code></pre>
+      <p>Android 12 の検証では、同意する前の <code>dpm list-owners</code> は <code>no owners</code> で、同意した後は次のようになりました。</p>
+      <pre><code>1 owner:
+User  0: admin=dev.mydpc/.AdminReceiver,DeviceOwner,Affiliated</code></pre>
+      <details><summary>Android CLI で端末とサーバーの APK を照合する</summary>
+        <p>2.2 節のサーバーと Android CLI を使う場合の手順です。付録 B の専用サーバーには <code>/api/build</code> がありません。MyDPC を開いた状態で実行します。<code>SERIAL</code> は手元の端末に合わせてください。初期設定で入ったアプリをそのまま調べるので、再インストールは不要です。</p>
+        <pre class="copy"><code data-lang="sh">SERIAL=emulator-5554
+android layout --device "$SERIAL" --pretty
+android screen capture --device "$SERIAL" -o owner.png
+adb -s "$SERIAL" shell dpm list-owners
+adb -s "$SERIAL" shell 'sha256sum $(pm path dev.mydpc | cut -d: -f2)'
+curl -fsS http://127.0.0.1:3131/api/build</code></pre>
+        <p>画面の <code>isDeviceOwnerApp</code> が <code>true</code> なら、OS の所有者一覧にも MyDPC があるかを確かめます。次に、端末上の APK のハッシュと、最後の JSON の <code>sha256</code> を比べます。確認が終わるまで Bun は再起動しないでください。</p>
+        <p>別の検証では新しい AVD を 2 台起動し、それぞれ QR から登録しました。どちらも Android の DownloadManager が 2,460,043 バイトの APK を取得し、端末と Bun の SHA-256 が一致しました。サイズとハッシュはビルドごとに変わります。</p>
+      </details>
+
+      <details><summary>Android 12 のログで見る登録の流れ</summary>
+      <p>Android 12 の検証時のログから、時刻と処理名を抜き出しました。APK の取得開始から登録後の確認まで約 1 分です。右端の番号は図 1-2 の番号です。MyDPC の「セットアップの記録」欄にも、MyDPC 側の処理ごとに最後の時刻が残ります。</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>時刻</th><th>ログ</th><th>内容</th><th>図 1-2</th></tr></thead>
+        <tbody>
+          <tr><td class="time">01:40:07</td><td><code>DownloadPackageTask</code></td><td>APK の取得を開始</td><td class="step">③</td></tr>
+          <tr><td class="time">01:40:13</td><td><code>VerifyPackageTask</code></td><td>APK 全体のハッシュを照合</td><td class="step">④</td></tr>
+          <tr><td class="time">01:40:13</td><td><code>InstallPackageTask</code></td><td>MyDPC をインストール</td><td class="step">④</td></tr>
+          <tr class="mine"><td class="time">01:40:14</td><td><code>MODE ok=true</code> <span class="lozenge success">MyDPC</span></td><td>完全管理を選んで返す</td><td class="step">⑤⑥</td></tr>
+          <tr><td class="time">01:40:40</td><td><code>ProvisionFullyManagedDeviceTask</code></td><td>同意を受けて OS が登録を開始</td><td class="step">⑧</td></tr>
+          <tr class="mine"><td class="time">01:40:43</td><td><code>ADMIN ok=true</code> <span class="lozenge success">MyDPC</span></td><td>管理者の有効化を受信</td><td class="step">⑨</td></tr>
+          <tr class="mine"><td class="time">01:41:00</td><td><code>COMPLIANCE ok=true</code> <span class="lozenge success">MyDPC</span></td><td>登録済みを確認して OK を返す</td><td class="step">⑩〜⑫</td></tr>
+        </tbody>
+      </table></div>
+      <p>最後の行の後も、Google サービスなどの初期設定が続くことがあります。<code>AdminReceiver</code> は完了通知（<code>PROFILE_PROVISIONING_COMPLETE</code>）も受け取れるようにしていますが、届かない経路もあります。この通知の有無で成功を判断しないでください。</p>
+
+      </details>
+      <details id="pixel17"><summary>実機の例　Pixel 8a（Android 17）</summary>
+      <p>Pixel 8a（Android 17 ベータ版、ビルド DP11.261030.003）で QR を読み取り、MyDPC を Device Owner に登録したときの記録です。配信サーバーに届いたリクエストと、同じ端末のバグレポートを並べます。<a href="https://github.com/YusukeIwaki/mydpc/blob/main/docs/verification/pixel17.txt">リクエストヘッダーと端末ログの抜粋</a>も公開しています。</p>
+      <h4>配信サーバーに届いたリクエスト</h4>
+      <p>ngrok 経由で受けた、APK 取得時のリクエストです。ホスト名と IP アドレスを含むヘッダーは省いています。</p>
+      <pre><code data-lang="http">GET /mydpc.apk HTTP/1.1
+User-Agent: AndroidDownloadManager/17 (Linux; U; Android 17; Pixel 8a Build/DP11.261030.003)
+Accept-Encoding: identity
+X-Forwarded-Proto: https</code></pre>
+      <p><code>User-Agent</code> の <code>AndroidDownloadManager/17</code> から、Android の DownloadManager が APK を取得したことが分かります。</p>
+      <h4>端末のログ</h4>
+      <p>バグレポートのダウンロード履歴、パッケージ情報、Activity の起動記録を時刻順に並べました。</p>
+      <div class="table-wrap"><table aria-label="Pixel 8a の実機で観測した登録の流れ">
+        <thead><tr><th>時刻</th><th>記録</th><th>内容</th><th>図 1-2</th></tr></thead>
+        <tbody>
+          <tr><td class="time">19:12:28</td><td><code>QrScanXActivity</code></td><td>Google の QR 読み取り画面が開く</td><td class="step">①</td></tr>
+          <tr><td class="time">19:13:46</td><td><code>ManagedProvisioning</code></td><td>QR からの登録処理が始まる</td><td class="step">②</td></tr>
+          <tr><td class="time">19:13:57</td><td><code>status=200</code></td><td>ダウンロード履歴の最終更新。33,310,000 バイトを受信</td><td class="step">③</td></tr>
+          <tr><td class="time">19:13:59</td><td><code>firstInstallTime</code></td><td>MyDPC がインストールされる</td><td class="step">④</td></tr>
+          <tr class="mine"><td class="time">19:14:00</td><td><code>GetProvisioningModeActivity</code> <span class="lozenge success">MyDPC</span></td><td>管理モードの問い合わせ</td><td class="step">⑤</td></tr>
+          <tr><td class="time">19:14:00</td><td><code>UserConsentActivity</code></td><td>同意画面が開く</td><td class="step">⑦</td></tr>
+          <tr class="mine"><td class="time">19:14:13</td><td><code>PolicyComplianceActivity</code> <span class="lozenge success">MyDPC</span></td><td>登録後の確認</td><td class="step">⑩</td></tr>
+          <tr><td class="time">19:14:14</td><td><code>GoogleServicesActivity</code></td><td>Google サービスの設定に進む</td><td class="step">⑬</td></tr>
+          <tr><td class="time">19:14:25</td><td><code>NexusLauncherActivity</code></td><td>ホーム画面が開く</td><td class="step"></td></tr>
+          <tr class="mine"><td class="time">19:14:35</td><td><code>MainActivity</code> <span class="lozenge success">MyDPC</span></td><td>MyDPC を手動で開く</td><td class="step"></td></tr>
+        </tbody>
+      </table></div>
+      <p class="caption">2026 年 12 月 13 日、日本時間。前の表とは別の実験です。</p>
+      <h4>Device Owner になったアプリ</h4>
+      <p>この端末では、MyDPC のインストール元として <code>com.google.android.apps.work.clouddpc</code> が記録されていました。インストール元は、どのアプリが Device Owner かを示す情報ではありません。Device Owner は、バグレポートの <code>Device Owner:</code> 欄で確認します。</p>
+      <pre><code>Device Owner:
+  admin=ComponentInfo{dev.mydpc/dev.mydpc.AdminReceiver}
+  package=dev.mydpc
+  isOrganizationOwnedDevice=true
+  User ID: 0</code></pre>
+      <p>Device Owner は MyDPC です。この記録から分かるのは、この欄の内容と 2 つの Activity が起動・終了したことまでです。MyDPC 自身のログ（<code>MODE ok=true</code> など）や、返した結果コードは記録に含まれていませんでした。</p>
+      <p class="small">配信サーバーへのアクセスは APK の取得 1 件だけでした。通常版の MyDPC は登録時に通信しません。2.5 節に出てくる <code>POST /mode</code> と <code>POST /complete</code> は拡張例でだけ使います。</p>
+      </details>
+    </section>
+
+    <section id="code">
+      <h2><span class="num">2.5</span>DPC の実装を読む</h2>
+      <p>QR を読み、Android が MyDPC をインストールした後、どのコードが動いたのでしょうか。Android がアプリのどの部品を起動できるかは <code>android/app/src/main/AndroidManifest.xml</code> に宣言します。各部品の Kotlin ファイルは <code>android/app/src/main/java/dev/mydpc/</code> にあります。</p>
+      <p>アプリのアイコンから開くのは <code>MainActivity</code> です。初期設定では別の 3 つの部品が動きます。処理を依頼するメッセージを <b>Intent</b>、依頼の種類を <b>action</b>、付随する値を <b>extra</b> と呼びます。</p>
+      <p>2 つの <b>Activity</b> は Android からの質問に答えます。<code>setResult</code> で結果を用意し、<code>finish()</code> で処理を終えて返します。<b>Receiver</b> は Android からの通知（broadcast）を受ける部品です。下の表は<a href="chapter-1.html#sequence">図 1-2</a>の成功例です。</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>コンポーネント</th><th>受け取るもの</th><th>呼ばれるとき</th><th>返すもの</th></tr></thead>
+        <tbody>
+          <tr><td><a href="#mode"><code>GetProvisioningModeActivity</code></a></td><td><code>GET_PROVISIONING_MODE</code></td><td>⑤ インストール直後、同意の前</td><td><code>RESULT_OK</code> と管理モード</td></tr>
+          <tr><td><a href="#admin-receiver"><code>AdminReceiver</code></a></td><td><code>DEVICE_ADMIN_ENABLED</code></td><td>⑨ 登録の直後</td><td>なし（broadcast）</td></tr>
+          <tr><td><a href="#compliance"><code>PolicyComplianceActivity</code></a></td><td><code>ADMIN_POLICY_COMPLIANCE</code></td><td>⑩ 登録の後</td><td><code>RESULT_OK</code></td></tr>
+        </tbody>
+      </table></div>
+      <p class="caption">まず 2.5.1〜2.5.3 の通常版を読みます。「拡張例」は登録中にサーバーへ問い合わせる別の実験です。第 3 章の同期には不要です。</p>
+      <p class="jump"><a href="#device-ids">IMEI とシリアル番号</a><a href="#decisions">条件を変えて試す</a><a href="#network-during-setup">初期設定中の通信</a><a href="#google-setup-12">Android 12 での中断</a><a href="#enrollment-security">QR が第三者に渡った場合</a></p>
+
+      <h3 id="admin-receiver"><span class="num">2.5.1</span>AdminReceiver：管理アプリを識別する名前</h3>
+      <p><code>AdminReceiver</code> は <code>DeviceAdminReceiver</code> のサブクラスです。Android はこの Receiver のコンポーネント名で管理アプリを識別します。QR の <code>COMPONENT_NAME</code>、Manifest、API に渡す <code>ComponentName</code> が同じ Receiver を指すようにします。</p>
+      <pre data-title="AndroidManifest.xml"><code data-lang="xml">&lt;receiver android:name=".AdminReceiver"
+    android:exported="true"
+    android:permission="android.permission.BIND_DEVICE_ADMIN"&gt;
+    &lt;meta-data android:name="android.app.device_admin"
+        android:resource="@xml/device_admin" /&gt;
+    &lt;intent-filter&gt;
+        &lt;action android:name="android.app.action.DEVICE_ADMIN_ENABLED" /&gt;
+        &lt;action android:name="android.app.action.PROFILE_PROVISIONING_COMPLETE" /&gt;
+    &lt;/intent-filter&gt;
+&lt;/receiver&gt;</code></pre>
+      <p><code>android:permission</code> は、この Receiver を<b>呼び出す側</b>に求める権限です。<code>exported="true"</code> でシステムから呼べるようにしつつ、一般のアプリからは呼べないようにしています。2 つの Activity にも同じ権限を指定し、それぞれの action と <code>android.intent.category.DEFAULT</code> を intent-filter に書きます。</p>
+
+      <h4 id="device-admin-xml">device_admin.xml</h4>
+      <p>meta-data の <code>android.app.device_admin</code> で、管理者の設定ファイル <code>res/xml/device_admin.xml</code> を指定します。MyDPC は<a href="chapter-3.html#policy">第 3 章のポリシー適用</a>で使うカメラ禁止の 1 項目を先に宣言しています。この宣言は、カメラを禁止する機能を使うことを Android に伝えます。実際に禁止する処理は第 3 章で呼び出します。</p>
+      <pre data-title="res/xml/device_admin.xml"><code data-lang="xml">&lt;device-admin xmlns:android="http://schemas.android.com/apk/res/android"&gt;
+    &lt;uses-policies&gt;
+        &lt;disable-camera /&gt;
+    &lt;/uses-policies&gt;
+&lt;/device-admin&gt;</code></pre>
+      <p><code>&lt;uses-policies&gt;</code> には、従来の Device Administration API で使うポリシーを宣言します。宣言が必要かどうかは API によって違います。</p>
+      <ul>
+        <li>たとえば <a href="https://developer.android.com/reference/android/app/admin/DevicePolicyManager#lockNow()"><code>lockNow()</code></a>（強制ロック）は、<a href="https://developer.android.com/work/device-admin">公式サンプル</a>のように <code>&lt;force-lock /&gt;</code> を宣言しないと <code>SecurityException</code> になります。宣言しただけでロックされるわけではありません。</li>
+        <li>第 3 章で使うパスワード複雑さの要件（<code>setRequiredPasswordComplexity</code>）には、対応する宣言項目がありません。この実習では MyDPC が Device Owner として有効な場合にだけ呼びます。</li>
+      </ul>
+      <p>登録しただけではカメラの禁止は適用されません。<code>onEnabled()</code> では有効になった時刻を記録しているだけです。</p>
+
+      <h3 id="mode"><span class="num">2.5.2</span>GetProvisioningModeActivity：管理モードを返す</h3>
+      <p>インストールの直後に、ManagedProvisioning が <code>ACTION_GET_PROVISIONING_MODE</code> を指定して MyDPC の <code>GetProvisioningModeActivity</code> を起動します。DPC は、Android が許可した候補から管理モードを 1 つ選んで返します。Intent には次の extra が入っています。</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>extra</th><th>内容</th></tr></thead>
+        <tbody>
+          <tr><td class="wrap"><code>EXTRA_<wbr>PROVISIONING_<wbr>ALLOWED_<wbr>PROVISIONING_<wbr>MODES</code></td><td>Android が許可した管理モードの候補（<code>ArrayList&lt;Int&gt;</code>）。検証機では <code>[2, 1]</code> でした。<code>1</code> が完全管理（Device Owner）、<code>2</code> が仕事用プロファイルです。並び順に意味はありません。</td></tr>
+          <tr><td class="wrap"><code>EXTRA_<wbr>PROVISIONING_<wbr>ADMIN_<wbr>EXTRAS_<wbr>BUNDLE</code></td><td><a href="#admin-extras">2.1 節の拡張例で QR に加える値</a>（<code>PersistableBundle</code>）。QR に入れた場合だけ届きます。</td></tr>
+          <tr><td class="wrap"><code>EXTRA_<wbr>PROVISIONING_<wbr>IMEI</code><br><code>EXTRA_<wbr>PROVISIONING_<wbr>SERIAL_<wbr>NUMBER</code></td><td>携帯端末の識別番号（IMEI）とシリアル番号。条件によって届きます（<a href="#device-ids">後述</a>）。</td></tr>
+        </tbody>
+      </table></div>
+      <p>通常版の MyDPC は完全管理にだけ対応しています。候補に <code>1</code> があれば <code>1</code> を返し、なければ <code>RESULT_CANCELED</code> を返して登録を中止します。候補が <code>[2]</code> だけのときや、候補が届かないときも中止します。</p>
+      <pre data-title="GetProvisioningModeActivity.kt"><code data-lang="kotlin">val allowed = intent.getIntegerArrayListExtra(
+    EXTRA_PROVISIONING_ALLOWED_PROVISIONING_MODES
+)
+val mode = PROVISIONING_MODE_FULLY_MANAGED_DEVICE // 1
+val accepted = intent.action == ACTION_GET_PROVISIONING_MODE &amp;&amp;
+    mode in allowed.orEmpty()
+
+if (accepted) {
+    setResult(RESULT_OK, Intent().putExtra(EXTRA_PROVISIONING_MODE, mode))
+} else {
+    setResult(RESULT_CANCELED)
+}
+finish()</code></pre>
+      <div class="msg"><div><strong>結果の Intent にモードを入れる</strong>
+        <p><code>RESULT_OK</code> だけでは足りません。<code>EXTRA_PROVISIONING_MODE</code> に選んだモードを入れて返します。Android 16 の<a href="https://android.googlesource.com/platform/packages/apps/ManagedProvisioning/+/android-16.0.0_r1/src/com/android/managedprovisioning/preprovisioning/PreProvisioningActivityController.java#624">受け取る側のコード</a>は、返されたモードが元の候補に含まれるかを確かめます。候補が <code>[2]</code> のときに <code>1</code> を返しても、完全管理にはなりません。</p></div></div>
+
+      <details><summary>拡張例　QR の値とサーバーで判定する</summary>
+      <p>ここからはリポジトリの拡張用パッチで試せる例です。店舗に置く端末を想定し、「端末全体を管理できる場合だけ登録する」という方針を実装します。判定の順序は次のとおりです。</p>
+      <figure class="fig">
+        <div class="title"><span>図 2-3</span>管理モードを返すまでの判定</div>
+        <div class="scroll">
+        <svg viewBox="0 0 800 440" role="img" aria-labelledby="f61t">
+          <title id="f61t">候補に完全管理があるか、QR の plan が store か、サーバーが許可したかを順に確認し、すべて満たせば RESULT_OK とモード 1、どれかを満たさなければ RESULT_CANCELED を返す</title>
+          <rect class="b-dpc" x="130" y="10" width="340" height="40" rx="20"/>
+          <text class="t" x="300" y="35" text-anchor="middle"><tspan class="mono" font-size="12">GET_PROVISIONING_MODE</tspan> を受け取る</text>
+          <path class="ln" d="M300 50V82" marker-end="url(#ah)"/>
+          <rect class="b-q" x="130" y="84" width="340" height="56" rx="6"/>
+          <text class="t tb" x="300" y="108" text-anchor="middle">候補に 1（完全管理）がある？</text>
+          <text class="ts mono" x="300" y="128" text-anchor="middle" font-size="10.5">ALLOWED_PROVISIONING_MODES</text>
+          <path class="ln" d="M300 140V176" marker-end="url(#ah)"/>
+          <text class="ts" x="310" y="164">はい</text>
+          <rect class="b-q dash" x="130" y="178" width="340" height="56" rx="6"/>
+          <text class="t tb" x="300" y="202" text-anchor="middle">QR の plan が store？</text>
+          <text class="ts" x="300" y="222" text-anchor="middle">拡張例：ADMIN_EXTRAS_BUNDLE を読む</text>
+          <path class="ln" d="M300 234V270" marker-end="url(#ah)"/>
+          <text class="ts" x="310" y="258">はい</text>
+          <rect class="b-q dash" x="130" y="272" width="340" height="56" rx="6"/>
+          <text class="t tb" x="300" y="296" text-anchor="middle">サーバーが完全管理を許可した？</text>
+          <text class="ts" x="300" y="316" text-anchor="middle">拡張例：POST /mode が 200 fully_managed</text>
+          <path class="ln" d="M300 328V368" marker-end="url(#ah)"/>
+          <text class="ts" x="310" y="354">はい</text>
+          <rect class="b-ok" x="110" y="370" width="380" height="60" rx="6"/>
+          <text class="t tb mono" x="300" y="395" text-anchor="middle" font-size="12">RESULT_OK + EXTRA_PROVISIONING_MODE=1</text>
+          <text class="ts" x="300" y="416" text-anchor="middle">同意画面に進む（まだ登録前）</text>
+          <rect class="b-ng" x="560" y="370" width="220" height="60" rx="6"/>
+          <text class="t tb mono c-ng" x="670" y="395" text-anchor="middle" font-size="12">RESULT_CANCELED</text>
+          <text class="ts" x="670" y="416" text-anchor="middle">登録を中止する</text>
+          <path class="ln" d="M470 112H670V368" marker-end="url(#ah)"/>
+          <path class="ln" d="M470 206H670"/>
+          <path class="ln" d="M470 300H670"/>
+          <text class="ts" x="482" y="104">いいえ</text>
+          <text class="ts" x="482" y="198">いいえ</text>
+          <text class="ts" x="482" y="292">いいえ・失敗</text>
+        </svg>
+        </div>
+        <div class="legend"><span><i class="k-ext"></i>点線の判定は拡張例だけ。通常版は最初の判定だけで結果を返す</span></div>
+      </figure>
+      <p>QR の <code>plan</code> を読むには、先ほどのコードの <code>if (accepted)</code> の前に次を追加し、条件を <code>if (matches)</code> に変えます。</p>
+      <pre><code data-lang="kotlin">val extras = IntentCompat.getParcelableExtra(
+    intent, EXTRA_PROVISIONING_ADMIN_EXTRAS_BUNDLE,
+    PersistableBundle::class.java
+)
+val store = extras?.getString("dev.mydpc.plan") == "store"
+val ticket = extras?.getString("dev.mydpc.ticket")
+
+// 端末内で判断するなら、accepted に用途の条件を加える
+val matches = accepted &amp;&amp; store</code></pre>
+      <p>QR に「店舗用」と書いてあっても、会社がその端末を承認したことにはなりません。申請が取り消されていないかも、発行済みの QR からは分かりません。そこで拡張例では、<code>matches</code> が真で <code>ticket</code> がある場合に、<code>ticket</code> を <code>X-Demo-Ticket</code> ヘッダーに入れて <code>POST /mode</code> を送ります。IMEI や候補の一覧は送りません。サーバーが完全管理を許可したときだけ <code>RESULT_OK</code> とモード <code>1</code> を返し、拒否されたときや応答が想定外のときは <code>RESULT_CANCELED</code> を返します。</p>
+      <div class="msg"><div><strong>HTTP のステータスと Activity の結果は別のもの</strong>
+        <p>Android（Google Setup Wizard を含む）は DPC のサーバーの応答を見ていません。何を問い合わせ、応答からどの結果を返すかは DPC の実装で決めます。通常版のように端末の中だけで判断してもかまいません。</p></div></div>
+      <p>本番の登録サーバーなら、申請番号で申請を探し、期限切れや取り消し済みなら拒否し、有効なら申請に記録した用途から管理方法を決めます。</p>
+      <details><summary>QR の値が DPC に届くまで</summary>
+        <p>拡張例では Bun が QR に <code>PROVISIONING_ADMIN_EXTRAS_BUNDLE</code> を加えます。Google Setup Wizard が QR を読み、Android が MyDPC を起動するときに <code>PersistableBundle</code> として渡します。</p>
+        <p>Android 16 の<a href="https://android.googlesource.com/platform/packages/apps/ManagedProvisioning/+/android-16.0.0_r1/src/com/android/managedprovisioning/preprovisioning/PreProvisioningActivityController.java#807">最初の Intent を組み立てる処理</a>で、Bundle と許可されたモードの両方を入れているところを確認できます。</p>
+      </details>
+
+      </details>
+      <details id="device-ids"><summary>補足　端末を識別する IMEI とシリアル番号</summary>
+      <p>登録の経路によっては、1 回目の Intent に IMEI とシリアル番号が入っています。どちらも Android が端末から取得して追加する値で、QR の Bundle とは別の extra です。</p>
+      <pre><code data-lang="kotlin">// GetProvisioningModeActivity。値そのものはログに出さない
+val imei = intent.getStringExtra(EXTRA_PROVISIONING_IMEI)
+val serial = intent.getStringExtra(EXTRA_PROVISIONING_SERIAL_NUMBER)</code></pre>
+      <div class="table-wrap"><table aria-label="Android 16 の AVD で各 Intent に入っていた値">
+        <thead><tr><th>呼び出し</th><th>IMEI</th><th>シリアル番号</th><th>QR の plan と ticket</th></tr></thead>
+        <tbody>
+          <tr><td><code>GET_PROVISIONING_MODE</code>（登録前）</td><td><span class="lozenge success">あり</span></td><td><span class="lozenge success">あり</span></td><td><span class="lozenge success">あり</span></td></tr>
+          <tr><td><code>ADMIN_POLICY_COMPLIANCE</code>（登録後）</td><td><span class="lozenge">なし</span></td><td><span class="lozenge">なし</span></td><td><span class="lozenge success">あり</span></td></tr>
+        </tbody>
+      </table></div>
+      <p class="caption"><a href="https://github.com/YusukeIwaki/mydpc/blob/main/docs/verification/decisions/identifiers.txt">Android 16 の AVD での実測ログ</a>。確認したのは値の有無だけで、番号はログにもサーバーにも出していません。</p>
+      <p><a href="https://developer.android.com/reference/android/app/admin/DevicePolicyManager#ACTION_GET_PROVISIONING_MODE">仕様</a>ではどちらも任意の値です。Wi-Fi 専用機のように IMEI がない端末もあるので、値がないことだけで不正な端末とは言えません。</p>
+      <details><summary>Android 16 で番号が渡される条件</summary>
+        <p><a href="https://android.googlesource.com/platform/packages/apps/ManagedProvisioning/+/android-16.0.0_r1/src/com/android/managedprovisioning/preprovisioning/PreProvisioningActivityController.java#809">ManagedProvisioning の実装</a>は、登録を始めた側の指定が <code>FLAG_SUPPORTED_MODES_ORGANIZATION_OWNED</code> か <code>FLAG_SUPPORTED_MODES_DEVICE_OWNER</code> のときに、IMEI とシリアル番号を追加します。個人所有も選べる指定では追加しません。</p>
+        <p>ここで見ているのは登録を始めた時点の指定です。DPC はまだ管理モードを返していません。また、DPC が番号を自由に読める権限をもらえるわけでもありません。</p>
+      </details>
+      <p>登録後は、完全管理端末の Device Owner なら <a href="https://developer.android.com/reference/android/telephony/TelephonyManager#getImei()">TelephonyManager.getImei()</a> や <a href="https://developer.android.com/reference/android/os/Build#getSerial()">Build.getSerial()</a> で取得できる場合があります。同じ組織での再登録を見分けたいだけなら、Android 12 以降で組織 ID を設定して <a href="https://developer.android.com/reference/android/app/admin/DevicePolicyManager#getEnrollmentSpecificId()">getEnrollmentSpecificId()</a> を使う方法もあります。端末・組織・管理アプリが同じなら、再登録しても同じ値になります。</p>
+      <p>番号を資産台帳と照合すれば、想定外の端末で QR が読まれたことに気付けます。ただし、第三者が正しい番号をサーバーに送ってくる可能性は残ります。対策は<a href="#enrollment-security">2.5.5 節</a>で扱います。</p>
+
+      </details>
+
+      <h3 id="compliance"><span class="num">2.5.3</span>PolicyComplianceActivity：登録後の確認</h3>
+      <p>利用者が同意すると、Android は MyDPC を Device Owner に登録し、続けて <code>ACTION_ADMIN_POLICY_COMPLIANCE</code> で <code>PolicyComplianceActivity</code> を起動します。ここで答えるのは「端末が組織の条件を満たしたので、初期設定を続けてよいか」です。</p>
+      <p>通常版は <code>DevicePolicyManager</code> に次の 2 点を問い合わせます。前の Activity が返した結果や、画面に残っている履歴は使いません。</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>メソッド</th><th>分かること</th></tr></thead>
+        <tbody>
+          <tr><td><code>isDeviceOwnerApp(packageName)</code></td><td>端末全体の管理者が MyDPC か。別のアプリが Device Owner の場合も <code>false</code> です。</td></tr>
+          <tr><td><code>isAdminActive(admin)</code></td><td>QR で指定した <code>AdminReceiver</code> が有効か。これだけが <code>true</code> でも Device Owner とは限りません。</td></tr>
+        </tbody>
+      </table></div>
+      <pre data-title="PolicyComplianceActivity.kt"><code data-lang="kotlin">val dpm = getSystemService(DevicePolicyManager::class.java)
+val admin = ComponentName(this, AdminReceiver::class.java)
+val ready = intent.action == ACTION_ADMIN_POLICY_COMPLIANCE &amp;&amp;
+    dpm.isDeviceOwnerApp(packageName) &amp;&amp; dpm.isAdminActive(admin)
+setResult(if (ready) RESULT_OK else RESULT_CANCELED)
+finish()</code></pre>
+      <p>2 回目はモードを返す必要はありません。通常版はこの 2 つが <code>true</code> なら <code>RESULT_OK</code> を返して終わります。</p>
+      <p>実際の運用では、ここで初期ポリシーを適用します。たとえば「店舗の端末はカメラを無効にしてから渡す」という要件なら、カメラを無効にして反映を確かめてから <code>RESULT_OK</code> を返します。この教材では登録中にカメラの設定は変えません。第 3 章で初めて同期ボタンから変更します。</p>
+
+      <details><summary>拡張例　サーバーで登録を確定する</summary>
+      <p>ここでは 2.5.2 節の拡張例の続きとして、管理方法の選択時と登録後の 2 回、サーバーに問い合わせます。</p>
+      <p>2 回目の Intent にも同じ Bundle が入っているので、<code>plan</code> と <code>ticket</code> をもう一度取り出せます（<a href="https://android.googlesource.com/platform/packages/apps/ManagedProvisioning/+/android-16.0.0_r1/src/com/android/managedprovisioning/common/PolicyComplianceUtils.java#126">Android が Bundle を再び渡す処理</a>）。1 回目の結果に DPC が Bundle を付けると<a href="https://android.googlesource.com/platform/packages/apps/ManagedProvisioning/+/android-16.0.0_r1/src/com/android/managedprovisioning/preprovisioning/PreProvisioningActivityController.java#766">元の Bundle に追記</a>され、同じキーは上書きされます。拡張例の 1 回目はモードだけを返します。</p>
+      <p>拡張例の MyDPC は、管理状態と <code>plan</code> を確かめてから、<code>ticket</code> を付けてサーバーに登録の確定を依頼します。応答に応じた動きは次のとおりです。</p>
+      <figure class="fig">
+        <div class="title"><span>図 2-4</span>登録後の確認で返す結果</div>
+        <div class="scroll">
+        <svg viewBox="0 0 800 450" role="img" aria-labelledby="f62t">
+          <title id="f62t">Device Owner として有効でなければ RESULT_CANCELED。拡張例ではサーバーが 204 なら RESULT_OK、403 や時間切れなら結果を返さずに待ち、再確認か中断を利用者が選ぶ</title>
+          <rect class="b-dpc" x="130" y="10" width="340" height="40" rx="20"/>
+          <text class="t" x="300" y="35" text-anchor="middle"><tspan class="mono" font-size="12">ADMIN_POLICY_COMPLIANCE</tspan> を受け取る</text>
+          <path class="ln" d="M300 50V82" marker-end="url(#ah)"/>
+          <rect class="b-q" x="130" y="84" width="340" height="56" rx="6"/>
+          <text class="t tb" x="300" y="108" text-anchor="middle">Device Owner として有効？</text>
+          <text class="ts mono" x="300" y="128" text-anchor="middle" font-size="10.5">isDeviceOwnerApp &amp;&amp; isAdminActive</text>
+          <path class="ln" d="M470 112H558" marker-end="url(#ah)"/>
+          <text class="ts" x="482" y="104">いいえ</text>
+          <rect class="b-ng" x="560" y="84" width="220" height="56" rx="6"/>
+          <text class="t tb mono c-ng" x="670" y="107" text-anchor="middle" font-size="12">RESULT_CANCELED</text>
+          <text class="ts" x="670" y="127" text-anchor="middle">初期設定を続けない</text>
+          <path class="ln" d="M300 140V182" marker-end="url(#ah)"/>
+          <text class="ts" x="310" y="166">はい</text>
+          <rect class="b-q dash" x="130" y="184" width="340" height="56" rx="6"/>
+          <text class="t tb" x="300" y="208" text-anchor="middle">POST /complete の応答は？</text>
+          <text class="ts" x="300" y="228" text-anchor="middle">拡張例（通常版はここを通らない）</text>
+          <path class="ln" d="M470 212H578" marker-end="url(#ah)"/>
+          <text class="ts" x="478" y="204">403・時間切れ</text>
+          <rect class="b-user" x="580" y="184" width="200" height="56" rx="6"/>
+          <text class="t tb c-user" x="680" y="207" text-anchor="middle">理由を表示して待つ</text>
+          <text class="ts" x="680" y="227" text-anchor="middle">結果はまだ返さない</text>
+          <path class="ln" d="M620 240V300H420V243" marker-end="url(#ah)"/>
+          <text class="ts" x="520" y="318" text-anchor="middle">「もう一度確認」</text>
+          <path class="ln" d="M740 240V378" marker-end="url(#ah)"/>
+          <text class="ts" x="732" y="350" text-anchor="end">「実習を中断」</text>
+          <path class="ln" d="M300 240V378" marker-end="url(#ah)"/>
+          <text class="ts mono" x="310" y="330">204</text>
+          <rect class="b-ok" x="130" y="380" width="340" height="56" rx="6"/>
+          <text class="t tb mono c-ok" x="300" y="404" text-anchor="middle" font-size="12">RESULT_OK</text>
+          <text class="ts" x="300" y="424" text-anchor="middle">初期設定を続ける</text>
+          <rect class="b-ng" x="580" y="380" width="200" height="56" rx="6"/>
+          <text class="t tb mono c-ng" x="680" y="404" text-anchor="middle" font-size="12">RESULT_CANCELED</text>
+          <text class="ts" x="680" y="424" text-anchor="middle">Device Owner は解除されない</text>
+        </svg>
+        </div>
+        <div class="legend"><span><i class="k-ext"></i>点線の判定は拡張例だけ</span><span><i class="k-user"></i>利用者の操作を待つ状態</span></div>
+      </figure>
+      <p>同じ「拒否」でも、1 回目は中止を返し、2 回目は利用者の操作を待ちます。2 回目の時点では登録がすでに終わっているので、中止しても元に戻らないためです。<a href="#google-setup-12">Android 12 の Google Setup Wizard</a> では、中止を返すと確認画面がもう一度開くことも分かっています。</p>
+      <div class="msg warning"><div><strong>2 回目で中止しても Device Owner は解除されない</strong>
+        <p>2 回目に <code>RESULT_CANCELED</code> を返しても、Device Owner の登録は取り消されません。申請の失効など、事前に分かる理由で止めたい場合は 1 回目で拒否してください。<a href="#rejected">拒否と中断を試した結果</a></p></div></div>
+
+      </details>
+      <h4 id="decisions">拡張例の動作を画面上で試す</h4>
+      <p>拡張例では、1 回目に「店舗用として登録できるか」、2 回目に「登録を確定してよいか」をサーバーに尋ねます。以下で条件を変え、2 つの Activity が返す結果を比べてみてください。2 回目で中断しても、Android 側の Device Owner 登録は残ります。</p>
+      <div class="lab">
+        <label for="case">状況</label>
+        <select id="case">
+          <option value="ok">申請が有効で、登録に成功した</option>
+          <option value="profile">候補に完全管理がない</option>
+          <option value="missing">QR の用途が店舗用ではない</option>
+          <option value="refused">1 回目の照会で拒否された</option>
+          <option value="network">1 回目の照会が時間切れ</option>
+          <option value="owner">Device Owner ではない</option>
+          <option value="inactive">指定した Receiver が無効</option>
+          <option value="denied">2 回目の照会で拒否された</option>
+          <option value="unavailable">2 回目の照会が時間切れ</option>
+          <option value="cancel">拒否の後に「実習を中断」を押した</option>
+        </select>
+        <div class="verdicts" aria-live="polite" aria-atomic="true">
+          <div id="mode-output" data-state="ok">
+            <b>1 回目：管理モードを返す</b>
+            <small>GET_PROVISIONING_MODE</small>
+            <p>候補 [2, 1] に完全管理があり、QR の用途は店舗用。サーバーも完全管理を許可しました。</p>
+            <span class="lozenge">RESULT_OK + mode=1</span>
+          </div>
+          <div id="compliance-output" data-state="ok">
+            <b>2 回目：登録後の確認</b>
+            <small>ADMIN_POLICY_COMPLIANCE</small>
+            <p>owner と active はどちらも true。サーバーで登録が確定しました。</p>
+            <span class="lozenge">RESULT_OK</span>
+          </div>
+        </div>
+        <p class="caption">成功、2 回目の拒否、中断は AVD で実際に試した結果です。それ以外は条件から導いた説明用の例です。このフォームは通信しません。</p>
+      </div>
+
+      <details id="network-during-setup"><summary>2.5.4　拡張例での初期設定中の通信と中断の記録</summary>
+      <p>Android 12 と 16 のどちらでも、Device Owner になる前から DPC 自身が HTTPS で通信できました。現在の通常版は登録後のポリシー同期用に <code>INTERNET</code> 権限と OkHttp 4.12.0 を使います。登録中の照会を試す場合だけ拡張用パッチで Retrofit 3.0.0 を加えます。</p>
+      <p>拡張例のサーバーは、管理モードを許可するときは HTTP 200 と本文 <code>fully_managed</code>、登録を確定したときは 204、拒否するときは 403 を返します。この取り決めはこのガイド独自のものです。</p>
+      <div class="table-wrap"><table aria-label="登録を許可した回の通信記録">
+        <thead><tr><th>時刻</th><th>通信</th><th>内容</th><th>図 1-2</th></tr></thead>
+        <tbody>
+          <tr><td class="time">12:15:33</td><td><code>GET /mydpc.apk → 200</code></td><td>Android が APK を取得</td><td class="step">③</td></tr>
+          <tr class="mine"><td class="time">12:15:39</td><td><code>POST /mode → 200</code> <span class="lozenge success">MyDPC</span></td><td>MyDPC が登録前に照会</td><td class="step">⑤</td></tr>
+          <tr><td class="time">12:15:53</td><td><code>ADMIN ok=true</code></td><td>管理者の有効化を端末で確認</td><td class="step">⑨</td></tr>
+          <tr class="mine"><td class="time">12:16:08</td><td><code>POST /complete → 204</code> <span class="lozenge success">MyDPC</span></td><td>MyDPC が登録後に確定を依頼</td><td class="step">⑩</td></tr>
+        </tbody>
+      </table></div>
+      <p class="caption">Android 16 の以前の検証環境（AVD）での記録。日本時間。接続先はエミュレーターから開発 PC を指す <code>https://10.0.2.2:48743/</code> です。インターネット上のサーバーや実機では試していません。</p>
+
+      <h4 id="rejected">2 回目の照会で拒否された場合</h4>
+      <div class="screens single">
+        <figure><a href="images/denied.png"><img loading="lazy" src="images/denied.png" alt="MyDPC が未承認のため「もう一度確認」と「実習を中断」を表示した画面"></a></figure>
+        <div>
+          <p style="margin-top:0">登録の後、管理者の承認がまだ済んでいない場合を試しました。画面の「403」はこのガイドのサーバーが返した値です。この時点で MyDPC はまだ Android に結果を返していません。</p>
+          <p>「実習を中断」を押すと <code>RESULT_CANCELED</code> を返します。管理者が承認した後に「もう一度確認」を押すと、登録を確定して <code>RESULT_OK</code> を返します。中断の後に開く画面は、Android と初期設定アプリによって変わります。</p>
+          <p class="small"><a href="https://github.com/YusukeIwaki/mydpc/tree/main/docs/verification/decisions">拡張用パッチと再現手順</a>を適用し、<code>MYDPC_HOLD=1 bun run avd</code> で試せます。</p>
+        </div>
+      </div>
+
+      <h4 id="google-setup-12">Android 12 の Google Setup Wizard での動作</h4>
+      <p>同じ MyDPC を、Android 12 の Google APIs 版 AVD で QR から登録しました。この環境で「実習を中断」を押すと、同じ確認画面がもう一度開きました。</p>
+      <div class="screens">
+        <figure><a href="images/googlewelcome.png"><img loading="lazy" src="images/googlewelcome.png" alt="Google Setup Wizard の Hi there 画面"></a><figcaption><b><span class="badge">1</span>Google の初期設定</b>「Hi there」を 6 回タップして QR を読み、Wi-Fi を選びます。</figcaption></figure>
+        <figure><a href="images/googleretry.png"><img loading="lazy" src="images/googleretry.png" alt="中断を選んだ後にもう一度開いた MyDPC の確認画面"></a><figcaption><b><span class="badge">2</span>中断後に再表示</b>MyDPC が <code>RESULT_CANCELED</code> を返すと、確認画面がもう一度開きました。</figcaption></figure>
+        <figure><a href="images/googleservices.png"><img loading="lazy" src="images/googleservices.png" alt="承認後に Google Services の画面に進んだ様子"></a><figcaption><b><span class="badge">3</span>承認後に再確認</b>MyDPC が <code>RESULT_OK</code> を返し、Google サービスの設定に進みました。</figcaption></figure>
+      </div>
+      <div class="table-wrap"><table aria-label="Android 12 の端末ログの抜粋">
+        <thead><tr><th>時刻</th><th>ログ</th><th>内容</th></tr></thead>
+        <tbody>
+          <tr class="wait"><td class="time">16:14:09</td><td>確認待ち</td><td>未承認のため、結果はまだ返さない</td></tr>
+          <tr><td class="time">16:14:25</td><td><code>RESULT_CANCELED (0)</code></td><td>利用者が中断を選び、Google 側にも 0 が届く</td></tr>
+          <tr><td class="time">16:14:25</td><td><code>PROVISION_FINALIZATION</code></td><td>Google 側が最終処理をもう一度起動</td></tr>
+          <tr class="wait"><td class="time">16:14:26</td><td>確認待ち</td><td>再び開いた MyDPC で操作を待つ</td></tr>
+          <tr class="mine"><td class="time">16:14:49</td><td><code>RESULT_OK (-1)</code></td><td>承認を確認し、Google 側にも OK が届く</td></tr>
+        </tbody>
+      </table></div>
+      <p>この環境で、未承認のたびに MyDPC が自動で <code>RESULT_CANCELED</code> を返すと、初期設定アプリが MyDPC を何度も呼び直すおそれがあります。拒否の理由を表示して利用者の操作を待つようにしたのはこのためです。</p>
+      <details><summary>Android 12 と 16 の違い</summary>
+        <p>公開ソースでは、Android 12 の最終処理は <a href="https://android.googlesource.com/platform/packages/apps/ManagedProvisioning/+/android-12.0.0_r1/src/com/android/managedprovisioning/finalization/FinalizationActivityBase.java#85">onCreate()</a> で始まり、<a href="https://android.googlesource.com/platform/packages/apps/ManagedProvisioning/+/android-12.0.0_r1/src/com/android/managedprovisioning/finalization/FinalizationInsideSuwActivity.java#53">キャンセルを受け取ると完了を記録せずに結果を返します</a>。Android 16 では <a href="https://android.googlesource.com/platform/packages/apps/ManagedProvisioning/+/android-16.0.0_r1/src/com/android/managedprovisioning/finalization/FinalizationActivityBase.java#106">onStart()</a> からも処理が始まるので、画面が再開されたときにもう一度実行されることがあります。</p>
+        <p>Google の <code>EnterpriseSetupWrapper</code> がキャンセルを受けて再実行したことは、<a href="https://github.com/YusukeIwaki/mydpc/blob/main/docs/verification/decisions/android12-google.txt">Android 12 の実測ログ</a>で確認しました。OS や Google Setup Wizard のバージョンが違えば、動きも違う可能性があります。</p>
+      </details>
+      <p class="small">Android 12 は Google APIs 版（API 31、r11）の検証用コピーで初期設定を有効にしました。Google サービスの設定画面で検証を終え、規約への同意やホーム画面への移動はしていません。</p>
+
+      <h4>自分の API に接続するときの注意</h4>
+      <p>端末が APK を取得できても、DPC が同じサーバーに接続できるとは限りません。APK を取得したのは Android の DownloadManager です。DPC から接続するときは次を確認します。</p>
+      <ul>
+        <li><b>権限</b>：Manifest に <code>android.permission.INTERNET</code> を宣言します。実行時の許可ダイアログは不要です。ネットワークの状態も調べるなら <code>ACCESS_NETWORK_STATE</code> も宣言します。</li>
+        <li><b>経路</b>：Wi-Fi につながっていても、ログインが必要な回線、社内 DNS、サーバー証明書の問題で失敗することがあります。<code>NET_CAPABILITY_VALIDATED</code> があっても、特定の API に届くとは限りません。</li>
+        <li><b>結果を返すタイミング</b>：メインスレッドを止めずに応答を待ち、それから <code>setResult()</code> と <code>finish()</code> を呼びます。通信を始めた直後に OK を返すと、後から拒否されても反映できません。</li>
+      </ul>
+      <details><summary>Retrofit で応答を待つコード</summary>
+        <p><code>PolicyComplianceActivity</code> で action、管理状態、QR の用途と申請番号を確認した後の部分です。<code>state</code> を変えると、Compose が確認待ちの画面を表示します。</p>
+        <pre><code data-lang="kotlin">// Retrofit のインターフェイス
+@POST("complete")
+suspend fun complete(
+    @Header("X-Demo-Ticket") ticket: String
+): Response&lt;Void&gt;
+
+// PolicyComplianceActivity（要点のみ）
+val dpm = getSystemService(DevicePolicyManager::class.java)
+val admin = ComponentName(this, AdminReceiver::class.java)
+lifecycleScope.launch {
+    val code = try {
+        api.complete(ticket).code()
+    } catch (e: IOException) {
+        null
+    }
+    if (code == 204 &amp;&amp; dpm.isDeviceOwnerApp(packageName) &amp;&amp;
+        dpm.isAdminActive(admin)) {
+        setResult(RESULT_OK)
+        finish()
+    } else {
+        // 閉じずに、再確認か中断を選べるようにする
+        state = if (code == 403) State.Denied else State.Unavailable
+    }
+}</code></pre>
+        <p>呼び出し全体のタイムアウトは OkHttp で 10 秒にしました（このガイドで決めた値です）。この API では、403 は明示的な拒否、時間切れは判断がまだ届いていない状態として扱います。実運用で再試行させるなら、サーバー側で同じ申請を二重に登録しないようにし、通信に失敗したまま承認扱いにしないでください。</p>
+      </details>
+      <p>回線や初期設定アプリによって通信できる範囲は変わります。実機でも、接続先のサーバーに届くかを確かめてください。</p>
+      <p class="small">仕様：<a href="https://developer.android.com/reference/android/app/admin/DevicePolicyManager#ACTION_GET_PROVISIONING_MODE">モード選択</a>、<a href="https://developer.android.com/reference/android/app/admin/DevicePolicyManager#ACTION_ADMIN_POLICY_COMPLIANCE">登録後の確認</a>、<a href="https://developer.android.com/develop/connectivity/network-ops/connecting">ネットワーク通信</a>、<a href="https://developer.android.com/develop/connectivity/network-ops/reading-network-state">ネットワーク状態の読み取り</a></p>
+
+      </details>
+      <h3 id="enrollment-security"><span class="num">2.5.5</span>QR が第三者に渡った場合</h3>
+      <p>店舗 A 向けの QR を、別の人が自分の端末で先に読み取ったとします。QR も APK も本物なので、チェックサムの照合は通ります。正しい APK が入ったからといって、その端末が会社の管理対象とは限りません。</p>
+      <div class="msg error"><div><strong>この実習には第三者の登録を防ぐ仕組みがありません</strong>
+        <p>通常版は登録サーバーに問い合わせません。拡張例でも、登録前の照会は固定値の <code>demo-01</code> で通ります。以下は実運用を想定した設計の例です。</p></div></div>
+      <details><summary>実運用の設計例　どの段階で何を確かめるか</summary>
+      <ol class="steps">
+        <li><b>QR を発行するときに、登録先と対象の端末を決める</b><p>管理者が資産台帳で店舗 A の端末を選びます。サーバーは組織・用途・対象端末を記録し、推測されにくく有効期限の短い使い捨てトークンを申請ごとに発行します。QR に追加する申請情報はこのトークンだけにし、組織や権限はサーバーの記録から決めます。</p></li>
+        <li><b>登録の前に、正規の申請者かを確かめる</b><p>DPC がトークンを HTTPS で送り、サーバーが期限・失効・使用済みかを調べます。IMEI やシリアル番号が取れれば台帳と照合し、合わなければ拒否します。さらに、登録権限のある担当者に社内アカウントの多要素認証か、別の管理画面での承認を求めます。承認するときは、端末と管理画面に表示した今回だけの確認コードを見比べてもらいます。</p></li>
+        <li><b>1 回目で許可した申請と、2 回目の端末を結び付ける</b><p>DPC は端末で鍵ペアを作り、1 回目の申請に公開鍵を添えます。サーバーは承認した申請の公開鍵を保存し、同じトークンを二度使えないようにします。この 2 つは同じトランザクションで行います。2 回目の照会では、サーバーが発行した使い捨ての乱数に DPC が署名し、同じ秘密鍵を持っていることを示します。</p></li>
+        <li><b>登録の後に端末を検証してから、業務データを許可する</b><p>Device Owner になった後、必要ならハードウェアによる端末 ID の証明を求めます。検証に通った端末にだけ業務用の証明書やアクセス権を渡します。確認できなければ権限を保留し、担当者が確認できるようにします。</p></li>
+      </ol>
+      <p>一度しか使えない QR でも、最初に使った人が正規の担当者かどうかは分かりません。同じ鍵で署名できることから分かるのも、1 回目と 2 回目の相手が同じということだけです。申請者の確認と、台帳にある端末かどうかの確認には、それぞれ別の手段が必要です。</p>
+      <details><summary>サーバーに届いた IMEI が本物か確かめる</summary>
+        <p>クライアントが送ってきた文字列だけでは確かめられません。対応している端末なら、登録後の DPC が <a href="https://developer.android.com/reference/android/app/admin/DevicePolicyManager#isDeviceIdAttestationSupported()">isDeviceIdAttestationSupported()</a> を確認し、サーバーから受け取った使い捨ての乱数をチャレンジにして <code>DevicePolicyManager.generateKeyPair()</code> で新しい鍵を作ります。<a href="https://developer.android.com/reference/android/app/admin/DevicePolicyManager#ID_TYPE_SERIAL">ID_TYPE_SERIAL</a> や <a href="https://developer.android.com/reference/android/app/admin/DevicePolicyManager#ID_TYPE_IMEI">ID_TYPE_IMEI</a> を指定すると、証明書に端末の識別情報を含めるよう要求できます。</p>
+        <p>サーバーは受け取った<a href="https://developer.android.com/privacy-and-security/security-key-attestation">証明書チェーンの署名・信頼の起点・失効状態</a>を検証します。さらに、ハードウェアで保護された鍵か、チャレンジが今回の申請と一致するか、証明された番号が台帳と一致するか、新しい秘密鍵で署名できるかを確かめます。検証できない機種を担当者の確認に回すかどうかなど、扱いは事前に決めておきます。</p>
+        <p>この実習の DPC が端末 ID の証明を求められるのは Device Owner になった後です。Device Owner への登録そのものを事前に止めたい場合は、1 回目の応答を返す前に担当者の承認を済ませる設計にします。</p>
+      </details>
+      <p class="small">別の方法として、Google の <a href="https://developers.google.com/android/management/reference/rest/v1/enterprises.enrollmentTokens">Android Management API</a> には有効期限と 1 回限りの使用を指定できる登録トークンがあります。対応端末を販売店が組織に結び付ける<a href="https://developers.google.com/zero-touch/guides/overview">ゼロタッチ登録</a>もあります。どちらも MyDPC には組み込んでいません。</p>
+      </details>
+      <div class="msg"><div><strong>古い記事の ACTION_PROVISION_MANAGED_DEVICE は使えない</strong>
+        <p>アプリから <code>ACTION_PROVISION_MANAGED_DEVICE</code> を起動する例を見かけますが、Android 12 で非推奨になり、この方法では失敗します。このガイドでは初期設定から呼ばれる 2 つの action を実装しています。</p></div></div>
+
+      <h3><span class="num">2.5.6</span>Bun の役割</h3>
+      <p><code>server/src/provisioning.ts</code> が APK からチェックサムを計算し、JSON をそのまま QR 画像にします。<code>server/src/http.ts</code> がガイドと配信を別のポートに分け、<code>server/src/main.ts</code> が両方のポートを起動します。</p>
+      <pre data-title="server/src/provisioning.ts（抜粋）"><code data-lang="ts">const digest = createHash("sha256").update(apk).digest();
+const checksum = digest.toString("base64url");
+// payload には 2.1 節の 3 項目を設定
+const qr = await QRCode.toDataURL(JSON.stringify(payload), {
+  errorCorrectionLevel: "M", margin: 4, scale: 10,
+});</code></pre>
+      <p>通常版のエンロールでは Bun が QR の作成と APK の配信を担当します。<code>/mode</code> と <code>/complete</code> は、<a href="https://github.com/YusukeIwaki/mydpc/tree/main/docs/verification/decisions">拡張用パッチ</a>を当てた <code>bun run avd</code> でだけ使えます。</p>
+      <p>拡張例のサーバーは、申請番号が <code>demo-01</code> と一致するかを調べます。登録後の照会では承認待ちも試せます。確定したかどうかはプロセスのメモリーにだけ持ち、申請者の本人確認は行いません。</p>
+      <p>第 3 章では通常版の MyDPC を使います。登録を終えた端末が設定を取得するために、APK 配信とは別に <code>GET /policy</code> を用意します。</p>
+
+    </section>
+
+    <section id="adb-owner">
+      <h2><span class="num">2.6</span>ADB で Device Owner として登録する（開発用）</h2>
+      <p><b>QR 登録を済ませた人は<a href="#ch2-review">章末のまとめ</a>に進んでください。</b>ここは、まだ管理アプリを登録していない検証端末で、初期設定中の処理を通さずに登録後の機能を試したいときの手順です。PC には<a href="#setup">2.2 節</a>のソースコードとビルド環境、<a href="#verify">2.4 節</a>の ADB が必要です。APK 配信用のサーバーや中継は不要です。</p>
+      <p>同じ端末で第 3 章の設定を何度も試すだけなら、登録は最初の 1 回で十分です。QR で登録した場合も同じです。</p>
+      <h3>手順</h3>
+      <ol>
+        <li>初期化してよい検証端末で初期設定を終えます。このとき Google アカウントなどのアカウントは追加しません。アカウントがあると <code>set-device-owner</code> が失敗することがあります。すでに別の管理アプリが登録された端末は使いません。</li>
+        <li>開発者向けオプションで USB デバッグを有効にし、端末を PC につないで接続を許可します。<code>adb devices</code> で端末が見えることを確認します。複数台ある場合は以下の各コマンドで <code>adb</code> を <code>adb -s &lt;シリアル番号&gt;</code> に置き換えます。</li>
+        <li>APK をビルドして通常インストールします。プロジェクトのルートから実行します。</li>
+      </ol>
+      <pre class="copy"><code data-lang="sh">cd android
+./gradlew :app:assembleDebug
+adb install -r app/build/outputs/apk/debug/app-debug.apk</code></pre>
+      <ol start="4">
+        <li>Device Owner として登録します。複数台ある場合はインストール時と同じ端末を指定してください。</li>
+      </ol>
+      <pre class="copy"><code data-lang="sh">adb shell dpm set-device-owner dev.mydpc/.AdminReceiver</code></pre>
+      <pre data-title="成功時の出力の例"><code>Success: Device owner set to package dev.mydpc
+Active admin set to component {dev.mydpc/dev.mydpc.AdminReceiver}</code></pre>
+      <ol start="5">
+        <li><a href="#verify">2.4 節</a>と同じ方法で確認します。MyDPC の <code>isDeviceOwnerApp</code> が <code>true</code> で、<code>dpm list-owners</code> に MyDPC が出れば登録できています。</li>
+      </ol>
+      <pre class="copy"><code data-lang="sh">adb shell dpm list-owners</code></pre>
+
+      <h3>QR 方式との違い</h3>
+      <div class="table-wrap"><table>
+        <thead><tr><th>項目</th><th>QR 方式（2.1〜2.4 節）</th><th>ADB 方式（この節）</th></tr></thead>
+        <tbody>
+          <tr><td>実行できる時点</td><td>初期設定の途中だけ</td><td>初期設定の後でも可。ただしアカウントなどの条件があります</td></tr>
+          <tr><td>必要なもの</td><td>HTTPS の APK 配信と QR コード</td><td>USB 接続と <code>adb</code> だけ</td></tr>
+          <tr><td>DPC の 2 つの Activity</td><td>呼ばれます。登録の判定を試せます</td><td>呼ばれません。エンロール処理の検証にはなりません</td></tr>
+          <tr><td>向いている用途</td><td>登録手順そのものの確認。実運用に近い確認</td><td>登録後の機能開発を繰り返すとき</td></tr>
+        </tbody>
+      </table></div>
+      <p>ADB 方式では <code>GetProvisioningModeActivity</code> と <code>PolicyComplianceActivity</code> は呼ばれません。そのため、QR の値で判定する処理や登録中の通信（<a href="#code">2.5 節</a>）は試せません。一方で、端末全体を管理できる点はどちらの方式も同じです。第 3 章以降は、どちらの方法で登録した端末でもそのまま進められます。</p>
+      <div class="msg warning"><div><strong>検証専用機でだけ使う</strong>
+        <p>Device Owner は通常の手順では外せないことがあり、解除に端末の初期化が必要になる場合があります。USB デバッグを有効にした検証専用機でだけ使ってください。</p></div></div>
+
+      <h3 id="ch2-review">第 2 章のまとめと演習</h3>
+      <ul>
+        <li>この実習の QR に入れるのは、管理者コンポーネント、APK の URL、APK 全体のチェックサムの 3 つです。</li>
+        <li>QR を使ったエンロールは「インストール」と「Device Owner 登録」の 2 段階で、その間に DPC の応答と利用者の同意があります。</li>
+        <li>登録後の確認で中止しても Device Owner は解除されません。事前に判定できる条件は、登録前の管理モード選択時に確認します。</li>
+      </ul>
+      <ol>
+        <li>古い QR を使い、同じ URL から中身の違う新しい APK を配信すると、どこで止まりますか。サーバーを再起動せずに再ビルドだけした場合も考えてください。</li>
+        <li>候補が仕事用プロファイルだけのとき、通常版の MyDPC は何を返してどうなりますか。</li>
+        <li>ロック画面のメッセージを一度オンにして確認し、オフに戻してください（<a href="#verify">2.4 節</a>）。</li>
+      </ol>
+      <details><summary>答え合わせ</summary>
+        <p>配信ファイルが変われば ④ の照合で止まります。再ビルドだけなら起動時の APK が配信されるため、古い QR と一致したままです。仕事用プロファイルしか選べないときは、⑥ で <code>RESULT_CANCELED</code> を返し、登録には進みません。</p>
+      </details>
+      <p>ここで終える場合は<a href="appendix-a.html#cleanup">付録 A の後片付け</a>に進んでください。</p>
+      <p class="next">次は<a href="chapter-3.html#policy">第 3 章</a>です。登録済みの端末で、サーバーのセキュリティポリシーを同期して適用します。</p>
+    </section>
+
+    <nav class="pagenav" aria-label="前後の章"><a class="prev-page" href="chapter-1.html">← 第1章 仕組みの全体像</a><a class="next-page" href="chapter-3.html">第3章 ポリシーを同期する →</a></nav>
+
+
+    <footer>
+      <p><a href="https://github.com/YusukeIwaki/mydpc">GitHub リポジトリ</a>　·　<a href="https://github.com/YusukeIwaki/mydpc/blob/main/docs/verification/README.md">検証の記録</a>　·　<a href="#top">ページの先頭へ</a></p>
+    </footer>
+  </div>
+  </main>
+</div>
+<dialog id="viewer" aria-label="画像の拡大"><button type="button" aria-label="閉じる">×</button><img alt=""></dialog>
+</body>
+</html>
