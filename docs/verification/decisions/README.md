@@ -13,13 +13,16 @@
 - 公開ソースでは最終処理を試す場所が [Android 12 の onCreate()](https://android.googlesource.com/platform/packages/apps/ManagedProvisioning/+/android-12.0.0_r1/src/com/android/managedprovisioning/finalization/FinalizationActivityBase.java#85) と [Android 16 の onStart()](https://android.googlesource.com/platform/packages/apps/ManagedProvisioning/+/android-16.0.0_r1/src/com/android/managedprovisioning/finalization/FinalizationActivityBase.java#106) で異なります。Google 側の再実行は今回のログで観測しました。端末や初期設定アプリが変わると動きも変わり得ます。
 - ログは抜粋です。Bun は UTC、端末は日本時間です。PC と AVD の時計にはわずかなずれがあります。処理の順序をミリ秒単位で比較するときは同じ端末のログを使います。
 
-## Android 16 の AVD で再現する
+## 検証当時の実装で Android 16 の記録を再現する
+
+このパッチは当時のコミット専用です。現在の実習で作るコードには適用しません。
 
 [エミュレーターの準備](https://mydpc.vercel.app/appendix-b.html#avd)を済ませた Apple Silicon Mac を想定しています。通常版のビルドや実機用の QR と混ざらないよう、別のディレクトリに取得します。ポート 48743 を使います。
 
 ```sh
 git clone https://github.com/YusukeIwaki/mydpc.git mydpc-online
 cd mydpc-online
+git switch --detach e43f12c885b95845f559035897fc9a15a7fb52b7
 git apply --check docs/verification/decisions/retrofit.patch
 git apply docs/verification/decisions/retrofit.patch
 cd server

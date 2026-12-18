@@ -1,0 +1,9 @@
+{
+  "name": "mydpc-guide",
+  "private": true,
+  "scripts": {
+    "dev": "bun guide/scripts/dev.ts",
+    "avd": "bash .agents/skills/mydpc-lab/scripts/run.sh",
+    "avd:clean": "bash .agents/skills/mydpc-lab/scripts/clean.sh"
+  }
+}

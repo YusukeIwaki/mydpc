@@ -2,7 +2,6 @@
       <h2><span class="num">第3章</span>セキュリティポリシーを同期して適用する</h2>
       <p class="lede">第 2 章で MyDPC は Device Owner になり、<code>setCameraDisabled</code> を呼べるようになりました。この章では、<a href="#lifecycle">1.4 節</a>で「自分で設計する」とした部分のうち、サーバーからポリシーを受け取って Android に適用する経路を作ります。</p>
       <p>本社の管理者が店舗の端末に決めたルールは 2 つです。店内で撮影できないようにすることと、画面ロックに推測されにくいパスワードを求めることです。</p>
-      <p class="jump"><a href="#usecase">3.1 同期の仕組み</a><a href="#policy-server">3.2 JSON の配信と確認</a><a href="#policy-sync">3.3 端末で同期</a><a href="#policy-flip">3.4 変更と再同期</a><a href="#policy-reset">3.5 制限を解除</a><a href="#policy-note">3.6 実装とエラー</a></p>
 
       <h3 id="usecase"><span class="num">3.1</span>管理者の決めたルールは、どうやって店舗の端末に届く？</h3>
       <p>本社の管理者が PC で MDM の Web 管理画面を開き、店舗用の端末に求める設定を選びます。選んだ設定の組が、端末に届ける<b>ポリシー</b>（<a href="#roles">1.1 節</a>）です。</p>
@@ -126,7 +125,7 @@ Content-Type: application/json
       <p><code>127.0.0.1</code> はこの PC 自身、<code>3135</code> は今回のサーバーが待ち受けるポートです。<code>/policy</code> はポリシーを取得するための API のパスです。<code>Authorization</code> には、サーバーの起動時に作る接続コードを <code>Bearer</code> の後に付けて送ります。</p>
 
       <h4>実装してみよう</h4>
-      <p>プロジェクトの <code>server/</code> に <code>lesson.ts</code> を作り、次のコードを保存します。Bun があれば、この 1 ファイルだけで動きます。</p>
+      <p>実習ルートの <code>server/</code>（ADB で進めていてまだなければ作成します）に <code>lesson.ts</code> を作り、次のコードを保存します。Bun があれば、この 1 ファイルだけで動きます。</p>
       <p><a href="https://bun.com/docs/runtime/http/server">Bun.serve</a> に渡す <code>fetch</code> は、リクエストが届くたびに Bun が呼び出す関数です。引数の <code>req</code> でリクエストを確認し、最後に <code>Response.json(policy)</code> でポリシーを JSON に変換して返します。</p>
       <pre class="copy policy-example" data-title="server/lesson.ts"><code data-lang="ts">const policy = {
   "disableCamera": true,
@@ -353,18 +352,26 @@ Content-Type: application/json
         <li><b>表示する側</b>が、状態に応じて画面の文言や通知の内容を決めます。例えば 401 なら、画面には「接続コードを確認してください」、通知には「同期に失敗しました」と出せます。同期処理には画面や通知を操作するコードが要りません。</li>
       </ul>
       <p class="small">参考　<a href="https://qiita.com/YusukeIwaki/items/046a3c56adb28b9fa7e0">いまこそAndroidのDownloadProviderのソースを読もう</a>。操作を受ける部分、裏で動く処理、状態を表示する部分の関係を図で追えます。</p>
-      <aside class="msg"><div><strong>今の MyDPC で実装している範囲</strong>
-        <p>教材では <code>PolicyPanel</code> のボタンから <code>PolicySyncer.sync(input)</code> を呼び、同期中の表示、適用した値、エラーを画面に出します。入力と結果はメモリ上にだけ保持します。上図の ViewModel、バックグラウンド同期、状態の永続化、通知は設計例です。実際のコードは<a href="#policy-note">3.6 節</a>で追います。</p>
-      </div></aside>
+      <h4>第 2 章の DPC に同期ボタンを追加する</h4>
+      <p>先ほどの図の実線の部分を作ります。Manifest に <code>android.permission.INTERNET</code> を追加し、<a href="#policy-note">3.6 節</a>を参考に、取得した JSON を検証する処理と Android に適用する処理を分けます。接続コードと結果は画面のメモリ上にだけ持たせます。</p>
+      <pre class="copy" data-title="エージェントへの依頼例"><code>$mydpc-lab 3.3 節。第2章で作った DPC に手動同期を追加しよう。
+登録済みのときだけ接続先と「ポリシーを同期」を表示して。
+まず取得と検証まで作り、文字列の "false" を拒否することをテストしよう。
+次にカメラとパスワードの要件を適用し、Android から読み戻して表示して。</code></pre>
+      <p>同じパッケージ名、管理者コンポーネント、署名鍵を使って更新します。アプリのバージョンコードを上げ、<a href="#verify">2.5 節の ADB</a> で対象を確認します。実習ルートで次の <code>SERIAL</code> を自分の検証端末に合わせます。更新後も所有者が同じことを確認し、MyDPC を開き直します。再登録は不要です。</p>
+      <pre class="copy"><code data-lang="sh">SERIAL=emulator-5554
+(cd android &amp;&amp; ./gradlew :app:assembleDebug) &amp;&amp;
+  adb -s "$SERIAL" install -r android/app/build/outputs/apk/debug/app-debug.apk
+adb -s "$SERIAL" shell dpm list-owners</code></pre>
 
       <h4>検証端末から自分の lesson.ts につなぐ</h4>
       <p>3.2 節では PC の <code>curl</code> から <code>GET /policy</code> を呼びました。今度は、第 2 章で登録した端末の MyDPC から同じ API を呼びます。<b><code>lesson.ts</code> はそのまま使います。</b></p>
       <p>端末で <code>127.0.0.1</code> を指定すると、端末自身を指します。また、MyDPC が接続できるのは HTTPS のみです。そこで端末から HTTPS でアクセスできる中継先を用意し、PC で動いている <code>lesson.ts</code> のポート 3135 に転送します。</p>
       <p><b>実機の場合</b>　<a href="#setup">2.3 節</a>と同じように、PC の別のターミナルで HTTPS の中継を起動します。今回はポリシー用の 3135 を指定します。Cloudflare Quick Tunnel を使う場合は次を実行し、表示された <code>https://…trycloudflare.com</code> を使います。</p>
       <pre class="copy"><code data-lang="sh">cloudflared tunnel --url http://127.0.0.1:3135</code></pre>
-      <p><b>付録 B の仮想端末（AVD）の場合</b>　<a href="#avd">付録 B</a>で <code>MYDPC_POLICY=lesson bun run avd</code> を実行したときに、中継も起動しています。ターミナルの「第 3 章の中継先」に表示された <code>https://10.0.2.2:ポート</code> を使います。</p>
+      <p><b>付録 B の仮想端末（AVD）の場合</b>　<a href="#avd">付録 B</a>で <code>bun run avd</code> を実行したときに、中継も起動しています。ターミナルの「第 3 章の中継先」に表示された <code>https://10.0.2.2:ポート</code> を使います。</p>
       <details><summary>AVD の起動時に「第 3 章の中継先」が出ていない場合</summary>
-        <p>今の端末を登録したまま、上の実機と同じ方法で 3135 への HTTPS 中継を起動できます。以前の手順で <code>MYDPC_POLICY=1</code> を付けた場合に表示される「MyDPC に入力」は別のサーバー用です。今回の実習には、今起動した中継の URL と <code>lesson.ts</code> の接続コードを使います。</p>
+        <p>今の端末を登録したまま、上の実機と同じ方法で 3135 への HTTPS 中継を起動できます。今回の実習には、今起動した中継の URL と <code>lesson.ts</code> の接続コードを使います。</p>
       </details>
       <p><b>MyDPC に入力する文字列を作る</b>　中継先の URL の末尾に、<code>lesson.ts</code> 起動時の「端末用」に表示された <code>#</code> と接続コードを付けます。接続コードは 3.2 節の <code>curl</code> で <code>Bearer</code> の後にある 20 文字です。</p>
       <pre data-title="入力例（URL とコードは自分の値に置換）"><code>https://example.trycloudflare.com#0123456789abcdef0123</code></pre>
@@ -384,7 +391,7 @@ Content-Type: application/json
       <p>そこで、<b>ポリシーを <code>lesson.ts</code> から <code>policy.json</code> に移し、端末から要求が来るたびに読み込む</b>ように改修します。MyDPC が呼ぶ <code>GET /policy</code> と応答の形式はそのままです。</p>
 
       <h4>まず、カメラを禁止したままポリシーを移す</h4>
-      <p><code>lesson.ts</code> の冒頭にある <code>const policy = { … };</code> のうち、<code>{</code> から <code>}</code> までがポリシーです。同じフォルダーにある <code>policy.json</code> を開き、次の内容で保存します。JSON ファイルには変数名や末尾のセミコロンは書きません。</p>
+      <p><code>lesson.ts</code> の冒頭にある <code>const policy = { … };</code> のうち、<code>{</code> から <code>}</code> までがポリシーです。同じフォルダーに <code>policy.json</code> を作り、次の内容で保存します。JSON ファイルには変数名や末尾のセミコロンは書きません。</p>
       <pre class="copy policy-example" data-title="server/policy.json"><code data-lang="json">{
   "disableCamera": true,
   "passwordComplexity": "medium"
@@ -457,7 +464,7 @@ Content-Type: application/json
       <p>「ポリシーを同期」を押すと、サーバーから最新のポリシーを取得し、端末に適用します。</p>
       <pre data-title="同期処理のイメージ（擬似コード）"><code data-lang="kotlin">val policyJson = fetchWithRetry(inputUrlText)
 applied = policyApplier.applyPolicy(parsePolicy(policyJson))</code></pre>
-      <p><a href="https://github.com/YusukeIwaki/mydpc/blob/main/android/app/src/main/java/dev/mydpc/PolicySync.kt"><code>parsePolicy</code></a> で JSON を検証し、<code>SecurityPolicy</code> に変換して <a href="https://github.com/YusukeIwaki/mydpc/blob/main/android/app/src/main/java/dev/mydpc/DevicePolicyApplier.kt"><code>DevicePolicyApplier</code></a> に渡します。</p>
+      <p><code>parsePolicy</code> で JSON を検証し、<code>SecurityPolicy</code> に変換して <code>DevicePolicyApplier</code> に渡します。</p>
       <pre data-title="DevicePolicyApplier.kt"><code data-lang="kotlin">internal class DevicePolicyApplier(context: Context) {
     private val manager = context.getSystemService(DevicePolicyManager::class.java)
     private val receiver = ComponentName(context, AdminReceiver::class.java)

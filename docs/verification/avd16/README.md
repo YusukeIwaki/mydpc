@@ -1,12 +1,28 @@
 # Android 16 で QR から Device Owner になるまで
 
-[再現手順](../../../README.md) · [起動スクリプト](../../../android/avd/run.sh) · [教材の付録 B](https://mydpc.vercel.app/appendix-b.html#avd)
+[再現手順](../../../README.md) · [起動スクリプト](../../../.agents/skills/mydpc-lab/scripts/run.sh) · [教材の付録 B](https://mydpc.vercel.app/appendix-b.html#avd)
+
+## 実習スキルから作った DPC の登録
+
+2026 年 12 月 18 日、空の実習フォルダーで [mydpc-lab](../../../.agents/skills/mydpc-lab/SKILL.md) に沿って DPC、apk.ts、qr.ts を作成しました。配布用アーカイブを展開し、起動ツールに検証用の `-no-window` を加えて一時 AVD を起動しました。仮想カメラから QR を読み取り、初期設定から登録しました。
+
+| 確認した時点 | 観測結果 |
+| --- | --- |
+| APK の取得後、管理への同意前 | `dpm list-owners` は `no owners` |
+| 同意後 | `dev.mydpc/.AdminReceiver,DeviceOwner` |
+| 登録後の確認 | `COMPLIANCE ok=true`。アプリの `isDeviceOwnerApp` と `isAdminActive` は両方とも `true` |
+
+配信時と端末上の APK で SHA-256 はともに `00a86198465301c7af9d40f984cd75706b0617568ff1aadaf6914768c2a88e74` でした。この値は今回のビルド固有です。
+
+## 以前の実装での手動同期
+
+第 3 章の検証では、ADB で Device Owner に登録した別の Android 16 AVD と、3.4 節の lesson.ts を使いました。policy.json の disableCamera を true → false → true と編集しました。保存だけでは制限は変わらず、手動同期のたびに別のアプリからの Camera2 API 呼び出しが禁止 → 許可 → 禁止に変わりました。最後に false と none を同期して解除しました。
 
 ## Google Setup Wizard
 
 2026 年 12 月 14 日、Android 16（API 36、AOSP default ARM64）の一時 AVD で、MyDPC の Device Owner 登録と Google の登録後チェックインに成功し、[Google services 画面](google-services.png)まで進みました。Google サービスへの同意やホーム画面への移動は行っていません。
 
-[静的リソースオーバーレイ](../../../android/avd/overlay/res/values/arrays.xml)を一時 AVD の `/product/overlay/` に配置しました。起動時に `dumpsys device_policy` で次の 2 件を確認します。
+[静的リソースオーバーレイ](../../../.agents/skills/mydpc-lab/scripts/overlay/res/values/arrays.xml)を一時 AVD の `/product/overlay/` に配置しました。起動時に `dumpsys device_policy` で次の 2 件を確認します。
 
 ```text
 vendor_required_apps_managed_device: 2 apps

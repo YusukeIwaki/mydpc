@@ -2,7 +2,6 @@
       <h2><span class="num">第1章</span>仕組みの全体像</h2>
       <p class="lede">会社が店舗の従業員に、在庫を調べるためのスマートフォンを貸し出しています。店内での撮影を防ぐため、どのアプリからもこの端末のカメラを使えないようにしたいとします。</p>
       <p>在庫アプリから撮影ボタンを消しても、従業員は別のカメラアプリを開けます。必要なのは、自分のアプリの外側にある<b>端末全体</b>の設定を変えることです。通常のアプリにはできないこの操作を、誰が、どの API で行うのか。そして端末が管理下に入ってから外れるまでに何が起きるのか。この章ではその全体像を整理します。準備は不要で、読むだけです。</p>
-      <p class="jump"><a href="#roles">1.1 登場人物</a><a href="#why-owner">1.2 権限との違い</a><a href="#owners">1.3 管理アプリの種類</a><a href="#lifecycle">1.4 管理される端末の一生</a></p>
     </section>
 
     <section id="roles">
@@ -238,5 +237,5 @@ dpm.setCameraDisabled(admin, true)</code></pre>
       <details><summary>MyDPC に CAMERA の権限を持たせれば、ほかのアプリのカメラを止められますか？</summary><p>止められません。権限が決めるのは MyDPC 自身がカメラを使えるかどうかです。端末全体のカメラを禁止するには、Device Owner として <code>setCameraDisabled</code> を呼びます。MyDPC は <code>CAMERA</code> の権限を持っていません。</p></details>
       <details><summary>「Device Owner に登録済み」と表示されていますが、撮影できます。なぜでしょう？</summary><p>登録によって MyDPC はカメラを禁止できるようになりました。実際に <code>setCameraDisabled</code> を呼ぶのは、第 3 章でポリシーを同期したときです。</p></details>
       <details><summary>検証が終わったので、MyDPC をアンインストールして端末を元に戻せますか？</summary><p>戻せません。Device Owner のアプリは通常の手順ではアンインストールできず、管理を外すには端末を初期化します（図 1-4）。</p></details>
-      <p class="next">次は<a href="#ch2">第 2 章</a>で、Android が MyDPC を Device Owner にする手続きの流れを確かめてから、検証端末に登録します。</p>
+      <p class="next">次は<a href="#ch2">第 2 章</a>で、Android が MyDPC を Device Owner にする手続きの流れを確かめてから、<a href="#setup">空のフォルダーから DPC と APK 配信サーバーを作り</a>、検証端末に登録します。</p>
     </section>

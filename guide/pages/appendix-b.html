@@ -1,21 +1,17 @@
     <section id="avd">
       <h2><span class="num">付録B</span>Android 16 のエミュレーターで試す</h2>
-      <p><a href="#payload">2.2 節</a>で見た QR を、Android Emulator 上に一時的に作る仮想端末（AVD）で読み取ります。ここではスクリプトが APK のビルド、配信、QR の作成まで行うので、実機用の 2.3〜2.4 節は不要です。</p>
-      <div class="msg warning"><div><strong>検証専用の一時的な AVD です</strong>
-        <p>初回は MindTheGapps 16 ARM64（約 500 MiB）をダウンロードし、SHA-256 を照合します。Google サービスは外部と通信するので、個人のアカウントは入力しないでください。ローカルの HTTPS 用の一時 CA は、この AVD にだけ追加します。</p></div></div>
-      <h3>PC の準備と起動</h3>
+      <p>Apple Silicon の Mac では、実機の代わりに一時的な仮想端末（AVD）を使えます。<a href="#setup">2.3 節の課題 1〜3</a>を終えたら、実習フォルダーのルートで次を実行します。</p>
+      <pre class="copy"><code data-lang="sh">bun run avd</code></pre>
+      <p>「準備完了」と出るまで待ちます。途中でホーム画面が現れても操作は不要です。自作の APK 配信サーバーが止まっていれば起動し、<code>qr.ts</code> で作った登録用 QR を仮想カメラに映します。実機向けの公開トンネルは不要です。</p>
+      <div class="msg warning"><div><strong>検証専用の一時端末です</strong>
+        <p>初回は約 500 MiB を追加でダウンロードします。Google サービスが外部と通信するので個人アカウントは入力しないでください。ウィンドウを閉じると端末データが消えます。第 3 章に進む場合は実習が終わるまで開いておきます。</p></div></div>
+      <details><summary>初回に必要なツールと起動できないときの確認</summary>
       <p>この手順は Apple Silicon の Mac 用です。JDK 17、Bun、OpenSSL、FFmpeg（libx264 対応）、Android SDK の Platform 37.1 と 36、Build Tools 36.0.0、Platform Tools、Emulator を使います。Android Studio の SDK Manager で必要な SDK と Command-line Tools 20.0、Android 16 の AOSP 版 ARM64 イメージを用意します。Android CLI を使う場合は、次のコマンドで不足分を追加できます。</p>
       <pre class="copy"><code data-lang="sh">android sdk install 'platforms;android-37.1' 'platforms;android-36' 'cmdline-tools;20.0' 'system-images;android-36;default;arm64-v8a'</code></pre>
-      <p>まだソースコードを取得していない場合は、ターミナルで次を実行します。</p>
-      <pre class="copy"><code data-lang="sh">git clone https://github.com/YusukeIwaki/mydpc.git
-cd mydpc</code></pre>
-      <p>プロジェクトのルート（<code>mydpc/</code>）から起動します。<code>MYDPC_POLICY=lesson</code> を付けると、第 3 章で自作する HTTP サーバー（PC のポート 3135）への HTTPS 中継も起動します。サーバーを作るのは第 3 章に進んでからでかまいません。登録の操作は変わりません。登録だけ試す場合は、最後の行を <code>bun run avd</code> にしてもかまいません。</p>
-      <pre class="copy"><code data-lang="sh">cd server
-bun install --frozen-lockfile
-MYDPC_POLICY=lesson bun run avd</code></pre>
-      <p>一度ホーム画面が表示されます。ターミナルに 6 回タップの案内が出るまで待ちます。<a href="#policy-sync">3.3 節</a>では、同じターミナルの「第 3 章の中継先」に表示された URL と、自作の <code>lesson.ts</code> が表示する接続コードを使います。</p>
+      <p>起動コマンドが見つからないときは、実習ルートの <code>package.json</code> を確認します。既存のファイルがある場合は、<code>.agents/skills/mydpc-lab/scripts/package.json</code> の scripts から <code>avd</code> と <code>avd:clean</code> を追加してください。</p>
+      <p>教材リポジトリのルートからも <code>bun run avd</code> で初期設定画面を試せます。自作の QR を使うには <code>bun run avd ~/mydpc</code> のように課題を終えたフォルダーを指定します。</p>
+      </details>
       <h3>初期設定で QR を読み取る</h3>
-      <p>スクリプトが Android の公開版（AOSP）のシステムイメージに MindTheGapps で Google Setup Wizard と関連サービスを追加します。仮想カメラには登録用の QR が映るので、PC に QR を表示する操作は要りません。</p>
       <div class="screens">
         <figure><a href="images/avdstart.png"><img loading="lazy" src="images/avdstart.png" alt="Google Setup Wizard の Hi there 画面"></a><figcaption><b><span class="badge">1</span>Google Setup Wizard</b>「Hi there」の文字を 6 回続けてタップします。背面カメラが QR を読み取ります。</figcaption></figure>
         <figure><a href="images/avdwifi.png"><img loading="lazy" src="images/avdwifi.png" alt="AndroidWifi が接続済みと表示された Wi-Fi の選択画面"></a><figcaption><b><span class="badge">2</span>Wi-Fi の選択</b>Connected と出ていても AndroidWifi をタップし、準備が終わるのを待ちます。組織の管理の説明で Next を押します。</figcaption></figure>
@@ -23,13 +19,15 @@ MYDPC_POLICY=lesson bun run avd</code></pre>
       </div>
 
       <p>別のターミナルで、起動時に表示された <code>adb -s &lt;シリアル番号&gt; shell dpm list-owners</code> を実行します。<code>dev.mydpc/.AdminReceiver,DeviceOwner</code> が出れば登録できています。初期設定はその後も続きます。</p>
-      <p>この AVD では Google Play 開発者サービスと Play ストアを <code>vendor_required_apps_managed_device</code> に追加し、登録後も使えるようにしています。<a href="https://github.com/YusukeIwaki/mydpc/blob/main/docs/verification/avd16/README.md">検証記録</a>は「Google services」の画面までです。登録の確認だけならここで終了できます。</p>
-      <p class="next"><b>第 3 章まで進む場合</b>は個人アカウントを追加せずに残りの初期設定を終え、ホーム画面から MyDPC を開いて<a href="#verify">2.5 節</a>に戻ります。AVD のウィンドウを閉じると端末データが消え、専用サーバーも止まります。実習の最後まで開いたままにします。</p>
+      <p class="next"><b>第 3 章まで進む場合</b>は残りの初期設定を終え、MyDPC を開いて<a href="#verify">2.5 節</a>に戻ります。<a href="#policy-sync">3.3 節</a>では起動時の「第 3 章の中継先」と、自作の <code>lesson.ts</code> が表示する接続コードを使います。</p>
+      <p>ウィンドウを閉じると、このコマンドが起動したサーバーと中継も終了します。自分で先に起動した <code>apk.ts</code> は必要に応じて Ctrl+C で停止します。</p>
       <details><summary>異常終了などで残った一時 AVD をまとめて削除する</summary>
-      <p>残った AVD をまとめて消すには、別のターミナルで <code>server/</code> に移動して次を実行します。起動中のものを含め、すべての MyDPC 用の一時 AVD と専用サーバーを終了し、端末データと一時証明書を削除します。</p>
+      <p>残った AVD をまとめて消すには、別のターミナルで実習ルートに移動して次を実行します。起動中のものを含め、すべての MyDPC 用の一時 AVD と HTTPS 中継を終了し、端末データと一時証明書を削除します。</p>
       <pre class="copy"><code data-lang="sh">bun run avd:clean</code></pre>
 
       </details>
+      <details><summary>参考　起動ツールの内部で行っていること</summary>
+      <p>ここからは実習に不要な補足です。起動ツールは MindTheGapps のハッシュを照合して、この一時 AVD にだけ Google Setup Wizard と関連サービス、HTTPS 中継用の一時 CA を追加します。PC や既存の端末の信頼設定は変更しません。<a href="https://github.com/YusukeIwaki/mydpc/blob/main/docs/verification/avd16/README.md">検証記録</a>も参照してください。</p>
       <h3>標準の AVD では QR の入口が出ない理由</h3>
       <p>Android 16 の公開タグ <code>android-16.0.0_r1</code> のコードと、API 36 の ARM64 版 AVD（default、r2）での観察結果です。</p>
       <figure class="fig">
@@ -42,7 +40,7 @@ MYDPC_POLICY=lesson bun run avd</code></pre>
               <li><span>初期設定完了のフラグを 1 にする<small>USER_SETUP_COMPLETE など</small></span></li>
               <li><span class="bad">ランチャーが開く<small>初期設定からの QR 登録はできない</small></span></li>
             </ol></div>
-          <div class="lane"><b>bun run avd の AVD</b>
+          <div class="lane"><b>付録 B の一時 AVD</b>
             <ol class="flow">
               <li><span>起動</span></li>
               <li><span>SdkSetup を退避し、Google Setup Wizard を追加<small>初期設定前の状態に戻す</small></span></li>
@@ -72,5 +70,6 @@ MyDPC  COMPLIANCE ok=true</code></pre>
       </details>
       <details><summary>インストールと Device Owner の登録はどこで分かれるか</summary>
         <p><a href="https://android.googlesource.com/platform/packages/apps/ManagedProvisioning/+/android-16.0.0_r1/src/com/android/managedprovisioning/preprovisioning/PreProvisioningActivityController.java#939">前提条件の検査</a>を通ると、<a href="https://android.googlesource.com/platform/packages/apps/ManagedProvisioning/+/android-16.0.0_r1/src/com/android/managedprovisioning/provisioning/AdminIntegratedFlowPrepareController.java#83">準備処理</a>が<a href="https://android.googlesource.com/platform/packages/apps/ManagedProvisioning/+/android-16.0.0_r1/src/com/android/managedprovisioning/provisioning/AbstractProvisioningController.java#193">ダウンロード、検証、インストール</a>を順に実行します（図 2-1 の ③④）。同意の後、<a href="https://android.googlesource.com/platform/packages/apps/ManagedProvisioning/+/android-16.0.0_r1/src/com/android/managedprovisioning/task/ProvisionFullyManagedDeviceTask.java#93">ProvisionFullyManagedDeviceTask</a> からサービスの <a href="https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java#22076">setActiveAdminAndDeviceOwner()</a> が呼ばれます（⑧）。最後に<a href="https://android.googlesource.com/platform/packages/apps/ManagedProvisioning/+/android-16.0.0_r1/AndroidManifest.xml#282">完了用の Activity</a> を経て<a href="https://android.googlesource.com/platform/packages/apps/ManagedProvisioning/+/android-16.0.0_r1/src/com/android/managedprovisioning/finalization/FinalizationInsideSuwControllerLogic.java#79">登録後の確認</a>が呼ばれます（⑩）。</p>
+      </details>
       </details>
     </section>

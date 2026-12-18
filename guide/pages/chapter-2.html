@@ -1,9 +1,8 @@
     <section id="ch2" class="chapter-head">
       <h2><span class="num">第2章</span>Device Owner としてエンロールする</h2>
-      <p class="lede">この章では、Android が DPC を Device Owner として登録する手続き（プロビジョニング）を、まず流れ図で確かめます。続いて実際の端末で初期設定の QR を読み取り、MyDPC の画面に「Device Owner に登録済み」と表示されるところまで進めます。最後に、MyDPC が登録の途中で Android に何を答えたのかをコードで確かめます。</p>
+      <p class="lede">この章では、Android が DPC を Device Owner として登録する手続き（プロビジョニング）を、まず流れ図で確かめます。続いて Kotlin で管理アプリを、Bun でその APK を配信するサーバーと QR 作成ツールを作ります。実際の端末で初期設定の QR を読み取り、MyDPC の画面に「Device Owner に登録済み」と表示されるところまで進めます。最後に、MyDPC が登録の途中で Android に何を答えたのかをコードで確かめます。</p>
       <div class="msg warning"><div><strong>初期化してよい検証専用機を使ってください</strong>
         <p>QR での登録は初期設定の途中でしか始められないので、実機は初期化します。登録後に管理を解除するときも初期化が必要です（<a href="#lifecycle">1.4 節</a>）。日常使いの端末や、ほかの組織の管理下にある端末は使わないでください。</p></div></div>
-      <p class="jump"><a href="#sequence">2.1 登録の流れ</a><a href="#payload">2.2 QR の中身</a><a href="#setup">2.3 APK の配信</a><a href="#phone">2.4 端末の操作</a><a href="#verify">2.5 登録の確認</a><a href="#code">2.6 実装を読む</a><a href="#adb-owner">2.7 ADB で登録</a><a href="#enrollment-decisions">2.8 発展</a></p>
     </section>
 
     <section id="sequence">
@@ -57,8 +56,8 @@
         <thead><tr><th>方法</th><th>用意するもの</th><th>読む節</th></tr></thead>
         <tbody>
           <tr><td><b>実機で QR を読む</b></td><td>企業向けの QR 登録に対応した Android 12 以降の端末</td><td><a href="#payload">2.2</a> → <a href="#setup">2.3</a> → <a href="#phone">2.4</a> → <a href="#verify">2.5</a></td></tr>
-          <tr><td><b>仮想端末で QR を読む</b></td><td>Apple Silicon の Mac と Android Emulator</td><td><a href="#payload">2.2</a> → <a href="#avd">付録 B</a> → <a href="#verify">2.5</a></td></tr>
-          <tr><td><b>ADB で登録する</b></td><td>アカウントを追加していない検証端末と USB 接続</td><td><a href="#adb-owner">2.7</a> → <a href="#verify">2.5</a></td></tr>
+          <tr><td><b>仮想端末で QR を読む</b></td><td>Apple Silicon の Mac と Android Emulator</td><td><a href="#payload">2.2</a> → <a href="#setup">2.3 の課題 1〜3</a> → <a href="#avd">付録 B</a> → <a href="#verify">2.5</a></td></tr>
+          <tr><td><b>ADB で登録する</b></td><td>アカウントを追加していない検証端末と USB 接続</td><td><a href="#setup">2.3 の課題 1</a> → <a href="#adb-owner">2.7</a> → <a href="#verify">2.5</a></td></tr>
         </tbody>
       </table></div>
       <p>プロビジョニングを自分の目で確かめられるのは QR を読む方法です。ADB は数コマンドで済みますが、図 2-1 の ①〜⑬ を通りません。第 3 章に早く進みたいときや、登録後の機能を繰り返し開発するときに向いています。</p>
@@ -84,7 +83,7 @@
           <tr><td><code>PACKAGE_CHECKSUM</code></td><td>APK ファイル全体の SHA-256。32 バイトの値を URL セーフな Base64 にしたものです。この実装では末尾の <code>=</code> を付けません。</td></tr>
         </tbody>
       </table></div>
-      <p>QR は実習用のサーバーが自動で作ります。Wi-Fi の設定や第 3 章のポリシーは、この QR には含めません。</p>
+      <p>2.3 節ではこの JSON から QR を作るプログラムを書きます。Wi-Fi の設定や第 3 章のポリシーは、この QR には含めません。</p>
       <details><summary>チェックサムの計算と照合の仕組み</summary>
       <p>この教材では、ファイルから固定長の値（ハッシュ）を計算する SHA-256 を使います。端末もダウンロードした APK から同じ方法で計算して QR の値と比べます。一致しなければインストールしません。</p>
       <figure class="fig">
@@ -138,35 +137,84 @@
 
       </details>
       <p class="small">QR には DPC 宛ての独自の値も入れられます。これは<a href="#admin-extras">2.8.1 節</a>で扱います。</p>
-      <p>仮想端末を使う場合は、ここから<a href="#avd">付録 B の起動手順</a>に進みます。</p>
     </section>
 
     <section id="setup">
-      <h2><span class="num">2.3</span>APK のビルドと配信</h2>
-      <p>ここからは実機用の手順です。PC でソースコードから APK を作り（ビルド）、端末がダウンロードできるようにします。PC 上で教材のサーバーを動かすために使うのが Bun です。</p>
-      <h3>手順 1　PC で APK をビルドしてサーバーを起動する</h3>
-      <p>まずターミナルでソースコードを取得します。取得済みなら、プロジェクトのルート（<code>android/</code> と <code>server/</code> が並ぶ <code>mydpc/</code>）に移動します。</p>
-      <pre class="copy"><code data-lang="sh">git clone https://github.com/YusukeIwaki/mydpc.git
+      <h2><span class="num">2.3</span>DPC と配信サーバーを作る</h2>
+      <p>空のフォルダーから始めます。実機と仮想端末では課題 1〜3 を、ADB で登録する場合は課題 1 だけを進めます。必要なものは Android Studio、JDK 17、Android SDK と <a href="https://bun.sh/">Bun</a> です。SDK Manager で Platform 37.1、Build Tools 36.0.0 と Platform Tools を用意します。</p>
+      <h3>実習フォルダーを用意する</h3>
+      <pre class="copy"><code data-lang="sh">mkdir mydpc
 cd mydpc</code></pre>
-      <p>PC には Java の開発環境（JDK 17）、Android の開発ツール（SDK）、<a href="https://bun.sh/">Bun</a> が必要です。Android Studio では <code>android/</code> を開き、SDK Manager で Android SDK Platform 37.1 と Build Tools 36.0.0 を確認します。SDK の場所は環境変数 <code>ANDROID_HOME</code> または <code>android/local.properties</code> の <code>sdk.dir</code> で指定します。</p>
-      <p>プロジェクトのルートから次を実行します。<code>gradlew</code> はこのプロジェクトのビルドツールを起動するスクリプトです。初回は必要なファイルのダウンロードに時間がかかります。</p>
-      <pre class="copy"><code data-lang="sh">cd android
-./gradlew :app:assembleDebug</code></pre>
-      <p><code>BUILD SUCCESSFUL</code> と出たら、同じターミナルでサーバー用のライブラリを取得して起動します。</p>
-      <pre class="copy"><code data-lang="sh">cd ../server
-bun install --frozen-lockfile
-bun start</code></pre>
-      <p>「教材」「QR 作成」「APK 配信」の URL が表示されたら、このターミナルは開いたままにします。ホスト名の後にある 3131 や 3132 という番号（ポート）によって、同じ PC 内のどのサービスに接続するかが決まります。</p>
-      <p>配信されるのは <code>android/app/build/outputs/apk/debug/app-debug.apk</code> です。デバッグ署名の APK なので、実運用や社内配布には使わないでください。</p>
-      <div class="table-wrap"><table>
-        <thead><tr><th>URL</th><th>内容</th><th>公開</th></tr></thead>
-        <tbody>
-          <tr><td><code>http://127.0.0.1:3131/</code></td><td>このガイドと QR 作成画面（<code>/lab</code>）</td><td><span class="lozenge">PC 内だけ</span></td></tr>
-          <tr><td><code>http://127.0.0.1:3132/mydpc.apk</code></td><td>APK の配信</td><td><span class="lozenge inprogress">HTTPS で中継する</span></td></tr>
-        </tbody>
-      </table></div>
+      <p>ここが実習のルートです。コードは自分で書いても、エージェントと一緒に書いてもかまいません。エージェントまたは付録 B の仮想端末を使う場合は、<a href="mydpc-lab.tar.gz">実習用の Agent Skill</a> を次のように展開し、エージェントでこのフォルダーを開きます。付録 B の起動ツールも含まれます。最後の行で、空の実習ルートに起動コマンドを登録します。中身は <a href="https://github.com/YusukeIwaki/mydpc/tree/main/.agents/skills/mydpc-lab">GitHub</a> で確認できます。</p>
+      <pre class="copy"><code data-lang="sh">mkdir -p .agents/skills
+curl -fL https://mydpc.vercel.app/mydpc-lab.tar.gz -o mydpc-lab.tar.gz
+tar -xzf mydpc-lab.tar.gz -C .agents/skills
+cp -n .agents/skills/mydpc-lab/scripts/package.json .</code></pre>
+      <p>以下の依頼例を一つずつ使います。スキルが見つからないときは「<code>.agents/skills/mydpc-lab/SKILL.md</code> を読んで」と指定してください。課題ごとに、次の確認でどんな値が出るか予想してから実行してみましょう。</p>
 
-      <h3>手順 2　APK を HTTPS で公開する</h3>
+      <h3>課題 1　登録の質問に答える DPC を作る</h3>
+      <p>Android Studio で Kotlin の空のプロジェクトを <code>android/</code> に作ります。アプリ名を MyDPC、パッケージ名を <code>dev.mydpc</code>、最低 API レベルを 31 にします。アプリのモジュール名は <code>app</code> とします。エージェントにプロジェクトの準備から頼むこともできます。</p>
+      <pre class="copy" data-title="エージェントへの依頼例"><code>$mydpc-lab 第2章 2.3 の課題1を進めよう。
+まず登録状態を表示する画面を作り、次に Receiver と
+2つの Activity を追加して、Android に何を返すか説明して。
+この段階では端末へのインストールはしないで。</code></pre>
+      <ol>
+        <li><b>登録状態を表示する。</b> MainActivity の <code>onResume()</code> で<a href="#verify">2.5 節の 2 つの値</a>を読みます。両方とも真のときだけ「Device Owner に登録済み」と表示します。</li>
+        <li><b>管理者を宣言する。</b> <code>class AdminReceiver : DeviceAdminReceiver()</code> を作り、<a href="#admin-receiver">2.6.1 節</a>の Receiver 宣言と XML を追加します。<code>onEnabled()</code> では有効になった時刻を記録します。</li>
+        <li><b>登録前後の質問に答える。</b> <a href="#mode">2.6.2 節</a>と<a href="#compliance">2.6.3 節</a>の処理を各 Activity の <code>onCreate()</code> に書きます。Manifest で各 Activity に <code>android:exported="true"</code> と <code>android:permission="android.permission.BIND_DEVICE_ADMIN"</code> を指定し、それぞれ <code>android.app.action.GET_PROVISIONING_MODE</code> と <code>android.app.action.ADMIN_POLICY_COMPLIANCE</code> を action に指定し、共通のカテゴリ <code>android.intent.category.DEFAULT</code> を intent-filter に入れます。結果を返す直前の時刻と成否も記録し、画面で見られるようにします。</li>
+      </ol>
+      <p>実習ルートからビルドします。<code>android/app/build/outputs/apk/debug/app-debug.apk</code> ができたら Android Studio の APK Analyzer で Manifest を開き、QR に書く <code>dev.mydpc/.AdminReceiver</code> と登録先が一致するか確認します。デバッグ署名の APK は実習専用です。</p>
+      <pre class="copy"><code data-lang="sh">(cd android &amp;&amp; ./gradlew :app:assembleDebug)</code></pre>
+      <p><b>確認</b>　管理モードの候補が <code>[2]</code> のときと <code>[2, 1]</code> のときで、返す結果はどう変わりますか。自分の分岐を追い、<a href="#mode">2.6.2 節</a>と照らし合わせます。ADB で登録する人はここから<a href="#adb-owner">2.7 節</a>へ進みます。</p>
+
+      <h3>課題 2　APK を 1 つだけ配信する</h3>
+      <p>実習ルートに <code>server/</code> を作り、<code>apk.ts</code> にファイルダウンロード用のサーバーを書きます。<code>Bun.file</code> で起動時に読み込んだバイト列を <code>Bun.serve</code> のハンドラーから返します。どのファイルまでダウンロードできるかも自分で決めます。</p>
+      <pre class="copy" data-title="エージェントへの依頼例"><code>$mydpc-lab 課題2。server/apk.ts を一緒に作ろう。
+127.0.0.1:3132 の GET /mydpc.apk だけに APK を返して。
+ファイルの読み込みは起動時に一度だけ。SHA-256 と要求を表示して。
+他のファイルを取得できないことも確かめよう。</code></pre>
+      <details><summary>実装のヒントを見る</summary>
+        <pre class="copy" data-title="server/apk.ts"><code data-lang="ts">import { createHash } from "node:crypto";
+
+const path = "../android/app/build/outputs/apk/debug/app-debug.apk";
+const apk = await Bun.file(import.meta.dir + "/" + path).bytes();
+console.log(createHash("sha256").update(apk).digest("hex"));
+
+Bun.serve({
+  hostname: "127.0.0.1", port: 3132,
+  fetch(req) {
+    const route = new URL(req.url).pathname;
+    console.log(req.method, route);
+    if (route !== "/mydpc.apk") return new Response(null, { status: 404 });
+    if (req.method !== "GET") return new Response(null, { status: 405 });
+    return new Response(apk, { headers: {
+      "Content-Type": "application/vnd.android.package-archive",
+      "Cache-Control": "no-store"
+    } });
+  }
+});</code></pre>
+      </details>
+      <p>実習ルートで起動します。このターミナルは開いたままにします。</p>
+      <pre class="copy"><code data-lang="sh">bun server/apk.ts</code></pre>
+      <p>別のターミナルで実習ルートから次を実行します。<code>cmp</code> が何も表示せず成功すればバイト列は一致しています。最後の 2 つは順に 404 と 405 になることを確かめます。</p>
+      <pre class="copy"><code data-lang="sh">curl -fsS http://127.0.0.1:3132/mydpc.apk -o local.apk
+cmp android/app/build/outputs/apk/debug/app-debug.apk local.apk
+curl -i http://127.0.0.1:3132/apk.ts
+curl -i -X POST http://127.0.0.1:3132/mydpc.apk</code></pre>
+
+      <h3>課題 3　照合した APK の登録用 QR を作る</h3>
+      <p>実習ルートで <code>(cd server &amp;&amp; bun add qrcode)</code> を実行し、<code>server/qr.ts</code> を作ります。<a href="#payload">2.2 節の JSON</a> のうち、アプリをビルドし直すと変わる値はどれでしょうか。</p>
+      <pre class="copy" data-title="エージェントへの依頼例"><code>$mydpc-lab 課題3。server/qr.ts を作ろう。
+引数は HTTPS の配信元、ダウンロードした APK、出力 PNG の順。
+手元のビルド結果と違う場合は中止して。
+一致したら QR に入れる3項目を表示し、画像を保存して。</code></pre>
+      <p>自分で書く場合は <code>Bun.argv.slice(2)</code> で引数を取り、配信元がパスや認証情報を含まない HTTPS のオリジンか確認します。2 つの APK を読み、<code>Buffer.equals</code> で照合したら<a href="#code">2.6.4 節の例</a>で画像にします。付録 B でも使えるように絶対パスの入出力に対応させます。</p>
+      <p><b>確認</b>　実習ルートで仮の URL を使って試します。最初の呼び出しでは画像ができ、2 回目は APK の代わりにソースを渡すため失敗するはずです。この画像は動作確認用です。端末には実際の中継先を使った QR を読ませます。</p>
+      <pre class="copy"><code data-lang="sh">bun server/qr.ts https://demo.invalid local.apk test.png
+bun server/qr.ts https://demo.invalid server/apk.ts mismatch.png</code></pre>
+      <p><b>仮想端末の場合</b>はここから<a href="#avd">付録 B</a>へ進みます。実習ルートの <code>bun run avd</code> で自作の配信サーバーと <code>qr.ts</code> を使います。</p>
+
+      <h3>実機で試す　APK を HTTPS で公開する</h3>
       <p>実習では、端末から暗号化した通信（HTTPS）で APK を取得します。端末から見た <code>127.0.0.1</code> は端末自身なので、PC のサーバーには届きません。外からアクセスできる HTTPS の URL を用意し、そこに来たリクエストを PC の 3132 番ポートだけに転送します。これを以下では「中継」と呼びます。</p>
       <figure class="fig">
         <div class="title"><span>図 2-3</span>端末から APK までの経路</div>
@@ -176,8 +224,8 @@ bun start</code></pre>
           <rect class="b-pc" x="10" y="30" width="300" height="240" rx="10"/>
           <text class="t tb" x="28" y="58" font-size="14">開発 PC</text>
           <rect x="30" y="80" width="260" height="64" rx="6" fill="#fff" stroke="#B7B9BE" stroke-width="1.5"/>
-          <text class="t tb mono" x="46" y="106" font-size="12.5">127.0.0.1:3131</text>
-          <text class="ts" x="46" y="128">ガイドと QR 作成画面</text>
+          <text class="t tb mono" x="46" y="106" font-size="12.5">server/qr.ts</text>
+          <text class="ts" x="46" y="128">配信内容の照合と QR 作成</text>
           <rect x="30" y="170" width="260" height="64" rx="6" fill="#fff" stroke="#22A06B" stroke-width="2"/>
           <text class="t tb mono" x="46" y="196" font-size="12.5">127.0.0.1:3132</text>
           <text class="ts" x="46" y="218">APK の配信（GET /mydpc.apk）</text>
@@ -201,16 +249,17 @@ bun start</code></pre>
           <text class="ts c-ng halo" x="475" y="96" text-anchor="middle">端末の 127.0.0.1 は端末自身なので届かない</text>
         </svg>
         </div>
-        <figcaption>QR には中継側の HTTPS の URL を入れます。3131 は中継しません。</figcaption>
+        <figcaption>QR には中継側の HTTPS の URL を入れます。中継するのは 3132 だけです。</figcaption>
       </figure>
       <p>HTTPS のリバースプロキシがあれば、転送先を <code>http://127.0.0.1:3132</code> にします。なければ <a href="https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/">Cloudflare Quick Tunnel</a> が手軽です。<a href="https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/downloads/">cloudflared</a> をインストールし、別のターミナルで次を実行します。</p>
       <pre class="copy"><code data-lang="sh">cloudflared tunnel --url http://127.0.0.1:3132</code></pre>
       <p>表示された <code>https://…trycloudflare.com</code> を控えておきます。この URL を知っていれば誰でも APK を取得できるので、中継は検証の間だけにしてください。登録の確認が終わるまで中継を動かしておきます。</p>
 
-      <h3>手順 3　QR を作成する</h3>
-      <p>PC のブラウザーで QR 作成画面を開き、「HTTPS の配信元」に手順 2 の URL を貼り付け、「APK を照合して QR を作成」を押します。末尾の <code>/mydpc.apk</code> はサーバーが付けるので不要です。ブラウザーが中継経由で APK を取得し、チェックサム（SHA-256）がサーバー起動時の値と一致すると QR が表示されます。</p>
-      <p><a class="btn btn-primary lab-link" href="http://127.0.0.1:3131/lab">この PC で QR 作成画面を開く</a></p>
-      <p class="small">QR 作成画面は手順 1 で起動した Bun が提供します。公開サイトから上のリンクを開くときも、Bun を起動した PC を使ってください。</p>
+      <h3>実機で試す　中継を通して照合する</h3>
+      <p>実習ルートで <code>BASE_URL</code> を自分の中継先に置き換えます。<code>curl</code> と <code>qr.ts</code> が両方成功したら、今回作成した <code>enrollment.png</code> を PC で開きます。エラー時は古い画像を使わず、<a href="#debug">付録 A</a>を確認します。</p>
+      <pre class="copy"><code data-lang="sh">BASE_URL='https://dpc.example.org'
+curl -fsS "$BASE_URL/mydpc.apk" -o remote.apk &amp;&amp;
+  bun server/qr.ts "$BASE_URL" remote.apk enrollment.png</code></pre>
       <details><summary>ターミナルで同じ値を計算する</summary>
         <p><code>BASE_URL</code> を実際の URL に置き換えます。1 行目の出力が Bun 起動時の SHA-256（16 進数）、2 行目が QR の <code>PACKAGE_CHECKSUM</code> と一致します。</p>
         <pre class="copy"><code data-lang="sh">BASE_URL='https://dpc.example.org'
@@ -225,7 +274,7 @@ echo</code></pre>
 
     <section id="phone">
       <h2><span class="num">2.4</span>端末での操作</h2>
-      <p>PC の QR 作成画面に QR が表示されたら、初期設定中の実機を操作します。登録が進まないときは<a href="#debug">付録 A</a>を確認してください。写真の 1〜5 は Android 12 の初期設定画面、6 は Android 16 で登録した後の MyDPC の画面です。画像をクリックすると拡大します。機種や OS のバージョンによって文言や順序は変わります。先にネットワーク接続を求める機種もあります。</p>
+      <p>PC で登録用の QR 画像を開いたら、初期設定中の実機を操作します。登録が進まないときは<a href="#debug">付録 A</a>を確認してください。写真の 1〜5 は Android 12 の初期設定画面、6 は Android 16 で登録した後の MyDPC の画面です。画像をクリックすると拡大します。機種や OS のバージョンによって文言や順序は変わります。先にネットワーク接続を求める機種もあります。</p>
       <div class="screens">
         <figure><a href="images/welcome.png"><img loading="lazy" src="images/welcome.png" alt="Hi there と表示された初期設定の最初の画面"></a><figcaption><b><span class="badge">1</span>最初の画面を 6 回タップ</b>「開始」を押す前に、同じ場所を続けて 6 回タップします。QR の読み取り画面が開きます。</figcaption></figure>
         <figure><a href="images/wifi.png"><img loading="lazy" src="images/wifi.png" alt="Wi-Fi の接続先を選ぶ画面"></a><figcaption><b><span class="badge">2</span>QR を読んで Wi-Fi に接続</b>PC に表示した QR を読み取り、APK の URL に届くネットワークを選びます。</figcaption></figure>
@@ -235,7 +284,7 @@ echo</code></pre>
         <figure><a href="images/owner.png"><img loading="lazy" src="images/owner.png" alt="MyDPC の画面に Device Owner に登録済みと表示されている"></a><figcaption><b><span class="badge">6</span>MyDPC を開く</b>ホーム画面が出たらアプリ一覧から MyDPC を開きます。「Device Owner に登録済み」と出れば成功です。</figcaption></figure>
       </div>
       <div class="msg"><div><strong>撮影した環境</strong>
-        <p>Android 12 の画面は、検証用のシステムイメージで Setup Wizard を有効にし、仮想カメラで QR を読み取ったものです。テスト用の CA 証明書はその一時的な端末にだけ追加しました。実機では、端末が最初から信頼している証明書の HTTPS を使ってください。MyDPC の写真はポリシー同期機能を追加する前のものです。現在の版には登録後に「セキュリティポリシー」も表示されます。</p></div></div>
+        <p>Android 12 の画面は、検証用のシステムイメージで Setup Wizard を有効にし、仮想カメラで QR を読み取ったものです。テスト用の CA 証明書はその一時的な端末にだけ追加しました。実機では、端末が最初から信頼している証明書の HTTPS を使ってください。MyDPC の写真はポリシー同期機能を追加する前のものです。自分のアプリとは見た目が異なります。登録状態を示す 2 つの値を比べてください。</p></div></div>
     </section>
 
     <section id="verify">
@@ -249,14 +298,14 @@ echo</code></pre>
 val admin = ComponentName(this, AdminReceiver::class.java)
 val owner = dpm.isDeviceOwnerApp(packageName)
 val active = dpm.isAdminActive(admin)</code></pre>
-          <h4>ロック画面で管理機能を試す</h4>
-          <p>「ロック画面のメッセージ」をオンにすると、<code>setDeviceOwnerLockScreenInfo</code> で「MyDPC 検証端末」を設定します。Device Owner でなければ呼べない API です。ロック画面で表示を確かめたら、スイッチをオフに戻します（<code>null</code> を渡して解除します）。</p>
+          <h4>任意の課題　ロック画面で管理機能を試す</h4>
+          <p>登録後だけ使える「ロック画面のメッセージ」スイッチを作り、<a href="#policy-sync">3.3 節の更新手順</a>で同じ鍵を使って APK を更新します。オンにすると、<code>setDeviceOwnerLockScreenInfo</code> で「MyDPC 検証端末」を設定します。Device Owner でなければ呼べない API です。ロック画面で表示を確かめたら、スイッチをオフに戻します（<code>null</code> を渡して解除します）。</p>
           <p class="small">設定している間は、利用者が入力した所有者情報より優先して表示されます。表示される位置は機種やロック画面の設定によって違います。</p>
         </div>
         <a href="images/owner.png"><img loading="lazy" src="images/owner.png" alt="isDeviceOwnerApp と isAdminActive がどちらも true になった MyDPC の画面"></a>
       </div>
 
-      <p>実機用の HTTPS 中継はここで Ctrl+C で停止できます。PC の <code>bun start</code> も、ローカルの教材や下の APK 照合を使い終えたら止めます。<b>付録 B の AVD で第 3 章へ進む場合は、起動したままにしてください。</b></p>
+      <p>実機用の HTTPS 中継はここで Ctrl+C で停止できます。PC の <code>apk.ts</code> も登録後は停止できます。<b>付録 B の AVD で第 3 章へ進む場合は、起動したままにしてください。</b></p>
       <h3>PC からも確認する（任意）</h3>
       <p>ADB（Android Debug Bridge）は PC から端末の状態を調べられるツールです。Android SDK の Platform Tools に含まれます。実機では初期設定が終わった後、開発者向けオプションで USB デバッグを有効にし、PC に接続して端末側で許可します。</p>
       <p>PC で <code>adb devices</code> を実行し、対象が <code>device</code> と表示されることを確認します。複数台ある場合は、以下の各コマンドの先頭の <code>adb</code> を <code>adb -s &lt;シリアル番号&gt;</code> に置き換えます。1 行目が管理アプリの一覧、残りは詳細な設定とログを確認するコマンドです。</p>
@@ -266,15 +315,15 @@ adb logcat -d -s MyDPC ManagedProvisioning</code></pre>
       <p>Android 12 の検証では、同意する前の <code>dpm list-owners</code> は <code>no owners</code> で、同意した後は次のようになりました。</p>
       <pre><code>1 owner:
 User  0: admin=dev.mydpc/.AdminReceiver,DeviceOwner,Affiliated</code></pre>
-      <details><summary>Android CLI で端末とサーバーの APK を照合する</summary>
-        <p>2.3 節のサーバーと Android CLI を使う場合の手順です。付録 B の専用サーバーには <code>/api/build</code> がありません。MyDPC を開いた状態で実行します。<code>SERIAL</code> は手元の端末に合わせてください。初期設定で入ったアプリをそのまま調べるので、再インストールは不要です。</p>
+      <details><summary>Android CLI で端末と手元の APK を照合する</summary>
+        <p>Android CLI を使う場合は実習ルートから実行します。MyDPC を開いた状態で実行します。<code>SERIAL</code> は手元の端末に合わせてください。初期設定で入ったアプリをそのまま調べるので、再インストールは不要です。</p>
         <pre class="copy"><code data-lang="sh">SERIAL=emulator-5554
 android layout --device "$SERIAL" --pretty
 android screen capture --device "$SERIAL" -o owner.png
 adb -s "$SERIAL" shell dpm list-owners
 adb -s "$SERIAL" shell 'sha256sum $(pm path dev.mydpc | cut -d: -f2)'
-curl -fsS http://127.0.0.1:3131/api/build</code></pre>
-        <p>画面の <code>isDeviceOwnerApp</code> が <code>true</code> なら、OS の所有者一覧にも MyDPC があるかを確かめます。次に、端末上の APK のハッシュと、最後の JSON の <code>sha256</code> を比べます。確認が終わるまで Bun は再起動しないでください。</p>
+openssl dgst -sha256 android/app/build/outputs/apk/debug/app-debug.apk</code></pre>
+        <p>画面の <code>isDeviceOwnerApp</code> が <code>true</code> なら、OS の所有者一覧にも MyDPC があるかを確かめます。次に、端末上の APK のハッシュと、配信に使った手元の APK のハッシュを比べます。照合が終わるまで再ビルドしないでください。</p>
         <p>別の検証では新しい AVD を 2 台起動し、それぞれ QR から登録しました。どちらも Android の DownloadManager が 2,460,043 バイトの APK を取得し、端末と Bun の SHA-256 が一致しました。サイズとハッシュはビルドごとに変わります。</p>
       </details>
 
@@ -424,12 +473,19 @@ finish()</code></pre>
         <p>この Activity が呼ばれた時点で、登録（⑧）は終わっています。<code>RESULT_CANCELED</code> を返しても取り消されません。登録を止めたい条件は、同意の前に呼ばれる <code>GetProvisioningModeActivity</code> で判定します。</p></div></div>
 
       <h3><span class="num">2.6.4</span>Bun の役割</h3>
-      <p>サーバー側がエンロールで担当するのは、QR の作成と APK の配信だけです。<code>server/src/provisioning.ts</code> が APK からチェックサムを計算し、JSON をそのまま QR 画像にします。<code>server/src/http.ts</code> が教材と配信を別のポートに分け、<code>server/src/main.ts</code> が両方のポートを起動します。</p>
-      <pre data-title="server/src/provisioning.ts（抜粋）"><code data-lang="ts">const digest = createHash("sha256").update(apk).digest();
-const checksum = digest.toString("base64url");
-// payload には 2.2 節の 3 項目を設定
-const qr = await QRCode.toDataURL(JSON.stringify(payload), {
-  errorCorrectionLevel: "M", margin: 4, scale: 10,
+      <p><code>apk.ts</code> が配信するファイルと照合した APK を <code>apk</code>、HTTPS の配信元を <code>origin</code>、保存先を <code>output</code> とします。次のコードを自分の <code>qr.ts</code> と比べます。</p>
+      <pre data-title="server/qr.ts（照合後の処理）"><code data-lang="ts">import { createHash } from "node:crypto";
+import QRCode from "qrcode";
+
+const prefix = "android.app.extra.PROVISIONING_DEVICE_ADMIN_";
+const payload = {
+  [prefix + "COMPONENT_NAME"]: "dev.mydpc/.AdminReceiver",
+  [prefix + "PACKAGE_DOWNLOAD_LOCATION"]: new URL("/mydpc.apk", origin).href,
+  [prefix + "PACKAGE_CHECKSUM"]: createHash("sha256").update(apk).digest("base64url"),
+};
+console.log(payload);
+await QRCode.toFile(output, JSON.stringify(payload), {
+  errorCorrectionLevel: "M", margin: 4, scale: 4,
 });</code></pre>
       <p>通常版の MyDPC は、エンロールの間に通信しません。サーバーは、どの端末が登録されたのかを知らないままです。</p>
 
@@ -439,7 +495,7 @@ const qr = await QRCode.toDataURL(JSON.stringify(payload), {
 
     <section id="adb-owner">
       <h2><span class="num">2.7</span>ADB で Device Owner として登録する（開発用）</h2>
-      <p><b>QR で登録した端末では実行しません。</b>ここは、まだ管理アプリを登録していない検証端末で、プロビジョニングを通さずに Device Owner を設定する開発用の手順です。登録後の機能を繰り返し試すときに使います。PC には<a href="#setup">2.3 節</a>のソースコードとビルド環境、<a href="#verify">2.5 節</a>の ADB が必要です。APK 配信用のサーバーや中継は不要です。</p>
+      <p><b>QR で登録した端末では実行しません。</b>ここは、まだ管理アプリを登録していない検証端末で、プロビジョニングを通さずに Device Owner を設定する開発用の手順です。登録後の機能を繰り返し試すときに使います。PC には<a href="#setup">2.3 節</a>の課題 1 で作った DPC とビルド環境、<a href="#verify">2.5 節</a>の ADB が必要です。APK 配信用のサーバーや中継は不要です。</p>
       <p>同じ端末で第 3 章の設定を何度も試すだけなら、登録は最初の 1 回で十分です。QR で登録した場合も同じです。</p>
       <h3>手順</h3>
       <ol>
@@ -480,7 +536,6 @@ Active admin set to component {dev.mydpc/dev.mydpc.AdminReceiver}</code></pre>
       <h2><span class="num">2.8</span>発展：登録してよい端末かをサーバーで確かめる</h2>
       <p>ここまでの MyDPC は、QR を読んだ端末を無条件に登録します。QR が外部に漏れれば、誰の端末でも MyDPC を Device Owner にできます。実際の MDM 製品では、エンロールの途中で DPC がサーバーに問い合わせ、登録してよい端末かを確かめます（<a href="#lifecycle">1.4 節</a>の「サーバー側の半分」）。</p>
       <p>この節では、そのために使える仕組みを拡張例で試します。<b>第 3 章には不要なので、先に進んでもかまいません。</b>拡張例のコードはリポジトリの<a href="https://github.com/YusukeIwaki/mydpc/tree/main/docs/verification/decisions">拡張用パッチ</a>にあり、通常版の MyDPC には入っていません。</p>
-      <p class="jump"><a href="#admin-extras">2.7.1 QR で値を渡す</a><a href="#mode-server">2.7.2 登録前の照会</a><a href="#compliance-server">2.7.3 登録後の確定</a><a href="#network-during-setup">2.7.4 検証の記録</a><a href="#enrollment-security">2.7.5 実運用の設計</a></p>
 
       <h3 id="admin-extras"><span class="num">2.8.1</span>QR から DPC に独自の値を渡す</h3>
       <p>QR には DPC 宛ての値も入れられます。たとえば同じ APK を店舗と本社の両方で使う場合、URL だけではどちらの端末かを区別できません。<code>PROVISIONING_ADMIN_EXTRAS_BUNDLE</code> に入れた値は、Android がそのまま DPC に渡します。</p>
@@ -656,7 +711,7 @@ val serial = intent.getStringExtra(EXTRA_PROVISIONING_SERIAL_NUMBER)</code></pre
       </div>
 
       <h3 id="network-during-setup"><span class="num">2.8.4</span>検証の記録：初期設定中の通信と中断</h3>
-      <p>Android 12 と 16 のどちらでも、Device Owner になる前から DPC 自身が HTTPS で通信できました。現在の通常版は登録後のポリシー同期用に <code>INTERNET</code> 権限と OkHttp 4.12.0 を使います。登録中の照会を試す場合だけ拡張用パッチで Retrofit 3.0.0 を加えます。</p>
+      <p>Android 12 と 16 のどちらでも、Device Owner になる前から DPC 自身が HTTPS で通信できました。この検証では <code>INTERNET</code> 権限と Retrofit を追加しました。課題 1 の DPC は登録時に通信しません。</p>
       <p>拡張例のサーバーは、管理モードを許可するときは HTTP 200 と本文 <code>fully_managed</code>、登録を確定したときは 204、拒否するときは 403 を返します。この取り決めはこのガイド独自のものです。</p>
       <div class="table-wrap"><table aria-label="登録を許可した回の通信記録">
         <thead><tr><th>時刻</th><th>通信</th><th>内容</th><th>図 2-1</th></tr></thead>
@@ -675,7 +730,7 @@ val serial = intent.getStringExtra(EXTRA_PROVISIONING_SERIAL_NUMBER)</code></pre
         <div>
           <p style="margin-top:0">登録の後、管理者の承認がまだ済んでいない場合を試しました。画面の「403」はこのガイドのサーバーが返した値です。この時点で MyDPC はまだ Android に結果を返していません。</p>
           <p>「実習を中断」を押すと <code>RESULT_CANCELED</code> を返します。管理者が承認した後に「もう一度確認」を押すと、登録を確定して <code>RESULT_OK</code> を返します。中断の後に開く画面は、Android と初期設定アプリによって変わります。</p>
-          <p class="small"><a href="https://github.com/YusukeIwaki/mydpc/tree/main/docs/verification/decisions">拡張用パッチと再現手順</a>を適用し、<code>MYDPC_HOLD=1 bun run avd</code> で試せます。</p>
+          <p class="small"><a href="https://github.com/YusukeIwaki/mydpc/tree/main/docs/verification/decisions">検証時のコード差分と記録</a>を参照してください。差分は当時の実装用です。</p>
         </div>
       </div>
 
@@ -760,7 +815,7 @@ lifecycleScope.launch {
       </details>
       <p class="small">別の方法として、Google の <a href="https://developers.google.com/android/management/reference/rest/v1/enterprises.enrollmentTokens">Android Management API</a> には有効期限と 1 回限りの使用を指定できる登録トークンがあります。対応端末を販売店が組織に結び付ける<a href="https://developers.google.com/zero-touch/guides/overview">ゼロタッチ登録</a>もあります。どちらも MyDPC には組み込んでいません。</p>
       <h4>拡張例のサーバー</h4>
-      <p><code>/mode</code> と <code>/complete</code> は、<a href="https://github.com/YusukeIwaki/mydpc/tree/main/docs/verification/decisions">拡張用パッチ</a>を当てた <code>bun run avd</code> でだけ使えます。</p>
+      <p><code>/mode</code> と <code>/complete</code> は、<a href="https://github.com/YusukeIwaki/mydpc/tree/main/docs/verification/decisions">検証用の拡張例</a>に登場する API です。自分で試す場合は、登録前後の 2 つの照会先を別途実装してください。</p>
       <p>拡張例のサーバーは、申請番号が <code>demo-01</code> と一致するかを調べます。登録後の照会では承認待ちも試せます。確定したかどうかはプロセスのメモリーにだけ持ち、申請者の本人確認は行いません。</p>
     </section>
 
@@ -775,7 +830,7 @@ lifecycleScope.launch {
         <li>古い QR を使い、同じ URL から中身の違う新しい APK を配信すると、どこで止まりますか。サーバーを再起動せずに再ビルドだけした場合も考えてください。</li>
         <li>候補が仕事用プロファイルだけのとき、通常版の MyDPC は何を返してどうなりますか。</li>
         <li>同意画面で止めている間に、MyDPC が起動した記録があります。MyDPC はもう端末を管理できますか。</li>
-        <li>ロック画面のメッセージを一度オンにして確認し、オフに戻してください（<a href="#verify">2.5 節</a>）。</li>
+        <li>任意の課題で作ったロック画面のメッセージを一度オンにして確認し、オフに戻してください（<a href="#verify">2.5 節</a>）。</li>
       </ol>
       <details><summary>答え合わせ</summary>
         <p>配信ファイルが変われば ④ の照合で止まります。再ビルドだけなら起動時の APK が配信されるため、古い QR と一致したままです。仕事用プロファイルしか選べないときは、⑥ で <code>RESULT_CANCELED</code> を返し、登録には進みません。同意画面の時点では、④ でインストールを終え、⑤⑥ で管理モードを答えただけです。⑦ の同意を経て ⑧ で登録されるまで、端末は管理できません。</p>

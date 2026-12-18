@@ -1,11 +1,11 @@
     <section id="debug">
       <h2><span class="num">付録A</span>うまくいかないとき</h2>
       <p class="small">第 2 章の QR 登録で困ったときの付録です。第 3 章での同期の失敗は<a href="#policy-errors">3.6 節</a>を参照してください。</p>
-      <p>まず Bun のターミナルを見て、端末を操作した時刻に <code>GET /mydpc.apk</code> が届いているかを確かめます。QR 作成画面での照合でも GET が 1 回届くので、それとは別のリクエストがあるかを見てください。右側の番号は、<a href="#sequence">図 2-1</a> のどこで止まっているかの目安です。</p>
+      <p>まず Bun のターミナルを見て、端末を操作した時刻に <code>GET /mydpc.apk</code> が届いているかを確かめます。QR 作成前の照合でも GET が 1 回届くので、それとは別のリクエストがあるかを見てください。右側の番号は、<a href="#sequence">図 2-1</a> のどこで止まっているかの目安です。</p>
       <details class="trouble" open><summary>6 回タップしてもカメラが開かない<span class="lozenge">① より前</span></summary>
-        <p>「開始」を押す前の最初の画面か、同じ場所をタップしているかを確かめます。普通のカメラアプリや Google レンズで QR を開いても、初期設定の処理には入りません。機種が企業向けの QR 登録に対応しているかも確認してください。起動するとすぐホーム画面になる AVD では、<a href="#avd">MindTheGapps で Google Setup Wizard を追加する方法</a>があります。</p></details>
-      <details class="trouble"><summary>QR 作成画面で配信先の照合に失敗する<span class="lozenge">QR 作成時</span></summary>
-        <p>HTTPS の中継が 3132 につながっているかを確かめます。入力するのは URL のオリジン部分だけです。ログイン画面、トンネルの警告ページ、リダイレクト、期限切れの証明書、古いキャッシュはどれも失敗の原因になります。中継が CORS ヘッダーを消していると、ブラウザーが APK のバイト列を読めません。<a href="#setup">2.3 節</a>のコマンドでも計算してみてください。</p></details>
+        <p>「開始」を押す前の最初の画面か、同じ場所をタップしているかを確かめます。普通のカメラアプリや Google レンズで QR を開いても、初期設定の処理には入りません。機種が企業向けの QR 登録に対応しているかも確認してください。起動するとすぐホーム画面になる AVD では、<a href="#avd">実習用のエミュレーターを起動する方法</a>があります。</p></details>
+      <details class="trouble"><summary>qr.ts で APK の照合に失敗する<span class="lozenge">QR 作成時</span></summary>
+        <p>HTTPS の中継が 3132 につながっているかを確かめます。入力するのは URL のオリジン部分だけです。ログイン画面、トンネルの警告ページ、リダイレクト、期限切れの証明書、古いキャッシュはどれも失敗の原因になります。ビルドし直した場合は apk.ts を再起動し、もう一度 APK を取得します。<a href="#setup">2.3 節</a>のコマンドでも計算してみてください。</p></details>
       <details class="trouble"><summary>端末から GET が届かない<span class="lozenge">③</span></summary>
         <p>PC と端末が別のネットワークにいることがあります。別の端末を同じ Wi-Fi につなぎ、QR の URL を開いてみます。名前解決、証明書、ゲスト Wi-Fi の認証画面、中継の有効期限を確かめてください。ブラウザーでの認証が必要な Wi-Fi は初期設定中には使えません。</p></details>
       <details class="trouble"><summary>GET は届いたのにインストールに失敗する<span class="lozenge">④</span></summary>

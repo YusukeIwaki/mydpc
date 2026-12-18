@@ -1,0 +1,4 @@
+interface:
+  display_name: "MyDPC 実習"
+  short_description: "Android の管理アプリと APK 配信サーバーを一段ずつ自作する"
+  default_prompt: "$mydpc-lab で第2章の最初の実習を始めてください。"
