@@ -380,7 +380,6 @@ pre.policy-example{padding-right:var(--ds-space-200)}
 .verdicts [data-state=stop] .lozenge{background:var(--ds-background-danger);color:var(--ds-text-danger)}
 .verdicts [data-state=pending] .lozenge{background:var(--ds-background-warning);color:var(--ds-text-warning)}
 
-footer{margin-top:var(--ds-space-800);padding-top:var(--ds-space-300);border-top:1px solid var(--ds-border);font-size:14px;color:var(--ds-text-subtlest)}
 
 /* 画像の拡大表示 */
 dialog{border:0;padding:0;background:transparent;max-width:none;max-height:none}
