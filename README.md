@@ -7,7 +7,11 @@
 | [第 1 章](https://mydpc.vercel.app/chapter-1.html) | アプリの権限と端末の管理権限の違いを考えます。準備は不要です。 |
 | [第 2 章](https://mydpc.vercel.app/chapter-2.html#setup) | Kotlin で DPC、Bun で APK 配信サーバーと QR 作成ツールを作り、Device Owner として登録します。 |
 | [第 3 章](https://mydpc.vercel.app/chapter-3.html) | ポリシー配信 API と同期ボタンを追加し、`server/policy.json` を直接編集してカメラの禁止と解除を試します。 |
-| [第 4 章（構成案）](https://mydpc.vercel.app/chapter-4.html) | 端末から適用結果を報告する仕組みを考えます。 |
+| [第 4 章](https://mydpc.vercel.app/chapter-4.html#reporting) | 端末で読み戻した値を Bun に報告します。通信が切れたら、設定を変えずに報告だけを再送します。 |
+| [第 5 章](https://mydpc.vercel.app/chapter-5.html#apps) | 別の Android アプリを作り、MyDPC からインストールします。削除を禁止したまま更新できるか試します。 |
+| [第 6 章](https://mydpc.vercel.app/chapter-6.html#kiosk) | 従業員用の設定制限と、お客様用のキオスクを試します。PC から解除できることも確認します。 |
+| [第 7 章](https://mydpc.vercel.app/chapter-7.html#push) | 紛失した端末を想定し、FCM の合図でロックを依頼します。同じ指示が二度届いたらどうなるか確かめます。 |
+| [第 8 章](https://mydpc.vercel.app/chapter-8.html#self-update) | 在庫アプリを開いたまま、MyDPC 自身を更新します。新版から本社へ届いた報告と端末の版を照合します。 |
 
 ## 教材をローカルで読む
 
@@ -47,7 +51,7 @@ cp -n .agents/skills/mydpc-lab/scripts/package.json .
 
 > $mydpc-lab 第 2 章 2.3 の課題 1 を始めよう。まず端末の管理状態を表示する Android アプリを作り、登録前の 2 つの値を予想してから確認したいです。
 
-スキルを認識しない場合は `.agents/skills/mydpc-lab/SKILL.md` を読むように指定してください。実習の `android/` と `server/` はこのフォルダーに自分で作ります。第 3 章でも同じアプリと署名鍵を使います。
+スキルを認識しない場合は `.agents/skills/mydpc-lab/SKILL.md` を読むように指定してください。実習の `android/` と `server/` はこのフォルダーに自分で作ります。第 8 章まで同じアプリと署名鍵を使います。第 6 章以降は一時 AVD で進めます。第 7〜8 章で実際のプッシュを試すには、検証用 Firebase プロジェクトと Google Cloud CLI も用意します。
 
 **初期化してよい、管理権限のある検証専用機を使ってください。** 初期化するとデータが消えます。サーバーを止めても管理状態と制限は残ります。[制限の解除](https://mydpc.vercel.app/chapter-3.html#policy-reset)と[後片付け](https://mydpc.vercel.app/appendix-a.html#cleanup)まで進めてください。
 
@@ -61,14 +65,14 @@ Astro と MDX を使っています。[src/content/](src/content/) の 1 ファ�
 
 ### 章を追加する
 
-たとえば `src/content/chapter-5.mdx` を次のように作ると、`/chapter-5.html` が生成されます。
+たとえば `src/content/chapter-9.mdx` を次のように作ると、`/chapter-9.html` が生成されます。
 
 ```mdx
 ---
 title: "アプリを配布する"
 description: "管理下の端末にアプリを配布します。"
-order: 41
-number: "5"
+order: 85
+number: "9"
 anchor: "distribution"
 ---
 
@@ -90,11 +94,11 @@ anchor: "distribution"
 </Callout>
 ```
 
-章のタイトルと番号はファイル先頭の設定から、節番号とサイドメニューは本文の `##` 見出しから生成されます。上の例では「5.1 配布の流れ」へのリンクが `chapter-5.html#distribution-1` になります。
+章のタイトルと番号はファイル先頭の設定から、節番号とサイドメニューは本文の `##` 見出しから生成されます。上の例では「9.1 配布の流れ」へのリンクが `chapter-9.html#distribution-1` になります。
 
-- `order` の昇順でサイドメニューと前後のリンクが並びます。第 4 章は 40、「今後の章」は 50 です。長い章名は `label`（サイドメニュー）と `nav`（前後のリンク）で短縮できます。
+- `order` の昇順でサイドメニューと前後のリンクが並びます。第 8 章は 80、「実習の確認ポイント」は 90 です。長い章名は `label`（サイドメニュー）と `nav`（前後のリンク）で短縮できます。
 - `anchor` は章ごとに異なる英数字とハイフンで指定します。公開済みの見出しを変更するときは [旧 URL の対応表](src/lib/legacy-headings.json)に該当する見出しがあれば、キーも変更してリンク先を保ってください。
-- [トップページ](src/content/index.mdx)の章紹介と[今後の章](src/content/roadmap.mdx)も更新します。
+- [トップページ](src/content/index.mdx)の章紹介と[実習の確認ポイント](src/content/roadmap.mdx)も更新します。
 
 ### 本文で使える部品
 

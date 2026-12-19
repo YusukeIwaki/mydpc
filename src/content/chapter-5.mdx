@@ -1,0 +1,218 @@
+---
+title: "店舗に在庫アプリを配布する"
+description: "Bun で配布する APK を選び、Device Owner から PackageInstaller にインストールと更新を依頼します。"
+number: "5"
+order: 50
+anchor: "apps"
+---
+
+棚卸しの前日に、バーコードを二重に数えてしまう不具合が見つかりました。修正版を用意しても、店舗ごとに従業員がインストールするのを待っていては、明日の集計にどちらの版が使われるか分かりません。
+
+今回は本社が配布する版を決め、端末の MyDPC で「在庫アプリを確認」を押すと、その版が入るようにします。最初はボタンで試します。[第 7 章](chapter-7.html#push)で、画面を開かずに処理を始める方法を学びます。
+
+<Figure ref="5-1" caption="本社で 1 つの APK を公開し、必要な端末だけが取りに来る。">
+  <div class="roles">
+    <div class="actor"><img src="/images/server.png" alt="" /><b>本社の配布先</b><span>修正版は版 2</span></div>
+    <div class="actor"><img src="/images/device.png" alt="" /><b>店舗 A　版 1</b><span>APK を取得して更新する</span></div>
+    <div class="actor"><img src="/images/device.png" alt="" /><b>店舗 B　版 2</b><span>版の確認だけで終了する</span></div>
+  </div>
+</Figure>
+
+## 配布する APK を作る
+
+第 2 章で配信した APK は MyDPC でした。今回は MyDPC が配布する側です。違いが分かるよう、別のアプリを作りましょう。
+
+Android Studio で実習ルートに `stock/` を作ります。アプリケーション ID は `dev.stock`、`versionCode` は `1`。ランチャーから起動できて、画面の中央に次の値を表示するだけで十分です。第 6 章でこの画面を使います。
+
+```kotlin
+val info = packageManager.getPackageInfo(packageName, 0)
+val label = "在庫アプリ 版 " + info.longVersionCode
+```
+
+この実習では両アプリを同じ PC の同じデバッグ鍵で署名します。本社で署名した APK だけを受け入れる例です。配布するのは自分で作った単体 APK に限ります。
+
+```sh copy
+# 実習ルートで実行
+(cd stock && ./gradlew :app:assembleDebug)
+mkdir -p server/apps
+cp stock/app/build/outputs/apk/debug/app-debug.apk server/apps/stock.apk
+echo 1 > server/apps/stock.version
+```
+
+まだ `adb install` は使いません。`adb shell pm path dev.stock` で何も表示されない状態から始めます。
+
+## 版を先に問い合わせる
+
+毎回 APK をダウンロードしてから同じ版だと気付くのはもったいないですね。先に版とハッシュ値だけを返しましょう。
+
+[第 4 章](chapter-4.html#report-api)の `lesson.ts` に、次の分岐を足します。認証の後、最後の 404 より前です。`createHash` は `node:crypto` から import します。
+
+```ts
+const app = /^\/apps\/(stock|dpc)\.(json|apk)$/.exec(path)
+if (app && req.method === "GET") {
+  const name = app[1]
+  const base = import.meta.dir + "/apps/" + name
+  const apk = Bun.file(base + ".apk")
+  const version = Bun.file(base + ".version")
+  if (!await apk.exists() || !await version.exists()) {
+    return new Response(null, { status: 404 })
+  }
+  if (app[2] === "apk") {
+    return new Response(apk, {
+      headers: { "Content-Type": "application/vnd.android.package-archive" }
+    })
+  }
+  const versionCode = Number(await version.text())
+  const sha256 = createHash("sha256").update(await apk.bytes()).digest("hex")
+  return Response.json({ versionCode, sha256 })
+}
+```
+
+`dpc` は第 8 章用です。ファイルの名前はサーバー側でこの 2 種類に限定します。`bun lesson.ts` を再起動して接続コードを更新します。以下は実習ルートで、[4.4 節](chapter-4.html#report-api)の `BASE` と `AUTH` を使います。
+
+```sh copy
+curl -fsS -H "$AUTH" "$BASE/apps/stock.json"
+curl -fsS -H "$AUTH" "$BASE/apps/stock.apk" -o /tmp/stock-check.apk
+shasum -a 256 /tmp/stock-check.apk
+cmp server/apps/stock.apk /tmp/stock-check.apk
+```
+
+JSON に `versionCode: 1` があり、ハッシュ値が一致し、`cmp` が無言なら先へ進みます。第 2 章の QR 用の Base64url と違い、今回は 64 桁の 16 進表記です。
+
+## インストールの前に照合する
+
+MyDPC の Manifest で、`application` の外に次の宣言を加えます。在庫アプリの版を調べるために、[パッケージの可視性](https://developer.android.com/training/package-visibility/declaring)を指定します。
+
+```xml
+<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+<queries>
+    <package android:name="dev.stock" />
+</queries>
+```
+
+MyDPC に「在庫アプリを確認」ボタンを作り、画面の外でも使える `Context.install(kind: String)` を呼びます。通信とファイル操作はバックグラウンドで行います。まず、次の順番で分岐を作りましょう。
+
+1. `kind` が `"stock"` なら対象は `"dev.stock"`、`"dpc"` なら `packageName`。それ以外は中止します。Device Owner かどうかも確かめます。
+2. `http("/apps/$kind.json")` の結果を JSON にし、端末の `longVersionCode` と比べます。`NameNotFoundException` の場合だけ未導入として扱います。同じ版か端末のほうが新しければここで終了です。
+3. `http("/apps/$kind.apk")` で取得したバイト列をアプリ専用の `cacheDir` に保存します。実習の小さい APK だけをメモリーで扱います。大きいファイルはストリームで処理します。
+
+```kotlin
+val hash = MessageDigest.getInstance("SHA-256")
+    .digest(bytes).joinToString("") { "%02x".format(it) }
+check(hash == meta.getString("sha256"))
+val flags = PackageManager.GET_SIGNING_CERTIFICATES
+val apkInfo = checkNotNull(packageManager.getPackageArchiveInfo(file.path, flags))
+check(apkInfo.packageName == target)
+check(apkInfo.longVersionCode == meta.getLong("versionCode"))
+val own = packageManager.getPackageInfo(packageName, flags)
+check(apkInfo.signingInfo!!.apkContentsSigners.single() ==
+      own.signingInfo!!.apkContentsSigners.single())
+```
+
+`meta` は配布情報、`bytes` は取得した APK、`file` はその保存先、`target` は手順 1 で決めたパッケージ名です。この比較は署名者が 1 人で、鍵を変更しない実習用です。照合に失敗したら、その理由を表示して終了します。
+
+<Expand title="試してみよう　ファイル名だけが正しかったら？">
+
+`stock.version` に 2 と書き、APK は版 1 のままにします。ハッシュは一致しても、APK 内の版と配布情報が違うので止まります。1 に戻してください。実運用では版ごとにファイルを分け、準備が済んでから参照先を切り替えます。
+
+</Expand>
+
+## Android にインストールを依頼する
+
+ここで一度、何を成功と呼ぶか考えましょう。APK の取得に成功しても、まだ在庫アプリのアイコンはありません。
+
+<FigureFrame ref="5-2" caption="APK の取得とインストールの完了は別の段階">
+  <div class="scroll">
+    <svg viewBox="0 0 780 426" role="img" aria-label="APK の取得とインストールの完了は別の段階。1 MyDPC から Bun へ GET /apps/stock.json。2 Bun から MyDPC へ 版 2 と SHA-256。3 MyDPC から Bun へ 古い版のときだけ APK を要求。4 Bun から MyDPC へ stock.apk。5 MyDPC から PackageInstaller へ 照合した APK を書き込み、commit。6 PackageInstaller から MyDPC へ ResultReceiver に結果を返す">
+      <rect x="12" y="6" width="196" height="40" rx="8" class="b-pc" />
+      <text x="110" y="31" text-anchor="middle" class="t tb" font-size="15">Bun</text>
+      <path class="life" d="M110 46 V414" />
+      <rect x="292" y="6" width="196" height="40" rx="8" class="b-dpc" />
+      <text x="390" y="31" text-anchor="middle" class="t tb" font-size="15">MyDPC</text>
+      <path class="life" d="M390 46 V414" />
+      <rect x="572" y="6" width="196" height="40" rx="8" class="b-mp" />
+      <text x="670" y="31" text-anchor="middle" class="t tb" font-size="15">PackageInstaller</text>
+      <path class="life" d="M670 46 V414" />
+      <path d="M390 96 H110" class="ln ret" marker-end="url(#ah)" />
+      <circle cx="390" cy="96" r="11" fill="#1868db" />
+      <text x="390" y="100" fill="white" text-anchor="middle" font-size="12">1</text>
+      <text x="250" y="86" class="t halo" text-anchor="middle" font-size="14">GET /apps/stock.json</text>
+      <path d="M110 152 H390" class="ln" marker-end="url(#ah)" />
+      <circle cx="110" cy="152" r="11" fill="#1868db" />
+      <text x="110" y="156" fill="white" text-anchor="middle" font-size="12">2</text>
+      <text x="250" y="142" class="t halo" text-anchor="middle" font-size="14">版 2 と SHA-256</text>
+      <path d="M390 208 H110" class="ln ret" marker-end="url(#ah)" />
+      <circle cx="390" cy="208" r="11" fill="#1868db" />
+      <text x="390" y="212" fill="white" text-anchor="middle" font-size="12">3</text>
+      <text x="250" y="198" class="t halo" text-anchor="middle" font-size="14">古い版のときだけ APK を要求</text>
+      <path d="M110 264 H390" class="ln" marker-end="url(#ah)" />
+      <circle cx="110" cy="264" r="11" fill="#1868db" />
+      <text x="110" y="268" fill="white" text-anchor="middle" font-size="12">4</text>
+      <text x="250" y="254" class="t halo" text-anchor="middle" font-size="14">stock.apk</text>
+      <path d="M390 320 H670" class="ln" marker-end="url(#ah)" />
+      <circle cx="390" cy="320" r="11" fill="#1868db" />
+      <text x="390" y="324" fill="white" text-anchor="middle" font-size="12">5</text>
+      <text x="530" y="310" class="t halo" text-anchor="middle" font-size="14">照合した APK を書き込み、commit</text>
+      <path d="M670 376 H390" class="ln ret" marker-end="url(#ah)" />
+      <circle cx="670" cy="376" r="11" fill="#1868db" />
+      <text x="670" y="380" fill="white" text-anchor="middle" font-size="12">6</text>
+      <text x="530" y="366" class="t halo" text-anchor="middle" font-size="14">ResultReceiver に結果を返す</text>
+    </svg>
+  </div>
+</FigureFrame>
+
+まず MyDPC の `application` の中に `<receiver android:name=".ResultReceiver" android:exported="false" />` を追加し、結果を受け取るクラスも**同じビルドで**用意します。
+
+```kotlin
+class ResultReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, -99)
+        Log.i("MyDPC", "install status=$status")
+    }
+}
+```
+
+照合したファイルを [PackageInstaller のセッション](https://developer.android.com/reference/android/content/pm/PackageInstaller.Session)に書きます。次は `install` の続きです。
+
+```kotlin
+val installer = packageManager.packageInstaller
+val params = PackageInstaller.SessionParams(
+    PackageInstaller.SessionParams.MODE_FULL_INSTALL
+).apply { setAppPackageName(target) }
+val sessionId = installer.createSession(params)
+val callback = PendingIntent.getBroadcast(
+    this, sessionId, Intent(this, ResultReceiver::class.java),
+    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
+)
+installer.openSession(sessionId).use { session ->
+    session.openWrite("base.apk", 0, file.length()).use { out ->
+        file.inputStream().use { it.copyTo(out) }
+        session.fsync(out)
+    }
+    session.commit(callback.intentSender)
+}
+```
+
+`commit` の前に出力を閉じるのがポイントです。書き込みに失敗したセッションは `abandonSession(sessionId)` で破棄します。Android が結果を書き込むので、戻り先は明示した Receiver に限定して `FLAG_MUTABLE` を使います。
+
+[第 3 章と同じ手順](chapter-3.html#policy-sync)で **MyDPC だけ**を `adb install -r` で差し替えます。接続先を保存して「在庫アプリを確認」を押します。
+
+```sh copy
+adb logcat -d -s MyDPC:I
+adb shell dumpsys package dev.stock | grep versionCode
+```
+
+`STATUS_SUCCESS` は 0 です。`STATUS_PENDING_USER_ACTION` ならそこで止め、`adb shell dpm list-owners` で管理状態を確認します。[完全管理端末の管理アプリ](https://developer.android.com/work/dpc/dedicated-devices/cookbook)なら利用者の確認操作を省けます。端末のランチャーから在庫アプリを開き、版 1 を確認しましょう。
+
+## 削除を禁止したまま更新できるか
+
+従業員が誤って在庫アプリを削除できないようにします。MyDPC に禁止と解除の 2 つの操作を用意してください。
+
+```kotlin
+dpm.setUninstallBlocked(admin, "dev.stock", blocked)
+val actual = dpm.isUninstallBlocked(admin, "dev.stock")
+```
+
+`true` を読み戻したら、`stock` の `versionCode` を 2 にして 5.1 節のビルドとコピーをやり直します。`stock.version` も 2 にします。Bun は要求ごとにファイルを読むので再起動は不要です。
+
+もう一度 MyDPC のボタンを押します。削除を禁止したままでも、在庫アプリが版 2 になります。さらに押すと、Bun に来る要求は配布情報の GET だけです。最後に `blocked = false` で解除し、読み戻します。**在庫アプリは入れたまま**[第 6 章](chapter-6.html#kiosk)に進みます。

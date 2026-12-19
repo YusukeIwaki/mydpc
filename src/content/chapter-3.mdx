@@ -40,7 +40,7 @@ import PolicyDemo from "../components/PolicyDemo.astro";
 
 ここまで見てきたように、端末がサーバーに問い合わせて管理ポリシーを取りに行く方式を **Pull 型**と呼びます。この章では「ポリシーを同期」ボタンを押すと、端末が問い合わせを始めます。
 
-では、紛失した端末をすぐに初期化したいときはどうでしょう。拾った人が同期ボタンを押すまで使えてしまっては困ります。そこで、[後の章](roadmap.html#roadmap)では Firebase Cloud Messaging（FCM）の**プッシュ**を使い、サーバーから端末に「今すぐ指示を取りに来て」と知らせる方法を扱います。端末が圏外にあるときなどは、[プッシュがすぐに届かないこともあります](https://firebase.google.com/docs/cloud-messaging/customize-messages/setting-message-lifespan?hl=ja)。
+では、紛失した端末をすぐにロックしたいときはどうでしょう。拾った人が同期ボタンを押すまで使えてしまっては困ります。そこで、[第 7 章](chapter-7.html#push)では Firebase Cloud Messaging（FCM）の**プッシュ**を使い、サーバーから端末に「今すぐ指示を取りに来て」と知らせる方法を扱います。端末が圏外にあるときなどは、[プッシュがすぐに届かないこともあります](https://firebase.google.com/docs/cloud-messaging/customize-messages/setting-message-lifespan?hl=ja)。
 
 まずはシンプルな Pull 型で、端末が管理ポリシーを取得し、Android に適用するまでの基本を押さえましょう。
 
@@ -226,7 +226,7 @@ Content-Type: application/json
 
 ### 画面を開いていないときにも、同じ同期処理を使うには？
 
-今はボタンを押すと同期が始まります。後の章で FCM のプッシュを受け取ったときにも、取得する JSON や Android に反映する手順は同じです。そこで、**同期を始めるきっかけ、同期処理、結果の見せ方**を分けて設計してみましょう。
+今はボタンを押すと同期が始まります。将来、FCM のプッシュでもこの同期を始めるなら、取得する JSON や Android に反映する手順は同じです。そこで、**同期を始めるきっかけ、同期処理、結果の見せ方**を分けて設計してみましょう。
 
 <FigureFrame ref="3-3" caption="設計例　同期する処理は 1 つ、呼び出し元と表示先は 2 通り">
   <svg aria-hidden="true" width="0" height="0" style="position:absolute;width:0;height:0">
@@ -585,4 +585,4 @@ internal class DevicePolicyApplier(context: Context) {
 
 </Expand>
 
-次の[第 4 章（構成案）](chapter-4.html#reporting)では、端末から何を伝えるか、同期中にどんなエラーが起きるかを考え、項目ごとにステータスを更新する API を設計します。
+次の[第 4 章](chapter-4.html#reporting)では、端末から何を伝えるか、同期中にどんなエラーが起きるかを考え、項目ごとの適用結果を本社へ送ります。

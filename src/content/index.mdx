@@ -32,9 +32,25 @@ Activity、Intent、BroadcastReceiver、権限といった Android アプリの�
 
    PC で設定ファイルを編集し、検証端末の MyDPC で「ポリシーを同期」を押します。保存しただけのときと同期した後の違いを確認します。
 
-1. **[第 4 章　端末ごとのポリシーステータスを更新する](chapter-4.html#reporting) <Badge type="inprogress">構成案</Badge>**
+1. **[第 4 章　ポリシーの適用結果を本社へ返す](chapter-4.html#reporting)**
 
-   端末から伝える情報とエラーの種類を考え、ポリシーの項目ごとに状態を表す JSON と更新 API を設計します。
+   端末で読み戻した値を Bun に報告します。通信が切れたら、設定を変えずに報告だけを再送します。
+
+1. **[第 5 章　店舗に在庫アプリを配布する](chapter-5.html#apps)**
+
+   別の Android アプリを作り、MyDPC からインストールします。削除を禁止したまま更新できるか試します。
+
+1. **[第 6 章　在庫アプリだけを使える端末にする](chapter-6.html#kiosk)**
+
+   従業員用の設定制限と、お客様用のキオスクを試します。PC から解除できることも確認します。
+
+1. **[第 7 章　プッシュで端末に指示を届ける](chapter-7.html#push)**
+
+   紛失した端末を想定し、FCM の合図でロックを依頼します。同じ指示が二度届いたらどうなるか確かめます。
+
+1. **[第 8 章　エンドユーザにわからないうちに DPC を更新する](chapter-8.html#self-update)**
+
+   在庫アプリを開いたまま、MyDPC 自身を更新します。新版から本社へ届いた報告と端末の版を照合します。
 
 </Steps>
 
@@ -46,4 +62,6 @@ Activity、Intent、BroadcastReceiver、権限といった Android アプリの�
 
 </Callout>
 
-登録で止まったら[付録 A](appendix-a.html#debug)、Android 側のソースコードを調べるときは[付録 C](appendix-c.html#sources)を参照してください。第 5 章以降の計画は[今後の章](roadmap.html#roadmap)にまとめています。
+登録で止まったら[付録 A](appendix-a.html#debug)、Android 側のソースコードを調べるときは[付録 C](appendix-c.html#sources)を参照してください。
+
+実習を途中から再開するときは、[章ごとの確認ポイント](roadmap.html#roadmap)で、手元の端末にどこまで実装したかを確認できます。

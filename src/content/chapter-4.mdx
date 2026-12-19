@@ -1,9 +1,9 @@
 ---
 title: "端末ごとのポリシーステータスを更新する"
-description: "同期時のエラーを整理し、端末ごとのポリシーステータスを更新する API を設計する章の構成案です。"
+description: "端末で読み戻したポリシーを Bun に報告し、適用と報告の失敗を切り分けます。"
 order: 40
 nav: "第4章 端末の状態を更新する"
-label: "ポリシーステータスの更新（案）"
+label: "ポリシーステータスの更新"
 number: "4"
 anchor: "reporting"
 legacy: ["report-demo", "report-retry"]
@@ -13,7 +13,15 @@ import ReportDemo from "../components/ReportDemo.astro";
 
 本社が棚卸しのためにカメラを許可し、同時にパスワードの複雑さを「高」に変更しました。店舗の端末に「同期に失敗しました」と出たら、カメラも使えないのでしょうか。
 
-<Badge type="inprogress">構成案</Badge> ステータスの形式は仮案です。更新 API と MyDPC からの送信処理は今後の実習で実装します。
+本社の PC で `policy.json` を開いても、書いてあるのは「こうしてほしい」という希望だけです。店内の 1 台が昨日から圏外だったらどうでしょう。第 3 章で端末の画面に表示した値を、本社からも読めるようにしましょう。
+
+<Figure ref="4-1" caption="本社の希望と、端末で確認できた状態は違う。">
+  <div class="roles">
+    <div class="actor"><img src="/images/admin.png" alt="" /><b>本社　10 時</b><span>「撮影を許可」に変更した</span></div>
+    <div class="actor"><img src="/images/server.png" alt="" /><b>管理サーバー</b><span>最後の報告は 9 時の「禁止」</span></div>
+    <div class="actor"><img src="/images/device.png" alt="" /><b>店舗　10 時</b><span>圏外のまま。今の状態は未確認</span></div>
+  </div>
+</Figure>
 
 ## 端末はサーバーに何を伝えるべきか？
 
@@ -44,7 +52,7 @@ import ReportDemo from "../components/ReportDemo.astro";
 
 カメラの許可は確認できたものの、パスワードの設定は拒否され、現在の要求水準も読み戻せなかったとします。これを次のような JSON で表してみます。
 
-```json title="ポリシーステータスの例（仮案）"
+```json title="一部を確認できなかった例"
 {
   "camera": {
     "status": "enabled",
@@ -57,24 +65,197 @@ import ReportDemo from "../components/ReportDemo.astro";
 }
 ```
 
-`status` は端末で確認できた状態、`appliedAt` は適用時刻、`errors` はその項目で起きたエラーです。現在の値が分からない場合を、仮に文字列 `"undefined"` で表します。
+`status` は端末で確認できた状態、`appliedAt` は適用時刻、`errors` はその項目で起きたエラーです。現在の値が分からない場合を、文字列 `"undefined"` で表します。
+
+成功時も `errors` を空配列で残すと比較しやすくなります。カメラの値に注意してください。`disableCamera: true` を適用したら、カメラの状態は `"disabled"` です。パスワードは端末に要求している水準を `none / low / medium / high` で報告します。従業員が設定した暗証番号は送りません。
 
 ## lesson.ts で端末ごとのステータスを更新する
 
-[3.4 節](chapter-3.html#policy-flip)で作った `lesson.ts` に、次の API を追加します。
+まずは PC だけで送受信を試します。第 3 章の `server/lesson.ts` を開き、`GET /policy` と同じ接続コードで次の 2 つも認証します。
 
-```http
-PUT /:device_uuid/policyStatus
+| リクエスト | 本社で何をするか |
+| --- | --- |
+| `PUT /端末ID/policyStatus` | その端末の前回の報告を今回の内容で置き換える。成功は本文なしの 204 |
+| `GET /端末ID/policyStatus` | 最後の報告を返す。未報告なら 404 |
+
+PUT は、指定した場所の内容を丸ごと入れ替える HTTP メソッドです。同じ報告を 2 回送っても 2 件にはなりません。
+
+### サーバーに保存場所を作る
+
+`Bun.serve` の外に `const reports = new Map<string, unknown>()` を置きます。第 3 章で「パスが `/policy` 以外なら 404」「GET 以外なら 405」としていた判定を、各経路の中に移してください。共通の認証を済ませてから分岐します。
+
+```ts
+const path = new URL(req.url).pathname
+const match = /^\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})\/policyStatus$/.exec(path)
+if (match) {
+  const id = match[1]
+  if (req.method === "GET") {
+    return reports.has(id)
+      ? Response.json(reports.get(id))
+      : new Response(null, { status: 404 })
+  }
+  if (req.method !== "PUT") return new Response(null, { status: 405 })
+  const body = await req.json().catch(() => null)
+  if (!body || !body.camera?.status || !body.passwordComplexity?.status) {
+    return new Response(null, { status: 400 })
+  }
+  reports.set(id, body)
+  console.log("報告", id, body)
+  return new Response(null, { status: 204 })
+}
 ```
 
-`:device_uuid` に端末の UUID を指定し、本文に 4.3 節の JSON を送ります。まずは `curl` で同じ端末に異なる値を 2 回送り、その端末のステータスが新しい内容に置き換わることを確認します。
+`req` は `async fetch(req)` の引数です。`await req.json()` を使うため、`fetch` に `async` を付けます。以降も `lesson.ts` に経路を足します。未対応のパスを 404 にするのは最後です。実習では端末 1 台と本社の PC で接続コードを共有します。実運用では認証した端末と書き込める ID をサーバーで対応付けます。
+
+### 報告を 2 回送る
+
+`server/` で `bun lesson.ts` を起動し直します。別のターミナルで、次の `CODE` を今回表示された接続コードに置き換えます。以下のシェル変数はこのターミナルで使い続けます。
+
+```sh copy
+CODE=ここを置き換える
+BASE=http://127.0.0.1:3135
+AUTH="Authorization: Bearer $CODE"
+ID=$(bun -e 'console.log(crypto.randomUUID())')
+URL="$BASE/$ID/policyStatus"
+curl -i -H "$AUTH" "$URL"
+```
+
+最初は 404 です。次はカメラの禁止と解除を続けて報告します。
+
+```sh copy
+for state in disabled enabled; do
+  curl -i -X PUT -H "$AUTH" -H 'Content-Type: application/json' \
+    -d "{\"camera\":{\"status\":\"$state\",\"errors\":[]},\"passwordComplexity\":{\"status\":\"none\",\"errors\":[]}}" "$URL"
+done
+curl -fsS -H "$AUTH" "$URL"
+```
+
+204 が 2 回、最後に `enabled` が 1 件返れば成功です。メモリーに置いた報告は再起動で消えます。再起動のたびに `CODE` と `AUTH`、端末側の接続コードも更新してください。
 
 ## MyDPC からステータスを更新する
 
-第 3 章の同期処理に、項目ごとの読み戻し結果とエラーから JSON を組み立て、4.4 節の API を呼ぶ処理を加えます。カメラだけ適用できた場合も、本社から両方の状態を見分けられるか確かめます。
+<FigureFrame ref="4-2" caption="設定を受け取ってから結果を報告するまで">
+  <div class="scroll">
+    <svg viewBox="0 0 780 426" role="img" aria-label="設定を受け取ってから結果を報告するまで。1 MyDPC から Bun へ GET /policy。2 Bun から MyDPC へ 本社で決めた 2 項目。3 MyDPC から Android へ 設定を依頼。4 Android から MyDPC へ 現在の設定を読み戻す。5 MyDPC から Bun へ PUT で読み戻した値を報告。6 Bun から MyDPC へ 204 を受けて送信待ちを消す">
+      <rect x="12" y="6" width="196" height="40" rx="8" class="b-pc" />
+      <text x="110" y="31" text-anchor="middle" class="t tb" font-size="15">Bun</text>
+      <path class="life" d="M110 46 V414" />
+      <rect x="292" y="6" width="196" height="40" rx="8" class="b-dpc" />
+      <text x="390" y="31" text-anchor="middle" class="t tb" font-size="15">MyDPC</text>
+      <path class="life" d="M390 46 V414" />
+      <rect x="572" y="6" width="196" height="40" rx="8" class="b-mp" />
+      <text x="670" y="31" text-anchor="middle" class="t tb" font-size="15">Android</text>
+      <path class="life" d="M670 46 V414" />
+      <path d="M390 96 H110" class="ln ret" marker-end="url(#ah)" />
+      <circle cx="390" cy="96" r="11" fill="#1868db" />
+      <text x="390" y="100" fill="white" text-anchor="middle" font-size="12">1</text>
+      <text x="250" y="86" class="t halo" text-anchor="middle" font-size="14">GET /policy</text>
+      <path d="M110 152 H390" class="ln" marker-end="url(#ah)" />
+      <circle cx="110" cy="152" r="11" fill="#1868db" />
+      <text x="110" y="156" fill="white" text-anchor="middle" font-size="12">2</text>
+      <text x="250" y="142" class="t halo" text-anchor="middle" font-size="14">本社で決めた 2 項目</text>
+      <path d="M390 208 H670" class="ln" marker-end="url(#ah)" />
+      <circle cx="390" cy="208" r="11" fill="#1868db" />
+      <text x="390" y="212" fill="white" text-anchor="middle" font-size="12">3</text>
+      <text x="530" y="198" class="t halo" text-anchor="middle" font-size="14">設定を依頼</text>
+      <path d="M670 264 H390" class="ln ret" marker-end="url(#ah)" />
+      <circle cx="670" cy="264" r="11" fill="#1868db" />
+      <text x="670" y="268" fill="white" text-anchor="middle" font-size="12">4</text>
+      <text x="530" y="254" class="t halo" text-anchor="middle" font-size="14">現在の設定を読み戻す</text>
+      <path d="M390 320 H110" class="ln ret" marker-end="url(#ah)" />
+      <circle cx="390" cy="320" r="11" fill="#1868db" />
+      <text x="390" y="324" fill="white" text-anchor="middle" font-size="12">5</text>
+      <text x="250" y="310" class="t halo" text-anchor="middle" font-size="14">PUT で読み戻した値を報告</text>
+      <path d="M110 376 H390" class="ln" marker-end="url(#ah)" />
+      <circle cx="110" cy="376" r="11" fill="#1868db" />
+      <text x="110" y="380" fill="white" text-anchor="middle" font-size="12">6</text>
+      <text x="250" y="366" class="t halo" text-anchor="middle" font-size="14">204 を受けて送信待ちを消す</text>
+    </svg>
+  </div>
+</FigureFrame>
+
+### 通信の往復を作る
+
+端末ごとに一度だけ UUID を作ります。毎回作ると、同期するたびに本社の端末が増えてしまいます。画面に ID を表示し、PC の `ID` もこの値に替えましょう。
+
+第 3 章の HTTPS 通信を、次の 2 つの呼び方ができるようにまとめます。以降の章でもこの名前を使います。接続先と接続コードは画面を閉じた後も使えるようアプリ専用に保存します。ログには出しません。
+
+- `http(path)` は GET して `ByteArray` を返す。JSON なら `JSONObject(String(http(path)))` で読む。
+- `http(path, body)` は JSON 文字列を PUT する。204 なら空のバイト列を返す。
+
+`HttpsURLConnection` の認証、タイムアウト、転送禁止はそのままにして、`responseCode` を読む**前**に書き込みます。通信は UI スレッドの外で行います。
+
+```kotlin
+if (body != null) {
+    connection.requestMethod = "PUT"
+    connection.doOutput = true
+    connection.setRequestProperty("Content-Type", "application/json")
+    connection.outputStream.use { it.write(body.toByteArray()) }
+}
+val code = connection.responseCode
+check(code in 200..299) { "HTTP $code" }
+```
+
+### 端末の ID を次の起動に引き継ぐ
+
+以降の章では、次のように `Context` から値を取り出せるようにしておきます。初回の ID は MainActivity で確定させます。テストのたびにアプリのデータを消すと、別の端末として扱われる点に注意してください。
+
+```kotlin
+val Context.prefs get() = getSharedPreferences("lab", Context.MODE_PRIVATE)
+val Context.id: String
+    get() = prefs.getString("id", null) ?: UUID.randomUUID().toString().also {
+        check(prefs.edit().putString("id", it).commit())
+    }
+```
+
+### 設定を読み戻す
+
+第 3 章の設定処理を、カメラとパスワードで別々に呼べるようにします。片方で失敗しても、もう一方と読み戻しは試します。例えばカメラの 1 項目はこう書けます。
+
+```kotlin
+val item = JSONObject()
+val errors = JSONArray()
+try {
+    dpm.setCameraDisabled(admin, disableCamera)
+    item.put("appliedAt", Instant.now().toString())
+} catch (e: SecurityException) {
+    errors.put("device_rejected")
+}
+val actual = try {
+    if (dpm.getCameraDisabled(admin)) "disabled" else "enabled"
+} catch (e: SecurityException) {
+    errors.put("readback_failed")
+    "undefined"
+}
+item.put("status", actual).put("errors", errors)
+```
+
+同様に `requiredPasswordComplexity` を読み戻し、2 項目を 4.3 節の形にします。設定前の JSON 検証と Device Owner の確認は残します。取得に失敗したら新しい適用時刻は付けません。
 
 <Anchor id="report-retry" />
 
-最後に、端末への適用後に通信が切れた場合を試します。通信が戻ったら、どの処理からやり直せばよいでしょうか。
+### 通信が切れたら、どこからやり直すか
 
-第 5 章以降の計画は[今後の章](roadmap.html#roadmap)で紹介します。
+送信前に `prefs.edit().putString("pending", report.toString()).commit()` で報告を保存し、保存に成功したら次の関数を呼びます。`http` は送信に失敗したら例外を返す作りです。失敗時には `pending` が残ります。
+
+```kotlin
+fun Context.sendPending() {
+    val json = prefs.getString("pending", null) ?: return
+    http("/$id/policyStatus", json)
+    prefs.edit().remove("pending").apply()
+}
+```
+
+実習では最新の 1 件だけを保持し、送信中は同期ボタンを無効にします。
+
+1. `policy.json` を `true` と `medium` にして手動同期します。PC で `curl -fsS -H "$AUTH" "$BASE/$ID/policyStatus"` を実行し、`disabled` と `medium` を確認します。
+2. 報告を保存した所で一度だけ送信を止める分岐を入れます。`false` と `none` に戻して同期します。端末では撮影できても、本社ではまだ `disabled` です。
+3. 「報告を再送」ボタンを作り、保存済みの JSON だけを PUT します。本社が `enabled` と `none` に変わり、Bun のログに新たな `GET /policy` が出なければ成功です。テスト用の分岐は外します。
+
+<Callout title="付録 B の中継で 404 や 405 になるとき">
+
+PC から成功して端末だけ失敗する場合は、Bun に要求が届いているか確認します。以前の実習スキルは `/policy` と登録用 APK だけを中継します。[最新版](mydpc-lab.tar.gz)の `scripts/relay.ts` を実習スキルに反映し、次の一時 AVD から使ってください。現在の AVD を維持するなら [3.3 節](chapter-3.html#policy-sync) の HTTPS 中継を利用できます。第 5 章以降も同じ接続先です。
+
+</Callout>
+
+棚卸しが始まる前に、もう一つ確認したいことがあります。全店舗に、同じ版の在庫アプリが入っているでしょうか。[第 5 章](chapter-5.html#apps)で配布してみましょう。

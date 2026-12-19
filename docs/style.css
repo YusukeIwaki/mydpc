@@ -228,7 +228,7 @@ pre.policy-example{padding-right:var(--ds-space-200)}
 /* 管理者、サーバー、端末の役割と同期の体験 */
 .roles{display:flex;gap:var(--ds-space-200)}
 .actor{flex:1 1 0;min-width:0;text-align:center}
-.actor img{display:block;width:100%;height:124px;object-fit:contain;margin-bottom:var(--ds-space-100)}
+.actor img,.fig .actor svg{display:block;width:100%;height:124px;object-fit:contain;margin-bottom:var(--ds-space-100)}
 .actor b,.actor span{display:block}
 .actor span{font-size:14px;color:var(--ds-text-subtle);margin-top:4px}
 .sequence,.sync-demo{margin:var(--ds-space-300) 0;padding:var(--ds-space-200) 0;border-block:1px solid var(--ds-border)}
@@ -301,7 +301,7 @@ pre.policy-example{padding-right:var(--ds-space-200)}
 @media (max-width:640px){
   .roles{flex-direction:column}
   .actor{flex:auto;display:grid;grid-template-columns:32% 1fr;text-align:left;align-items:center}
-  .actor img{grid-row:1 / span 3;height:auto;margin:0}
+  .actor img,.fig .actor svg{grid-row:1 / span 3;height:auto;margin:0}
   .actor b{align-self:end}
   .actor span{align-self:start;grid-row:span 2}
   .story-steps{grid-template-columns:1fr;gap:var(--ds-space-150)}

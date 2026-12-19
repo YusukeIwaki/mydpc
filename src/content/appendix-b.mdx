@@ -1,7 +1,7 @@
 ---
 title: "付録B Android 16 のエミュレーターで試す"
 description: "実機がない場合に、Google Setup Wizard 入りの一時 AVD で第 2 章と同じ登録の流れを試す方法です。"
-order: 70
+order: 110
 nav: "付録B エミュレーターで試す"
 label: "エミュレーターで試す"
 number: "B"
@@ -52,7 +52,7 @@ android sdk install 'platforms;android-37.1' 'platforms;android-36' 'cmdline-too
 
 別のターミナルで、起動時に表示された `adb -s <シリアル番号> shell dpm list-owners` を実行します。`dev.mydpc/.AdminReceiver,DeviceOwner` が出れば登録できています。初期設定はその後も続きます。
 
-**第 3 章まで進む場合**は残りの初期設定を終え、MyDPC を開いて[2.5 節](chapter-2.html#verify)に戻ります。[3.3 節](chapter-3.html#policy-sync)では起動時の「第 3 章の中継先」と、自作の `lesson.ts` が表示する接続コードを使います。
+**第 3 章以降に進む場合**は残りの初期設定を終え、MyDPC を開いて[2.5 節](chapter-2.html#verify)に戻ります。[3.3 節](chapter-3.html#policy-sync)では起動時の「第 3 章の中継先」と、自作の `lesson.ts` が表示する接続コードを使います。
 
 ウィンドウを閉じると、このコマンドが起動したサーバーと中継も終了します。自分で先に起動した `apk.ts` は必要に応じて Ctrl+C で停止します。
 

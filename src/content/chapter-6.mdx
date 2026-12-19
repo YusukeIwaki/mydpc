@@ -1,0 +1,195 @@
+---
+title: "在庫アプリだけを使える端末にする"
+description: "Wi-Fi 設定の変更を制限し、在庫アプリをロックタスクモードで起動します。先に解除手段を用意します。"
+number: "6"
+order: 60
+anchor: "kiosk"
+---
+
+店舗の入口で、お客様が商品の在庫を調べられるようにしました。ところがホームボタンを押すと、ほかのアプリも設定画面も開けます。次のお客様が来たとき、在庫アプリの画面に戻っているとは限りません。
+
+従業員用なら「Wi-Fi の設定を変更できない」だけで十分かもしれません。お客様に渡すなら「在庫アプリから出られない」ようにしたいですね。同じ端末で両方を試しましょう。
+
+<Figure ref="6-1" caption="同じホーム操作をしても、在庫専用にした端末では在庫アプリが前面に残ります。">
+  <svg viewBox="0 0 560 310" role="img" aria-label="ホーム操作後の比較。従業員用はホーム画面、お客様用は在庫検索画面">
+    <defs>
+      <g id="phone6">
+        <rect x="0" y="0" width="122" height="230" rx="19" fill="#293d59" />
+        <rect x="4" y="4" width="114" height="222" rx="16" fill="#f1f7ff" />
+        <circle cx="61" cy="11" r="3" fill="#293d59" />
+        <rect x="40" y="217" width="42" height="3" rx="2" fill="#293d59" />
+      </g>
+      <g id="carton6" stroke="#9b6626" stroke-linejoin="round">
+        <path d="M0 10 20 0 40 10 20 20Z" fill="#ffe8ad" />
+        <path d="M0 10 20 20V42L0 32Z" fill="#ffd176" />
+        <path d="M20 20 40 10V32L20 42Z" fill="#e7a756" />
+        <path d="M10 5 30 15V23" stroke="#9b6626" stroke-width="4" fill="none" />
+      </g>
+    </defs>
+    <g text-anchor="middle" font-size="16" font-weight="600" fill="#293d59">
+      <text x="137" y="22">従業員用</text>
+      <text x="423" y="22">お客様用</text>
+    </g>
+    <g transform="translate(76 35)">
+      <use href="#phone6" />
+      <text x="61" y="50" text-anchor="middle" font-size="24" fill="#294669">10:30</text>
+      <rect x="14" y="65" width="94" height="19" rx="10" fill="#d1e4fb" />
+      <circle cx="28" cy="74" r="4" fill="none" stroke="#294669" stroke-width="2" />
+      <path d="m31 77 4 4" stroke="#294669" stroke-width="2" />
+      <use href="#carton6" transform="translate(16 107) scale(.58)" />
+      <circle cx="61" cy="119" r="13" fill="#579dff" />
+      <path d="m54 119 6 6 9-12" stroke="white" stroke-width="3" fill="none" />
+      <circle cx="94" cy="119" r="13" fill="#758195" />
+      <circle cx="94" cy="119" r="6" fill="none" stroke="white" stroke-width="3" />
+      <rect x="14" y="168" width="94" height="35" rx="16" fill="#d1e4fb" />
+      <circle cx="31" cy="185" r="11" fill="#22a06b" />
+      <circle cx="61" cy="185" r="11" fill="#ffab00" />
+      <circle cx="91" cy="185" r="11" fill="#8270db" />
+    </g>
+    <g transform="translate(362 35)">
+      <use href="#phone6" />
+      <rect x="10" y="23" width="102" height="32" rx="7" fill="#146956" />
+      <text x="61" y="44" text-anchor="middle" font-size="14" fill="white">在庫検索</text>
+      <use href="#carton6" transform="translate(35 73) scale(1.3)" />
+      <text x="61" y="151" text-anchor="middle" font-size="14" fill="#293d59">残り 12 個</text>
+      <rect x="15" y="171" width="92" height="28" rx="14" fill="#d4f5e8" />
+      <text x="61" y="190" text-anchor="middle" fill="#09543a" font-size="12">次の商品</text>
+    </g>
+    <g text-anchor="middle" fill="#505258" font-size="15">
+      <text x="137" y="294">ホームに戻れる</text>
+      <text x="423" y="294">在庫検索を続ける</text>
+    </g>
+  </svg>
+</Figure>
+
+<Callout title="今回は一時 AVD だけで試します" type="warning">
+
+第 5 章の `dev.stock` が起動できることを確認します。キオスク中は MyDPC 自身の画面にも戻れません。先に PC から解除する経路を作ります。実習中は ADB を切断しないでください。
+
+</Callout>
+
+## 設定を一つだけ制限する
+
+`adb devices` で実習用の端末を確認します。以降のターミナルでは `ANDROID_SERIAL` に自分の AVD の番号を指定します。
+
+```sh copy
+export ANDROID_SERIAL=emulator-5554
+adb shell dpm list-owners
+adb shell am start -a android.settings.WIFI_SETTINGS
+```
+
+Wi-Fi の一覧を見てから MyDPC に戻ります。「設定を制限」と「解除」の 2 つのボタンから、同じ関数を呼ぶようにします。
+
+```kotlin
+val key = UserManager.DISALLOW_CONFIG_WIFI
+if (restrict) dpm.addUserRestriction(admin, key)
+else dpm.clearUserRestriction(admin, key)
+val requested = dpm.getUserRestrictions(admin).getBoolean(key)
+```
+
+`true` を読み戻したら、もう一度 Wi-Fi の設定を開きます。どの操作ができなくなりましたか。ここで [第 4 章の報告](chapter-4.html#report-device)も試してください。**Wi-Fi の設定変更を制限しても、今つながっているネットワークを切断するわけではありません。** 機種で表示は違います。自分の DPC が指定した制限と、端末上で有効な制限を比べるには [UserManager.hasUserRestriction](https://developer.android.com/reference/android/os/UserManager#hasUserRestriction(java.lang.String)) も使えます。
+
+解除を押して `false` に戻します。次は、設定画面へ移動すること自体を制限します。
+
+## 先に出口を用意する
+
+「30 秒後に解除する」と MyDPC の画面でタイマーを動かしたらどうでしょう。実際に試すと、待っている間に MyDPC を更新したところ、予約した処理が消えて在庫アプリから出られなくなりました。
+
+そこで debug ビルドだけに、PC から合図を受け取る Receiver を追加します。ファイルは `android/app/src/debug/AndroidManifest.xml` です。既にある場合は `receiver` だけを足します。
+
+```xml
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <application>
+    <receiver android:name=".LabSignal"
+        android:exported="true"
+        android:permission="android.permission.DUMP" />
+  </application>
+</manifest>
+```
+
+`android/app/src/debug/java/dev/mydpc/LabSignal.kt` に次の処理を書きます。実習では ADB から明示的に宛先を指定します。一般のアプリから呼べる管理用の入口を製品に残さないようにします。
+
+```kotlin
+class LabSignal : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val dpm = context.getSystemService(DevicePolicyManager::class.java)
+        val admin = ComponentName(context, AdminReceiver::class.java)
+        if (!dpm.isDeviceOwnerApp(context.packageName)) return
+        if (intent.action == "dev.mydpc.EXIT") {
+            dpm.setLockTaskPackages(admin, emptyArray())
+            dpm.clearUserRestriction(admin, UserManager.DISALLOW_CONFIG_WIFI)
+            Log.i("MyDPC", "exit")
+        }
+    }
+}
+```
+
+この実習では、開始時に許可リストが空の専用端末を使います。既存の許可リストがある端末には実行しません。MyDPC を更新したら **まだキオスクに入らず**、次のコマンドで `exit` が出るところまで確認します。
+
+```sh copy
+adb shell am broadcast -a dev.mydpc.EXIT -n dev.mydpc/.LabSignal
+adb logcat -d -s MyDPC:I | tail
+```
+
+`Broadcast completed` だけでは Receiver が処理したか分かりません。ログが出なければ、debug の Manifest と Kotlin のパッケージ名を確認します。
+
+## 在庫アプリを画面に固定する
+
+Android の [Lock Task モード](https://developer.android.com/work/dpc/dedicated-devices/lock-task-mode)には「どのアプリを許可するか」と「どのアプリを今から開くか」の 2 つの指定があります。
+
+<FigureFrame ref="6-2" caption="許可リストと実際のモードを分けて見る">
+  <div class="scroll">
+    <svg viewBox="0 0 760 194" role="img" aria-label="許可リストに追加しても NONE。起動すると LOCKED、リストから外すと NONE">
+      <rect x="10" y="48" width="154" height="76" rx="10" class="b-pc" />
+      <rect x="300" y="48" width="154" height="76" rx="10" class="b-mp" />
+      <rect x="590" y="48" width="154" height="76" rx="10" class="b-dpc" />
+      <path d="M164 86H297" class="ln" marker-end="url(#ah)" />
+      <path d="M454 86H587" class="ln" marker-end="url(#ah)" />
+      <path d="M667 124V170H87V127" class="ln ret" marker-end="url(#ah)" />
+      <g text-anchor="middle" font-size="14" fill="#292a2e">
+        <text x="87" y="79">許可なし</text><text x="87" y="102">NONE</text>
+        <text x="377" y="79">在庫アプリを許可</text><text x="377" y="102">NONE</text>
+        <text x="667" y="79">在庫専用</text><text x="667" y="102">LOCKED</text>
+        <text x="231" y="74">① 許可する</text><text x="522" y="74">② 起動する</text>
+        <text x="377" y="159">③ PC から EXIT を送って許可リストを空にする</text>
+      </g>
+    </svg>
+  </div>
+</FigureFrame>
+
+MyDPC に「在庫専用にする」ボタンを作ります。最初は次の 3 行だけを実行し、ホームに戻れることを確かめましょう。
+
+```kotlin
+val target = "dev.stock"
+dpm.setLockTaskPackages(admin, arrayOf(target))
+check(dpm.isLockTaskPermitted(target))
+```
+
+次にボタンの処理へ以下を足します。在庫アプリは一度終了しておきます。`getLaunchIntentForPackage` が `null` なら、第 5 章のインストール結果と MyDPC の `queries` を確認してください。
+
+```kotlin
+val launch = checkNotNull(packageManager.getLaunchIntentForPackage(target))
+val options = ActivityOptions.makeBasic().setLockTaskEnabled(true)
+startActivity(launch, options.toBundle())
+```
+
+ボタンを押し、在庫アプリが開いたらホームに戻ってみます。PC からも状態を確かめましょう。
+
+```sh copy
+adb shell input keyevent HOME
+adb shell dumpsys activity activities | grep -E 'topResumedActivity|mLockTaskModeState'
+```
+
+`dev.stock` が前面に残り、`mLockTaskModeState=LOCKED` なら成功です。`PINNED` は利用者が固定を解除できる画面固定です。
+
+## 許可を取り消して戻す
+
+6.2 節の `EXIT` を送り、もう一度 `dumpsys` を実行します。`NONE` に戻ったら MyDPC を開き、`dpm.getLockTaskPackages(admin)` が空で、Wi-Fi の制限も解除されていることを確かめます。
+
+<Expand title="MyDPC を開こうとすると error code 101 が出る">
+
+今回の検証では、在庫アプリだけが許可されているときにこの結果になりました。アプリを再インストールしても許可リストは残ります。先に PC から `EXIT` を送ります。解除できない場合は実習用の一時 AVD を閉じ、作り直します。
+
+</Expand>
+
+今回は USB や ADB が届くところに端末がありました。店の外に持ち出されたら、どうやって指示を届けるのでしょうか。[第 7 章](chapter-7.html#push)では本社から合図を送ります。
