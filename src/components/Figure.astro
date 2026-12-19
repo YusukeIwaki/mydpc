@@ -1,0 +1,13 @@
+---
+interface Props {
+  ref: string;
+  caption: string;
+  framed?: boolean;
+}
+const { ref, caption, framed = false } = Astro.props;
+---
+<figure id={`fig-${ref}`} class:list={["fig", { framed }]}>
+  {!framed && <slot />}
+  <figcaption><span>図 {ref}</span>{caption}</figcaption>
+  {framed && <slot />}
+</figure>

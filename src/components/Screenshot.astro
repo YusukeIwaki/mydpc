@@ -1,0 +1,18 @@
+---
+interface Props {
+  src: string;
+  alt: string;
+  step?: string;
+  title?: string;
+}
+const { src, alt, step, title } = Astro.props;
+---
+<figure>
+  <a href={src}><img loading="lazy" src={src} alt={alt} /></a>
+  {title && (
+    <figcaption>
+      <b>{step && <span class="badge">{step}</span>}{title}</b>
+      <slot />
+    </figcaption>
+  )}
+</figure>

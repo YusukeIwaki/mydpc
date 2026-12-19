@@ -5,7 +5,7 @@ description: MyDPC 教材の実習で、Kotlin の Android Device Owner アプ�
 
 # MyDPC 実習
 
-教材は https://mydpc.vercel.app/ の chapter-1.html から chapter-3.html。手元に guide/pages があれば該当節を優先する。このスキルだけでも以下の要件で進められる。
+教材は https://mydpc.vercel.app/ の chapter-1.html から chapter-3.html。手元に src/content があれば該当節を優先する。このスキルだけでも以下の要件で進められる。
 
 学習者の作業フォルダーを起点に、既存の成果を調べ、指定された課題だけを実装する。教材の編集用リポジトリなら成果物は別の実習フォルダーに置く。完成例の取得や履歴からの復元はしない。各段階で、何を予想するか、どのファイルをどう変えたか、何を実測したかを説明する。本人が書くと指定した箇所はヒントとレビューに留める。章だけ指定されたら最初の未完了の課題を進め、結果を一緒に確認してから次へ進む。
 

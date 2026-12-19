@@ -1,0 +1,13 @@
+---
+interface Props {
+  title: string;
+  id?: string;
+  open?: boolean;
+  badge?: string;
+}
+const { title, id, open, badge } = Astro.props;
+---
+<details id={id} open={open} class:list={{ trouble: badge }}>
+  <summary>{title}{badge && <span class="lozenge">{badge}</span>}</summary>
+  <slot />
+</details>

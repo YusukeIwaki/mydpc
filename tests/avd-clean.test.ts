@@ -7,7 +7,7 @@ test("clean.sh は MyDPC の一時環境だけを削除し、再実行できる"
   const base = mkdtempSync(join(tmpdir(), "mydpc-clean-test-"));
   const lab = (id: string) => join(base, `mydpc-avd.${id}`);
   const clean = () => Bun.spawnSync(["bun", "run", "avd:clean"], {
-    cwd: join(import.meta.dir, "../.."),
+    cwd: join(import.meta.dir, ".."),
     env: { ...process.env, TMPDIR: base },
   });
   try {

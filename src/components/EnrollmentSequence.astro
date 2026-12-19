@@ -1,0 +1,25 @@
+<div class="sequence">
+  <p>QR の読み取りから初期設定に戻るまで</p>
+  <h4>MyDPC が端末に入るまで</h4>
+  <ol>
+    <li>Setup Wizard が QR を読み取ります。</li>
+    <li>Setup Wizard が QR の内容を ManagedProvisioning に渡します。</li>
+    <li>ManagedProvisioning が QR に書かれた URL から APK を取得します。</li>
+    <li><strong>インストール</strong>　取得したファイルが QR の指定と一致することを確かめ、MyDPC を端末に入れます。</li>
+  </ol>
+  <h4>MyDPC は起動できるが、まだ管理できない</h4>
+  <ol start="5">
+    <li>ManagedProvisioning が <code>GET_PROVISIONING_MODE</code> の Intent で MyDPC の Activity を起動し、管理モードを尋ねます。</li>
+    <li><span class="lozenge success">MyDPC</span> 候補から「完全管理」を選び、<code>setResult</code> で返します。</li>
+    <li>端末をセットアップする人が管理の説明を読み、同意します。</li>
+  </ol>
+  <h4>Android が管理を任せ、MyDPC が結果を確かめる</h4>
+  <ol start="8">
+    <li><strong>Device Owner 登録</strong>　<code>DevicePolicyManagerService</code> が、この端末の Device Owner として MyDPC を記録します。</li>
+    <li><span class="lozenge success">MyDPC</span> <code>DeviceAdminReceiver</code> が <code>DEVICE_ADMIN_ENABLED</code> を受け取ります。</li>
+    <li>ManagedProvisioning が <code>ADMIN_POLICY_COMPLIANCE</code> の Intent で MyDPC の Activity を起動し、初期設定を続けてよいか尋ねます。</li>
+    <li><span class="lozenge success">MyDPC</span> <code>isDeviceOwnerApp</code> と <code>isAdminActive</code> で、自分が Device Owner になったことを確かめます。</li>
+    <li><span class="lozenge success">MyDPC</span> 両方を確認できたら <code>RESULT_OK</code> を返します。</li>
+    <li>ManagedProvisioning が Setup Wizard に完了を伝え、残りの初期設定に進みます。</li>
+  </ol>
+</div>

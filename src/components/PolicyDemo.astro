@@ -1,0 +1,151 @@
+<figure class="sync-demo" id="sync-demo" hidden>
+  <figcaption><b>操作してみましょう</b>　「カメラの利用」で「許可する」を選び、「保存」を押してください。サーバーと端末の表示を見比べてから、端末で「ポリシーを同期」を押してみましょう。</figcaption>
+  <div class="policy-lab">
+    <div>
+      <b class="lab-place">① 本社の管理者</b>
+      <form class="policy-browser" aria-label="店舗用の管理ポリシーを編集" autocomplete="off">
+        <div class="browser-bar">MDM 管理画面</div>
+        <div class="policy-editor">
+          <b>店舗用の管理ポリシー</b>
+          <fieldset>
+            <legend>カメラの利用</legend>
+            <label><input type="radio" name="camera" value="allow">許可する</label>
+            <label><input type="radio" name="camera" value="deny" checked>禁止する</label>
+          </fieldset>
+          <fieldset>
+            <legend>パスワードの複雑性</legend>
+            <label><input type="radio" name="complexity" value="high">高</label>
+            <label><input type="radio" name="complexity" value="medium" checked>中</label>
+            <label><input type="radio" name="complexity" value="low">低</label>
+          </fieldset>
+          <div class="policy-actions">
+            <button type="submit" class="btn btn-primary">保存</button>
+            <span id="draft-status"></span>
+          </div>
+        </div>
+      </form>
+    </div>
+    <div class="policy-host">
+      <b class="lab-place">② MDM サーバー</b>
+      <div class="policy-storage">
+        <img src="images/server.png" width="480" height="320" loading="lazy" alt="">
+        <div class="policy-sheet">
+          <b>保存したポリシー</b>
+          <dl>
+            <dt>カメラの利用</dt><dd id="saved-camera"></dd>
+            <dt>パスワードの複雑性</dt><dd id="saved-complexity"></dd>
+          </dl>
+        </div>
+      </div>
+    </div>
+    <div>
+      <b class="lab-place">③ 店舗の端末</b>
+      <div class="policy-phone">
+        <b>MyDPC</b>
+        <dl>
+          <dt>カメラの利用</dt>
+          <dd>
+            <svg viewBox="0 0 32 28" aria-hidden="true" fill="none" stroke="#273e58" stroke-width="2" stroke-linejoin="round">
+              <path fill="#acd0ec" d="M3 7h6l3-4h8l3 4h6v17H3z"/>
+              <circle cx="16" cy="15" r="6" fill="#fff"/>
+              <path class="camera-slash" d="M4 26 28 2" stroke="#c9372c" stroke-width="3.5" stroke-linecap="round"/>
+            </svg>
+            <span id="applied-camera"></span>
+          </dd>
+          <dt>パスワードの複雑性</dt>
+          <dd>
+            <svg viewBox="0 0 32 28" aria-hidden="true" fill="none" stroke="#273e58" stroke-width="2">
+              <path d="M10 12V8a6 6 0 1 1 12 0v4"/>
+              <rect x="6" y="11" width="20" height="15" rx="3" fill="#ffda79"/>
+              <path d="M16 16v5" stroke-width="3" stroke-linecap="round"/>
+            </svg>
+            <span id="applied-complexity"></span>
+          </dd>
+        </dl>
+        <button class="btn btn-primary" type="button" id="sync-policy">ポリシーを同期</button>
+      </div>
+    </div>
+  </div>
+  <p role="status" aria-atomic="true"></p>
+  <p>次は「パスワードの複雑性」だけを「高」に変え、保存して同期してみてください。カメラの設定は変わらず、次に画面ロックのパスワードを設定するときに必要な強度が上がります。</p>
+  <small>このデモはページ内だけで動きます。実際のサーバーや端末の設定は変わりません。</small>
+</figure>
+
+<script is:inline>
+  // 第 3 章のデモ。フォームの編集中の値、保存したポリシー、適用済みの設定を分ける。
+  const demo = document.querySelector("#sync-demo");
+  if (demo) {
+    const form = demo.querySelector("form");
+    const save = form.querySelector("button");
+    const sync = demo.querySelector("#sync-policy");
+    const status = demo.querySelector("[role=status]");
+    const draftStatus = demo.querySelector("#draft-status");
+    const phone = demo.querySelector(".policy-phone");
+    const readForm = () => Object.fromEntries(new FormData(form));
+    const same = (a, b) => a.camera === b.camera && a.complexity === b.complexity;
+    const complexity = { high: "高", medium: "中以上", low: "低以上" };
+    let saved = readForm();
+    let applied = saved;
+
+    function displaySaved() {
+      demo.querySelector("#saved-camera").textContent = saved.camera === "deny" ? "禁止する" : "許可する";
+      demo.querySelector("#saved-complexity").textContent = complexity[saved.complexity];
+    }
+
+    function displayApplied() {
+      phone.dataset.camera = applied.camera;
+      demo.querySelector("#applied-camera").textContent = applied.camera === "deny" ? "撮影不可" : "撮影可";
+      demo.querySelector("#applied-complexity").textContent = complexity[applied.complexity];
+    }
+
+    function showDraft() {
+      const dirty = !same(readForm(), saved);
+      draftStatus.textContent = dirty ? "未保存の変更あり" : "保存済み";
+      draftStatus.classList.toggle("unsaved", dirty);
+      if (sync.disabled) return;
+      if (dirty) {
+        status.textContent = "選択した内容は編集中です。「保存」を押すとサーバーのポリシーが変わります。";
+      } else {
+        status.textContent = same(saved, applied)
+          ? "サーバーと端末の設定は一致しています。"
+          : "サーバーに保存しました。店舗の端末には、まだ前の設定が残っています。";
+      }
+    }
+
+    form.addEventListener("change", showDraft);
+    form.addEventListener("submit", event => {
+      event.preventDefault();
+      saved = readForm();
+      displaySaved();
+      showDraft();
+      if (same(saved, applied)) status.textContent = "保存しました。端末にも同じ設定が適用されています。";
+    });
+
+    const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+    sync.addEventListener("click", async () => {
+      sync.disabled = save.disabled = true;
+      sync.textContent = "同期中…";
+      phone.setAttribute("aria-busy", "true");
+      status.textContent = "店舗の端末が MDM サーバーに最新のポリシーを問い合わせています…";
+      demo.dataset.phase = "fetch";
+      await pause(1000);
+      demo.dataset.phase = "apply";
+      status.textContent = "保存されたポリシーを取得しました。端末に適用しています…";
+      await pause(800);
+      applied = saved;
+      displayApplied();
+      delete demo.dataset.phase;
+      phone.removeAttribute("aria-busy");
+      sync.textContent = "ポリシーを同期";
+      sync.disabled = save.disabled = false;
+      status.textContent = same(readForm(), saved)
+        ? "同期が完了しました。店舗の端末に、サーバーのポリシーが反映されました。"
+        : "保存済みのポリシーを同期しました。管理画面で編集中の変更は含まれていません。";
+    });
+
+    displaySaved();
+    displayApplied();
+    showDraft();
+    demo.hidden = false;
+  }
+</script>

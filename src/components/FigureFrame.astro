@@ -1,0 +1,7 @@
+---
+import Figure from "./Figure.astro";
+import type { ComponentProps } from "astro/types";
+
+type Props = Omit<ComponentProps<typeof Figure>, "framed">;
+---
+<Figure {...Astro.props} framed><slot /></Figure>

@@ -11,13 +11,14 @@
 
 ## 教材をローカルで読む
 
-Bun があればリポジトリのルートで次のコマンドを実行するだけです。依存パッケージのインストールや事前ビルドは不要です。
+Node.js 24 と Bun を用意してリポジトリのルートで実行します。初回と依存関係の変更時に `bun install` が必要です。
 
 ```sh
+bun install --frozen-lockfile
 bun run dev
 ```
 
-[http://127.0.0.1:3131/](http://127.0.0.1:3131/) を開きます。本文やスタイルを編集したらブラウザーを再読み込みしてください。Ctrl+C で停止します。
+起動時に表示される URL（通常は [http://localhost:4321/](http://localhost:4321/)）を開きます。本文を保存するとプレビューに反映されます。
 
 ## エミュレーターを起動する（Apple Silicon Mac）
 
@@ -56,16 +57,74 @@ cp -n .agents/skills/mydpc-lab/scripts/package.json .
 
 ## 教材を編集する
 
-[本文](guide/pages/)、[レイアウト](guide/layout.html)、[画像・スタイル・検証記録](docs/)、[実習スキル](.agents/skills/mydpc-lab/) を管理しています。[過去の検証記録](docs/verification/README.md)の画面やログは、各自が実装したものと異なる場合があります。
+Astro と MDX を使っています。[src/content/](src/content/) の 1 ファイルが 1 ページです。文章、リスト、表、コード例は Markdown で書き、図解や操作デモは [Astro コンポーネント](src/components/) を読み込んで配置します。[第 3 章](src/content/chapter-3.mdx)に例があります。
 
-Bun を使い、このリポジトリのルートで実行します。
+### 章を追加する
 
-```sh
-bun guide/scripts/build-docs.ts
-bun guide/scripts/export-guide.ts
-bun test guide/scripts
+たとえば `src/content/chapter-5.mdx` を次のように作ると、`/chapter-5.html` が生成されます。
+
+```mdx
+---
+title: "アプリを配布する"
+description: "管理下の端末にアプリを配布します。"
+order: 41
+number: "5"
+anchor: "distribution"
+---
+
+この章では、店舗の端末に業務アプリを配布します。
+
+## 配布の流れ
+
+まず、配布先と配布するアプリを決めます。
+
+| 項目 | 例 |
+| --- | --- |
+| 配布先 | 店舗 A |
+| アプリ | 在庫管理 |
+
+<Callout title="実習の準備">
+
+第 2 章で登録した検証端末を使います。
+
+</Callout>
 ```
 
-[静的ビルド](guide/scripts/build-docs.ts)は `docs/dist/site/` に教材と `mydpc-lab.tar.gz` を出力します。公開前のスキルを試すには、このファイルを空の実習フォルダーの `.agents/skills/` に展開します。単一 HTML 版は `docs/dist/MyDPC.html` です。章を追加するときはビルドの pages、anchorPage、toc と単一 HTML 版の firstAnchor を更新します。
+章のタイトルと番号はファイル先頭の設定から、節番号とサイドメニューは本文の `##` 見出しから生成されます。上の例では「5.1 配布の流れ」へのリンクが `chapter-5.html#distribution-1` になります。
 
-`main` への push で Vercel が [vercel.json](vercel.json) に従い静的サイトを公開します。
+- `order` の昇順でサイドメニューと前後のリンクが並びます。第 4 章は 40、「今後の章」は 50 です。長い章名は `label`（サイドメニュー）と `nav`（前後のリンク）で短縮できます。
+- `anchor` は章ごとに異なる英数字とハイフンで指定します。公開済みの見出しを変更するときは [旧 URL の対応表](src/lib/legacy-headings.json)に該当する見出しがあれば、キーも変更してリンク先を保ってください。
+- [トップページ](src/content/index.mdx)の章紹介と[今後の章](src/content/roadmap.mdx)も更新します。
+
+### 本文で使える部品
+
+通常の表は Markdown で書くと、狭い画面では横にスクロールできます。コードブロックの言語名に続けて `copy title="policy.json"` と書くと、コピーボタンとファイル名が表示されます。
+
+注意書きの `Callout`、折りたたみの `Expand`、手順リストの `Steps`、画面例の `Screens` と `Screenshot`、画像と本文を並べる `Beside`、状態表示の `Badge` はそのまま使えます。操作デモや登録手順など、独立した部品は使う MDX の先頭で import します。
+
+### 図を入れる
+
+`Figure` は図の下にキャプションを中央揃えで表示し、`FigureFrame` は枠の上部に左揃えの太字で表示します。どちらも import は不要です。図の中身は MDX に HTML や SVG で直接書けます。
+
+```mdx
+<FigureFrame ref="5-1" caption="アプリの配布経路">
+  <svg viewBox="0 0 320 48" role="img" aria-label="サーバーから端末にアプリを配布">
+    <text x="16" y="30">配信サーバー → 店舗の端末</text>
+  </svg>
+</FigureFrame>
+```
+
+`ref` が図番号になり、本文から `[図 5-1](#fig-5-1)` でリンクできます。`caption` には装飾のない本文だけを書きます。
+
+共通の外枠は [GuideLayout.astro](src/layouts/GuideLayout.astro)、画像や CSS、ブラウザー用 JavaScript は [docs/](docs/) にあります。[過去の検証記録](docs/verification/README.md)の画面やログは、各自が実装したものと異なる場合があります。
+
+### 公開前の確認
+
+```sh
+bun run test
+bun run preview
+```
+
+`bun run test` は静的サイトをビルドしてから、リンク先や実習スキルなどを検証します。ビルドだけ行う場合は `bun run build` を使います。公開前の[実習スキル](.agents/skills/mydpc-lab/)を試すには、`dist/mydpc-lab.tar.gz` を空の実習フォルダーの `.agents/skills/` に展開します。
+
+`main` への push で Vercel が [vercel.json](vercel.json) に従い `dist/` の静的サイトを公開します。

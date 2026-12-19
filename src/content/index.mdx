@@ -1,0 +1,49 @@
+---
+title: "自作 DPC で学ぶ Android MDM 入門"
+description: "自作の管理アプリ MyDPC を Android 端末に登録し、端末でポリシーを同期してカメラの禁止と解除を試す入門教材です。"
+order: 0
+nav: "この教材の読み方"
+label: "この教材の読み方"
+number: "·"
+anchor: "intro"
+---
+
+Claude Code や ChatGPT Codex の登場で、Android のカスタム DPC を自作するハードルはぐっと下がりました。ただ、アプリの実装から端末への登録、管理ポリシーの適用までを順に学べる資料は、まだ多くありません。
+
+そこで、自作の DPC「MyDPC」を動かしながら、一連の流れを学べる教材を作りました。Android のデバイス管理の世界を知るきっかけになれば幸いです。
+
+## この教材の読み方
+
+組織がスマートフォンなどをまとめて管理する仕組みを **MDM**（Mobile Device Management）、Android 端末の中で管理の設定を行うアプリを **DPC**（Device Policy Controller）と呼びます。
+
+Activity、Intent、BroadcastReceiver、権限といった Android アプリの基本を知っているエンジニアを想定しています。DPC もこれらの部品でできた普通のアプリです。違うのは、Android から端末の管理を任される点です。実習では同じアプリを使い続け、端末で見た動きと Kotlin の処理を対応づけながら進みます。コードは AI に書かせても、自分で書いてもかまいません。
+
+<Steps>
+
+1. **[第 1 章　アプリを入れるだけで管理できる？](chapter-1.html#flow)**
+
+   読むだけの章です。通常のアプリには端末全体の設定を変えられない理由と、端末が管理下に入ってから外れるまでの全体像をつかみます。
+
+1. **[第 2 章　検証端末を管理下に置く](chapter-2.html#ch2)**
+
+   Android が MyDPC を Device Owner にする手続きの流れを確かめ、空のフォルダーから DPC、APK 配信用の小さなサーバー、登録用の QR 作成ツールを順に作ります。端末で QR を読み、MyDPC に「Device Owner に登録済み」と出ることを確かめます。
+
+1. **[第 3 章　カメラの禁止を設定し、解除する](chapter-3.html#policy)**
+
+   PC で設定ファイルを編集し、検証端末の MyDPC で「ポリシーを同期」を押します。保存しただけのときと同期した後の違いを確認します。
+
+1. **[第 4 章　端末ごとのポリシーステータスを更新する](chapter-4.html#reporting) <Badge type="inprogress">構成案</Badge>**
+
+   端末から伝える情報とエラーの種類を考え、ポリシーの項目ごとに状態を表す JSON と更新 API を設計します。
+
+</Steps>
+
+<Callout title="実習には初期化してよい検証端末を使います" type="warning">
+
+初期化すると端末内のデータが消えます。自分が管理する権限を持つ検証専用機を使い、普段使いの端末や従業員に貸し出し中の端末は使わないでください。Apple Silicon の Mac では[付録 B の仮想端末](appendix-b.html#avd)でも試せます。
+
+サーバーを止めても管理状態と設定は残ります。実習後は[第 3 章の制限の解除](chapter-3.html#policy-reset)と[付録 A の後片付け](appendix-a.html#cleanup)を確認してください。
+
+</Callout>
+
+登録で止まったら[付録 A](appendix-a.html#debug)、Android 側のソースコードを調べるときは[付録 C](appendix-c.html#sources)を参照してください。第 5 章以降の計画は[今後の章](roadmap.html#roadmap)にまとめています。

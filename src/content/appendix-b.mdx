@@ -1,0 +1,147 @@
+---
+title: "付録B Android 16 のエミュレーターで試す"
+description: "実機がない場合に、Google Setup Wizard 入りの一時 AVD で第 2 章と同じ登録の流れを試す方法です。"
+order: 70
+nav: "付録B エミュレーターで試す"
+label: "エミュレーターで試す"
+number: "B"
+anchor: "avd"
+---
+
+Apple Silicon の Mac では、実機の代わりに一時的な仮想端末（AVD）を使えます。[2.3 節の課題 1〜3](chapter-2.html#setup)を終えたら、実習フォルダーのルートで次を実行します。
+
+```sh copy
+bun run avd
+```
+
+「準備完了」と出るまで待ちます。途中でホーム画面が現れても操作は不要です。自作の APK 配信サーバーが止まっていれば起動し、`qr.ts` で作った登録用 QR を仮想カメラに映します。実機向けの公開トンネルは不要です。
+
+<Callout title="検証専用の一時端末です" type="warning">
+
+初回は約 500 MiB を追加でダウンロードします。Google サービスが外部と通信するので個人アカウントは入力しないでください。ウィンドウを閉じると端末データが消えます。第 3 章に進む場合は実習が終わるまで開いておきます。
+
+</Callout>
+
+<Expand title="初回に必要なツールと起動できないときの確認">
+
+この手順は Apple Silicon の Mac 用です。JDK 17、Bun、OpenSSL、FFmpeg（libx264 対応）、Android SDK の Platform 37.1 と 36、Build Tools 36.0.0、Platform Tools、Emulator を使います。Android Studio の SDK Manager で必要な SDK と Command-line Tools 20.0、Android 16 の AOSP 版 ARM64 イメージを用意します。Android CLI を使う場合は、次のコマンドで不足分を追加できます。
+
+```sh copy
+android sdk install 'platforms;android-37.1' 'platforms;android-36' 'cmdline-tools;20.0' 'system-images;android-36;default;arm64-v8a'
+```
+
+起動コマンドが見つからないときは、実習ルートの `package.json` を確認します。既存のファイルがある場合は、`.agents/skills/mydpc-lab/scripts/package.json` の scripts から `avd` と `avd:clean` を追加してください。
+
+教材リポジトリのルートからも `bun run avd` で初期設定画面を試せます。自作の QR を使うには `bun run avd ~/mydpc` のように課題を終えたフォルダーを指定します。
+
+</Expand>
+
+## 初期設定で QR を読み取る
+
+<Screens>
+<Screenshot src="images/avdstart.png" alt="Google Setup Wizard の Hi there 画面" step="1" title="Google Setup Wizard">
+  「Hi there」の文字を 6 回続けてタップします。背面カメラが QR を読み取ります。
+</Screenshot>
+<Screenshot src="images/avdwifi.png" alt="AndroidWifi が接続済みと表示された Wi-Fi の選択画面" step="2" title="Wi-Fi の選択">
+  Connected と出ていても AndroidWifi をタップし、準備が終わるのを待ちます。組織の管理の説明で Next を押します。
+</Screenshot>
+<Screenshot src="images/avdconsent.png" alt="Android 16 の管理への同意画面" step="3" title="ManagedProvisioning">
+  APK はもうインストールされています。Accept & continue を押し、次の説明で Next を押します。
+</Screenshot>
+</Screens>
+
+別のターミナルで、起動時に表示された `adb -s <シリアル番号> shell dpm list-owners` を実行します。`dev.mydpc/.AdminReceiver,DeviceOwner` が出れば登録できています。初期設定はその後も続きます。
+
+**第 3 章まで進む場合**は残りの初期設定を終え、MyDPC を開いて[2.5 節](chapter-2.html#verify)に戻ります。[3.3 節](chapter-3.html#policy-sync)では起動時の「第 3 章の中継先」と、自作の `lesson.ts` が表示する接続コードを使います。
+
+ウィンドウを閉じると、このコマンドが起動したサーバーと中継も終了します。自分で先に起動した `apk.ts` は必要に応じて Ctrl+C で停止します。
+
+<Expand title="異常終了などで残った一時 AVD をまとめて削除する">
+
+残った AVD をまとめて消すには、別のターミナルで実習ルートに移動して次を実行します。起動中のものを含め、すべての MyDPC 用の一時 AVD と HTTPS 中継を終了し、端末データと一時証明書を削除します。
+
+```sh copy
+bun run avd:clean
+```
+
+</Expand>
+
+<Expand title="参考　起動ツールの内部で行っていること">
+
+ここからは実習に不要な補足です。起動ツールは MindTheGapps のハッシュを照合して、この一時 AVD にだけ Google Setup Wizard と関連サービス、HTTPS 中継用の一時 CA を追加します。PC や既存の端末の信頼設定は変更しません。[検証記録](https://github.com/YusukeIwaki/mydpc/blob/main/docs/verification/avd16/README.md)も参照してください。
+
+## 標準の AVD では QR の入口が出ない理由
+
+Android 16 の公開タグ `android-16.0.0_r1` のコードと、API 36 の ARM64 版 AVD（default、r2）での観察結果です。
+
+<FigureFrame ref="B-1" caption="起動してからの流れの違い">
+  <div class="lanes">
+    <div class="lane">
+      <b>標準の AVD</b>
+      <ol class="flow">
+        <li><span>起動</span></li>
+        <li><span>SdkSetup が HOME として起動<small>優先度 3</small></span></li>
+        <li><span>初期設定完了のフラグを 1 にする<small>USER_SETUP_COMPLETE など</small></span></li>
+        <li><span class="bad">ランチャーが開く<small>初期設定からの QR 登録はできない</small></span></li>
+      </ol>
+    </div>
+    <div class="lane">
+      <b>付録 B の一時 AVD</b>
+      <ol class="flow">
+        <li><span>起動</span></li>
+        <li><span>SdkSetup を退避し、Google Setup Wizard を追加<small>初期設定前の状態に戻す</small></span></li>
+        <li><span class="sw">「Hi there」で 6 回タップし、QR を読む</span></li>
+        <li><span class="mp">ManagedProvisioning が MyDPC を取得</span></li>
+        <li><span class="dpc">MyDPC が Device Owner に</span></li>
+      </ol>
+    </div>
+  </div>
+</FigureFrame>
+
+<Steps>
+
+1. **[RootWindowContainer](https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/services/core/java/com/android/server/wm/RootWindowContainer.java#1368)**
+
+   起動時に HOME を担当する Activity を決めます。[SdkSetup の Manifest](https://android.googlesource.com/device/generic/goldfish/+/android-16.0.0_r1/provision/SdkSetup/AndroidManifest.xml#35) では DefaultActivity が HOME と SETUP_WIZARD を宣言しており、優先度は 3 です。
+
+1. **[SdkSetup の DefaultActivity](https://android.googlesource.com/device/generic/goldfish/+/android-16.0.0_r1/provision/SdkSetup/src/com/android/sdksetup/DefaultActivity.java#23)**
+
+   処理の本体は親クラスの [ProvisionActivity](https://android.googlesource.com/device/generic/goldfish/+/android-16.0.0_r1/provision/EmulatorProvisonLib/src/com/android/sdksetup/ProvisionActivity.java#50) です。[初期設定が終わっていなければ](https://android.googlesource.com/device/generic/goldfish/+/android-16.0.0_r1/provision/EmulatorProvisonLib/src/com/android/sdksetup/ProvisionActivity.java#248) Wi-Fi などを準備し、[postProvision()](https://android.googlesource.com/device/generic/goldfish/+/android-16.0.0_r1/provision/EmulatorProvisonLib/src/com/android/sdksetup/ProvisionActivity.java#82) で USER_SETUP_COMPLETE と DEVICE_PROVISIONED を 1 にします。最後に自分の Activity を無効にするので、次の HOME は通常のランチャーになります。
+
+1. **[DevicePolicyManagerService](https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java#15578)**
+
+   ユーザーの初期設定が終わると、サービスも mUserSetupComplete を true にして保存します。通常の登録経路では[初期設定済みの端末を拒否](https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java#17278)します。実際に設定値だけを 0 に戻した直後は STATUS_USER_SETUP_COMPLETED（4）でした。一時 AVD の中で[テスト用の同期処理](https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java#18517)を呼ぶと、STATUS_OK（0）に変わりました。
+
+</Steps>
+
+Google Play 版の API 36、36.1、37.0、37.1、37.2 では `GoogleSdkSetup` が起動していました。どのイメージにも Pixel の「ようこそ」画面と QR 読み取りの Activity はありませんでした。Google 版について、パッケージと起動ログから分かったことは[Pixel 実機との比較](verification/setup-wizard.html)にまとめています。
+
+## 初期設定アプリの差し替え
+
+起動スクリプトは、一時 AVD の SdkSetup を退避してから Google Setup Wizard を追加します。初期設定アプリが 2 つあると、Android は `NETWORK_SETUP_WIZARD` 権限を付与する相手を決められず、Wi-Fi の選択でエラーになるためです。QR を読んだ後の流れは[登録手順](chapter-2.html#sequence) と同じです。
+
+<Expand title="通常のアプリから同じ Intent を送れるか" open>
+
+送れません。[受け取る側の activity-alias](https://android.googlesource.com/platform/packages/apps/ManagedProvisioning/+/android-16.0.0_r1/AndroidManifest.xml#166) は `DISPATCH_PROVISIONING_MESSAGE` 権限を要求し、その[保護レベルは signature|privileged](https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/res/AndroidManifest.xml#7760) です。通常のアプリが Manifest に書いても取得できません。MyDPC にもこの権限はありません。
+
+</Expand>
+
+<Expand title="登録後の確認まで進んだかを調べる">
+
+起動時に表示された端末を指定して `adb -s <シリアル番号> logcat -d -s MyDPC` を実行します。検証では、管理モードの選択、管理者の有効化、登録後の確認の順に成功しました。
+
+```text
+MyDPC  MODE ok=true
+MyDPC  ADMIN ok=true
+MyDPC  COMPLIANCE ok=true
+```
+
+</Expand>
+
+<Expand title="インストールと Device Owner の登録はどこで分かれるか">
+
+[前提条件の検査](https://android.googlesource.com/platform/packages/apps/ManagedProvisioning/+/android-16.0.0_r1/src/com/android/managedprovisioning/preprovisioning/PreProvisioningActivityController.java#939)を通ると、[準備処理](https://android.googlesource.com/platform/packages/apps/ManagedProvisioning/+/android-16.0.0_r1/src/com/android/managedprovisioning/provisioning/AdminIntegratedFlowPrepareController.java#83)が[ダウンロード、検証、インストール](https://android.googlesource.com/platform/packages/apps/ManagedProvisioning/+/android-16.0.0_r1/src/com/android/managedprovisioning/provisioning/AbstractProvisioningController.java#193)を順に実行します（登録手順の ③④）。同意の後、[ProvisionFullyManagedDeviceTask](https://android.googlesource.com/platform/packages/apps/ManagedProvisioning/+/android-16.0.0_r1/src/com/android/managedprovisioning/task/ProvisionFullyManagedDeviceTask.java#93) からサービスの [setActiveAdminAndDeviceOwner()](https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java#22076) が呼ばれます（⑧）。最後に[完了用の Activity](https://android.googlesource.com/platform/packages/apps/ManagedProvisioning/+/android-16.0.0_r1/AndroidManifest.xml#282) を経て[登録後の確認](https://android.googlesource.com/platform/packages/apps/ManagedProvisioning/+/android-16.0.0_r1/src/com/android/managedprovisioning/finalization/FinalizationInsideSuwControllerLogic.java#79)が呼ばれます（⑩）。
+
+</Expand>
+
+</Expand>

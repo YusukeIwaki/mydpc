@@ -1,0 +1,4 @@
+---
+interface Props { type?: "success" | "inprogress" }
+---
+<span class:list={["lozenge", Astro.props.type]}><slot /></span>

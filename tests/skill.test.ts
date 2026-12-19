@@ -1,10 +1,10 @@
 import { expect, test } from "bun:test";
 import { resolve } from "node:path";
-import { skillArchive } from "./build-docs";
+import { skillArchive } from "../src/lib/skill";
 
 test("配布する実習スキルを展開すると、手元の教材と同じ内容になる", async () => {
   const files = await new Bun.Archive(await skillArchive()).files();
-  const root = resolve(import.meta.dir, "../../.agents/skills/mydpc-lab");
+  const root = resolve(import.meta.dir, "../.agents/skills/mydpc-lab");
   const names = await Array.fromAsync(new Bun.Glob("**/*").scan({ cwd: root, onlyFiles: true }));
   expect(names).toContain("SKILL.md");
   expect([...files.keys()].sort()).toEqual(names.map(name => "mydpc-lab/" + name).sort());
@@ -16,7 +16,7 @@ test("配布する実習スキルを展開すると、手元の教材と同じ�
 });
 
 test("実習用の起動コマンドを教材ルートでも使える", async () => {
-  const root = resolve(import.meta.dir, "../..");
+  const root = resolve(import.meta.dir, "..");
   const { scripts } = await Bun.file(resolve(root, "package.json")).json();
   const skill = await Bun.file(resolve(root, ".agents/skills/mydpc-lab/scripts/package.json")).json();
   for (const name of ["avd", "avd:clean"]) {

@@ -1,0 +1,50 @@
+{
+  "debug": {
+    "実習を終えるとき": ["cleanup"]
+  },
+  "flow": {
+    "誰がルールを決め、誰が適用するのか": ["roles", "誰がルールを決め、誰が適用するか"],
+    "なぜ通常のアプリにはできないのか": ["why-owner", "通常のアプリにはできない理由"],
+    "管理を任されたアプリの種類": ["owners"],
+    "管理される端末の一生": ["lifecycle"],
+    "第 1 章のまとめと演習": ["ch1-review"]
+  },
+  "ch2": {
+    "プロビジョニングの流れ": ["sequence"],
+    "QR コードの中身": ["payload"],
+    "DPC と配信サーバーを作る": ["setup"],
+    "端末での操作": ["phone"],
+    "登録の確認": ["verify"],
+    "DPC の実装を読む": ["code"],
+    "ADB で Device Owner として登録する（開発用）": ["adb-owner", "ADB で登録する（開発用）"],
+    "発展：登録してよい端末かをサーバーで確かめる": ["enrollment-decisions", "発展：サーバーで登録を確かめる"],
+    "AdminReceiver：管理アプリを識別する名前": ["admin-receiver"],
+    "device_admin.xml": ["device-admin-xml"],
+    "GetProvisioningModeActivity：管理モードを返す": ["mode"],
+    "PolicyComplianceActivity：登録後の確認": ["compliance"],
+    "QR から DPC に独自の値を渡す": ["admin-extras"],
+    "管理モードを返す前にサーバーへ照会する": ["mode-server"],
+    "登録後にサーバーで確定する": ["compliance-server"],
+    "拡張例の動作を画面上で試す": ["decisions"],
+    "検証の記録：初期設定中の通信と中断": ["network-during-setup"],
+    "2 回目の照会で拒否された場合": ["rejected"],
+    "Android 12 の Google Setup Wizard での動作": ["google-setup-12"],
+    "QR が第三者に渡った場合の設計": ["enrollment-security"],
+    "第 2 章のまとめと演習": ["ch2-review"]
+  },
+  "policy": {
+    "管理者の決めたルールは、どうやって店舗の端末に届く？": ["usecase", "同期の仕組み"],
+    "PC でポリシーを配信する": ["policy-server", "PC で配信する"],
+    "端末で同期し、カメラの禁止を確認する": ["policy-sync", "端末で同期する"],
+    "ポリシーをファイルから読み込み、変更を同期する": ["policy-flip", "変更と再同期"],
+    "実習で加えた制限を解除する": ["policy-reset", "制限を解除する"],
+    "同期ボタンの中で何が起きるか": ["policy-note", "実装とエラー"]
+  },
+  "reporting": {
+    "端末はサーバーに何を伝えるべきか？": ["status-fields", "端末から伝える情報"],
+    "同期のどこで、どんなエラーが起きるか？": ["report-errors", "エラーの種類"],
+    "ポリシーの項目ごとにステータスを決める": ["status-payload", "ステータスの JSON"],
+    "lesson.ts で端末ごとのステータスを更新する": ["report-api", "更新 API を作る"],
+    "MyDPC からステータスを更新する": ["report-device", "端末から更新する"]
+  }
+}

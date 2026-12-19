@@ -1,13 +1,29 @@
+---
+import Sidebar from "../components/Sidebar.astro";
+import { pages, legacy } from "../lib/guide";
+
+interface Props { index: number }
+const { index } = Astro.props;
+const page = pages[index];
+const prev = pages[index - 1];
+const next = pages[index + 1];
+---
 <!doctype html>
 <html lang="ja">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>%%TITLE%%</title>
-  <meta name="description" content="%%DESCRIPTION%%">
-  <link rel="stylesheet" href="style.css">
-  <script defer src="guide.js"></script>
-%%EXTRA_HEAD%%</head>
+  <title>{page.title} ｜ MyDPC</title>
+  <meta name="description" content={page.description}>
+  <link rel="stylesheet" href="/style.css">
+  <script is:inline defer src="/guide.js"></script>
+  {page.slug === "index" && (
+    <script define:vars={{ legacy }}>
+      const id = location.hash.slice(1);
+      if (Object.hasOwn(legacy, id)) location.replace(legacy[id] + "#" + id);
+    </script>
+  )}
+</head>
 <body id="top">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
@@ -39,15 +55,17 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg>
       </button>
     </div>
-    <ol class="toc">
-%%TOC%%
-    </ol>
+    <Sidebar />
   </nav>
 
   <main>
   <div class="content">
-%%CONTENT%%
-%%PAGENAV%%
+    <h1 id={page.anchor}>{page.title}</h1>
+    <slot />
+    <nav class="pagenav" aria-label="前後の章">
+      {prev ? <a class="prev-page" href={prev.file}>← {prev.nav}</a> : <span></span>}
+      {next && <a class="next-page" href={next.file}>{next.nav} →</a>}
+    </nav>
   </div>
   </main>
 </div>

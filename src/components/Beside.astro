@@ -1,0 +1,8 @@
+---
+interface Props { src: string; alt: string }
+const { src, alt } = Astro.props;
+---
+<div class="split">
+  <div><slot /></div>
+  <a href={src}><img loading="lazy" src={src} alt={alt} /></a>
+</div>

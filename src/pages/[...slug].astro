@@ -1,0 +1,28 @@
+---
+import Anchor from "../components/Anchor.astro";
+import Badge from "../components/Badge.astro";
+import Beside from "../components/Beside.astro";
+import Callout from "../components/Callout.astro";
+import Expand from "../components/Expand.astro";
+import Figure from "../components/Figure.astro";
+import FigureFrame from "../components/FigureFrame.astro";
+import Screens from "../components/Screens.astro";
+import Screenshot from "../components/Screenshot.astro";
+import Steps from "../components/Steps.astro";
+import Table from "../components/Table.astro";
+import GuideLayout from "../layouts/GuideLayout.astro";
+import { pages } from "../lib/guide";
+
+export function getStaticPaths() {
+  return pages.map(({ slug }, index) => ({
+    params: { slug: slug === "index" ? undefined : slug },
+    props: { index },
+  }));
+}
+
+const { index } = Astro.props;
+const { Content } = pages[index];
+---
+<GuideLayout index={index}>
+  <Content components={{ Anchor, Badge, Beside, Callout, Expand, Figure, FigureFrame, Screens, Screenshot, Steps, table: Table }} />
+</GuideLayout>

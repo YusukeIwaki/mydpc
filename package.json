@@ -2,8 +2,18 @@
   "name": "mydpc-guide",
   "private": true,
   "scripts": {
-    "dev": "bun guide/scripts/dev.ts",
+    "dev": "astro dev",
     "avd": "bash .agents/skills/mydpc-lab/scripts/run.sh",
-    "avd:clean": "bash .agents/skills/mydpc-lab/scripts/clean.sh"
-  }
+    "avd:clean": "bash .agents/skills/mydpc-lab/scripts/clean.sh",
+    "build": "astro build",
+    "preview": "astro preview",
+    "test": "bun run build && bun test tests"
+  },
+  "dependencies": {
+    "@astrojs/markdown-satteri": "0.5.0",
+    "@astrojs/mdx": "8.2.0",
+    "astro": "7.5.2",
+    "tar": "^8.1.9"
+  },
+  "type": "module"
 }

@@ -1,0 +1,28 @@
+---
+title: "付録C AOSP の読みどころ"
+description: "ManagedProvisioning と DevicePolicyManagerService の公開ソースで、登録の各段階に対応するクラスへの案内です。"
+order: 80
+nav: "付録C AOSP の読みどころ"
+label: "AOSP の読みどころ"
+number: "C"
+anchor: "sources"
+---
+
+本文を終えた後に、OS 側の実装までたどりたいときの付録です。
+
+AOSP（Android Open Source Project）は Android のソースコードを公開しているプロジェクトです。[登録手順](chapter-2.html#sequence) と見比べてみましょう。Setup Wizard の画面や QR の読み取りは機種ごとに実装が違います。ここでは公開されている ManagedProvisioning の main ブランチを読みます。Android 12 のログに出てくる `VerifyPackageTask` などは、ブランチによってクラス名が違います。
+
+| クラス | 読むと分かること | 登録手順 |
+| --- | --- | --- |
+| [AdminIntegratedFlowPrepareController](https://android.googlesource.com/platform/packages/apps/ManagedProvisioning/+/refs/heads/main/src/com/android/managedprovisioning/provisioning/AdminIntegratedFlowPrepareController.java) | ネットワーク接続と、DPC の取得・インストールをいつ始めるか | ③④ |
+| [VerifyAdminPackageTask](https://android.googlesource.com/platform/packages/apps/ManagedProvisioning/+/refs/heads/main/src/com/android/managedprovisioning/task/VerifyAdminPackageTask.java) | Receiver とハッシュを、どの順で確認するか | ④ |
+| [PreProvisioningActivityController](https://android.googlesource.com/platform/packages/apps/ManagedProvisioning/+/refs/heads/main/src/com/android/managedprovisioning/preprovisioning/PreProvisioningActivityController.java) | モードの候補をどう渡し、返された値をどう検証するか | ⑤⑥ |
+| [ProvisionFullyManagedDeviceTask](https://android.googlesource.com/platform/packages/apps/ManagedProvisioning/+/refs/heads/main/src/com/android/managedprovisioning/task/ProvisionFullyManagedDeviceTask.java) | DevicePolicyManager に完全管理端末の登録を依頼するところ | ⑧ |
+| [DevicePolicyManagerService](https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java) | provisionFullyManagedDevice から setDeviceOwner をたどると、所有者を保存する処理に着く | ⑧ |
+| [FinalizationInsideSuwControllerLogic](https://android.googlesource.com/platform/packages/apps/ManagedProvisioning/+/refs/heads/main/src/com/android/managedprovisioning/finalization/FinalizationInsideSuwControllerLogic.java) | 初期設定中に、DPC の登録後の確認をどこから起動するか | ⑩ |
+
+## 公式ドキュメント
+
+- [AOSP の管理端末プロビジョニング](https://source.android.com/docs/devices/admin/provision)、[管理モードの API](https://developer.android.com/reference/android/app/admin/DevicePolicyManager#ACTION_GET_PROVISIONING_MODE)
+- [APK のチェックサム](https://developer.android.com/reference/android/app/admin/DevicePolicyManager#EXTRA_PROVISIONING_DEVICE_ADMIN_PACKAGE_CHECKSUM)、[DeviceAdminReceiver](https://developer.android.com/reference/android/app/admin/DeviceAdminReceiver)
+- [QR での登録手順と管理方式](https://developers.google.com/android/work/play/emm-api/prov-devices)、[ロック画面のメッセージ API](https://developer.android.com/reference/android/app/admin/DevicePolicyManager#setDeviceOwnerLockScreenInfo(android.content.ComponentName,%20java.lang.CharSequence))

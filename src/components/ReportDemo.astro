@@ -1,0 +1,73 @@
+<div class="lab" id="report-lab" hidden>
+  <label for="report-case">10 時の同期で起きたことを選んでください</label>
+  <select id="report-case">
+    <option value="pending">適用後、ステータス更新前に圏外になった</option>
+    <option value="success">適用もステータス更新も成功した</option>
+    <option value="invalid">壊れたデータが届いた</option>
+    <option value="server">取得時にサーバーが 503 を返した</option>
+    <option value="rejected">パスワードの設定だけ拒否された</option>
+    <option value="offline">取得前から圏外だった</option>
+  </select>
+  <div aria-live="polite" aria-atomic="true">
+    <div class="verdicts">
+      <div data-side="store">
+        <img src="images/device.png" alt="">
+        <b>店舗 01 の端末</b>
+        <p></p><span class="lozenge"></span>
+      </div>
+      <div data-side="office">
+        <img src="images/admin.png" alt="">
+        <b>本社の管理者　店舗 01 のステータス</b>
+        <p></p><span class="lozenge"></span>
+      </div>
+    </div>
+    <p class="small" data-explanation></p>
+  </div>
+  <button type="button" class="btn btn-primary" data-resend>通信を復旧してステータスを更新</button>
+</div>
+
+<script is:inline>
+  // 第 4 章のモック。端末で確認した状態とサーバーに保存された状態を比較する。
+  const reportLab = document.querySelector("#report-lab");
+  if (reportLab) {
+    const choice = reportLab.querySelector("select");
+    const resend = reportLab.querySelector("[data-resend]");
+    const before = "カメラは禁止、パスワードの複雑さは「中」。";
+    const after = "カメラは許可、パスワードの複雑さは「高」。";
+    const cases = {
+      pending: [after, "適用済み", "設定は両方とも変わりました。通信が切れたため、本社には 9 時の状態が表示されています。"],
+      success: [after, "適用済み", "本社でも両方の設定が反映されたことを確認できます。"],
+      invalid: [before, "データ不正", "端末は適用を中止しました。以前の設定が残っていることを読み戻して確認できた例です。"],
+      server: [before, "取得失敗（503）", "この例では取得用の API だけが停止しています。ステータスの更新は可能です。"],
+      rejected: ["カメラは許可、パスワードの複雑さは不明。", "一部のみ適用", "パスワードの設定を拒否され、現在の値も読み戻せませんでした。4.3 節でこの状態を JSON にしてみます。"],
+      offline: [before, "取得失敗（圏外）", "ポリシーの取得も、サーバーのステータス更新もできません。"],
+    };
+    function displayReport(resent = false) {
+      const [settings, result, reason] = cases[choice.value];
+      const pending = !resent && ["pending", "offline"].includes(choice.value);
+      const state = result === "適用済み" ? "ok" : "stop";
+      function show(side, status, text, label) {
+        const card = reportLab.querySelector(`[data-side="${side}"]`);
+        card.dataset.state = status;
+        card.querySelector("p").textContent = text;
+        card.querySelector(".lozenge").textContent = label;
+      }
+      show("store", state, settings, result);
+      if (pending) {
+        show("office", "pending", before, "最終更新 09:00");
+      } else {
+        show("office", state, settings, (resent ? "最終更新 10:05　" : "最終更新 10:00　") + result);
+      }
+      reportLab.querySelector("[data-explanation]").textContent = resent
+        ? "10 時 5 分にステータスを更新しました。" + (choice.value === "offline"
+          ? "設定を変更するには、改めてポリシーを取得します。"
+          : "端末への設定はすでに完了していたので、再適用はしていません。")
+        : reason;
+      resend.hidden = !pending;
+    }
+    choice.addEventListener("change", () => displayReport());
+    resend.addEventListener("click", () => displayReport(true));
+    displayReport();
+    reportLab.hidden = false;
+  }
+</script>

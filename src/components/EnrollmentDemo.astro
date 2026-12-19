@@ -1,0 +1,81 @@
+<div class="lab">
+  <label for="case">状況</label>
+  <select id="case">
+    <option value="ok">申請が有効で、登録に成功した</option>
+    <option value="profile">候補に完全管理がない</option>
+    <option value="missing">QR の用途が店舗用ではない</option>
+    <option value="refused">1 回目の照会で拒否された</option>
+    <option value="network">1 回目の照会が時間切れ</option>
+    <option value="owner">Device Owner ではない</option>
+    <option value="inactive">指定した Receiver が無効</option>
+    <option value="denied">2 回目の照会で拒否された</option>
+    <option value="unavailable">2 回目の照会が時間切れ</option>
+    <option value="cancel">拒否の後に「実習を中断」を押した</option>
+  </select>
+  <div class="verdicts" aria-live="polite" aria-atomic="true">
+    <div id="mode-output" data-state="ok">
+      <b>1 回目：管理モードを返す</b>
+      <small>GET_PROVISIONING_MODE</small>
+      <p>候補 [2, 1] に完全管理があり、QR の用途は店舗用。サーバーも完全管理を許可しました。</p>
+      <span class="lozenge">RESULT_OK + mode=1</span>
+    </div>
+    <div id="compliance-output" data-state="ok">
+      <b>2 回目：登録後の確認</b>
+      <small>ADMIN_POLICY_COMPLIANCE</small>
+      <p>owner と active はどちらも true。サーバーで登録が確定しました。</p>
+      <span class="lozenge">RESULT_OK</span>
+    </div>
+  </div>
+  <p class="caption">成功、2 回目の拒否、中断は AVD で実際に試した結果です。それ以外は条件から導いた説明用の例です。このフォームは通信しません。</p>
+</div>
+
+<script is:inline>
+  // 端末や API には接続せず、拡張例で DPC が返す結果を表示する（第 2 章のページだけ）。
+  const scenario = document.querySelector("#case");
+  if (scenario) {
+    const modeErrors = {
+      profile: "候補が [2] だけで、店舗用に必要な完全管理がありません。サーバーには照会しません。",
+      missing: "候補は [2, 1] ですが、QR の plan が store ではありません。サーバーには照会しません。",
+      refused: "候補と用途は合っていますが、サーバーが申請を拒否しました。登録前に中止します。",
+      network: "POST /mode が時間切れになりました。申請が有効か分からないので中止します。",
+    };
+    const complianceErrors = {
+      owner: "active は true ですが owner が false です。完全管理になっていないので、OK は返しません。",
+      inactive: "active が false です。QR で指定した管理者が無効なので、OK は返しません。",
+    };
+
+    function showResult(id, state, reason, result) {
+      const card = document.getElementById(id);
+      card.dataset.state = state;
+      card.querySelector("p").textContent = reason;
+      card.querySelector(".lozenge").textContent = result;
+    }
+
+    function showDecision() {
+      const modeError = modeErrors[scenario.value];
+      if (modeError) {
+        showResult("mode-output", "stop", modeError, "RESULT_CANCELED");
+        showResult("compliance-output", "skip", "1 回目で中止したので、2 回目は呼ばれません。", "呼ばれない");
+        return;
+      }
+      showResult("mode-output", "ok", "候補 [2, 1] に完全管理があり、QR の用途は店舗用。サーバーも完全管理を許可しました。", "RESULT_OK + mode=1");
+      if (scenario.value === "denied" || scenario.value === "unavailable") {
+        const reason = scenario.value === "denied" ?
+          "サーバーが登録を拒否しました。結果はまだ返さず、「もう一度確認」か「実習を中断」を待ちます。" :
+          "サーバーに届きませんでした。結果はまだ返さず、通信環境を直してから同じ画面でやり直せます。";
+        showResult("compliance-output", "pending", reason, "確認待ち（画面を閉じない）");
+        return;
+      }
+      if (scenario.value === "cancel") {
+        showResult("compliance-output", "stop", "利用者が中断を選びました。Android 12 の Google 版では確認画面がもう一度開きました。", "RESULT_CANCELED");
+        return;
+      }
+      const error = complianceErrors[scenario.value];
+      showResult("compliance-output", error ? "stop" : "ok",
+        error || "owner と active はどちらも true。サーバーで登録が確定しました。",
+        error ? "RESULT_CANCELED" : "RESULT_OK");
+    }
+    scenario.addEventListener("change", showDecision);
+    showDecision();
+  }
+</script>

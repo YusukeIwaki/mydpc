@@ -1,0 +1,13 @@
+---
+interface Props {
+  title: string;
+  type?: "warning" | "error" | "success";
+}
+const { title, type } = Astro.props;
+---
+<aside class:list={["msg", type]} aria-label={title}>
+  <div>
+    <strong>{title}</strong>
+    <slot />
+  </div>
+</aside>

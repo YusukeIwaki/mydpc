@@ -46,3 +46,7 @@ node_modules/
 # Android bug reports contain private device and network data.
 **/bugreport-*.zip
 **/bugreport-*.txt
+
+# Astro
+/.astro/
+/dist/

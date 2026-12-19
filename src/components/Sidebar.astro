@@ -1,0 +1,16 @@
+---
+import { pages } from "../lib/guide";
+---
+<ol class="toc">
+  {pages.map(page => (
+    <>
+      {page.part && <li class="toc-part">{page.part}</li>}
+      <li><a href={page.file + "#" + page.anchor}><span>{page.number}</span>{page.label}</a></li>
+      {page.sections?.map(([id, label], i) => (
+        <li class="sub">
+          <a href={page.file + "#" + id}><span>{page.number}.{i + 1}</span>{label}</a>
+        </li>
+      ))}
+    </>
+  ))}
+</ol>
