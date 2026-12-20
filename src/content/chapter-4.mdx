@@ -69,6 +69,16 @@ import ReportDemo from "../components/ReportDemo.astro";
 
 成功時も `errors` を空配列で残すと比較しやすくなります。カメラの値に注意してください。`disableCamera: true` を適用したら、カメラの状態は `"disabled"` です。パスワードは端末に要求している水準を `none / low / medium / high` で報告します。従業員が設定した暗証番号は送りません。
 
+### 管理対象のアプリも報告できるようにする
+
+第 6 章では、在庫アプリの更新が済んだ端末を本社で見分けます。今のうちに、報告に `installedApps` を加えておきましょう。対象は本社が管理するパッケージだけです。
+
+```json
+{ "installedApps": { "dev.stock": 1 } }
+```
+
+数値は Android から読み戻した `versionCode` です。未導入ならそのパッケージを省きます。まだ管理するアプリがないこの章では `"installedApps": {}` を送ります。
+
 ## lesson.ts で端末ごとのステータスを更新する
 
 まずは PC だけで送受信を試します。第 3 章の `server/lesson.ts` を開き、`GET /policy` と同じ接続コードで次の 2 つも認証します。
@@ -198,15 +208,25 @@ check(code in 200..299) { "HTTP $code" }
 
 ### 端末の ID を次の起動に引き継ぐ
 
-以降の章では、次のように `Context` から値を取り出せるようにしておきます。初回の ID は MainActivity で確定させます。テストのたびにアプリのデータを消すと、別の端末として扱われる点に注意してください。
+端末 ID の保存と本社への通信を `DeviceClient` にまとめます。`MyDpcApp` で 1 つ作っておけば、Activity を閉じた後も同じ接続先と ID を使えます。Manifest の `application` に `android:name=".MyDpcApp"` を指定します。
 
 ```kotlin
-val Context.prefs get() = getSharedPreferences("lab", Context.MODE_PRIVATE)
-val Context.id: String
-    get() = prefs.getString("id", null) ?: UUID.randomUUID().toString().also {
-        check(prefs.edit().putString("id", it).commit())
+class MyDpcApp : Application() {
+    val device by lazy { DeviceClient(this) }
+}
+
+class DeviceClient(private val app: Application) {
+    val prefs = app.getSharedPreferences("lab", Context.MODE_PRIVATE)
+    val id: String by lazy {
+        prefs.getString("id", null) ?: UUID.randomUUID().toString().also {
+            check(prefs.edit().putString("id", it).commit())
+        }
     }
+    // 先ほどの http と、この後の sendPending をここに書く
+}
 ```
+
+MainActivity では `val device = (application as MyDpcApp).device` で取り出し、`device.id` を表示します。テストのたびにアプリのデータを消すと、別の端末として扱われる点に注意してください。
 
 ### 設定を読み戻す
 
@@ -236,17 +256,29 @@ item.put("status", actual).put("errors", errors)
 
 ### 通信が切れたら、どこからやり直すか
 
-送信前に `prefs.edit().putString("pending", report.toString()).commit()` で報告を保存し、保存に成功したら次の関数を呼びます。`http` は送信に失敗したら例外を返す作りです。失敗時には `pending` が残ります。
+`DeviceClient` に次の関数を足します。読み戻した 2 項目をまとめた `JSONObject` を `sendReport(report)` に渡します。最後の測定結果を残しておくと、第 6 章でアプリの状態だけが変わったときにも報告できます。
 
 ```kotlin
-fun Context.sendPending() {
+fun installedApps(): JSONObject = JSONObject() // 第 6 章で対象を追加
+
+@Synchronized
+fun sendReport(policy: JSONObject? = null) {
+    val values = policy?.toString() ?: prefs.getString("lastPolicyStatus", null) ?: return
+    val report = JSONObject(values).put("installedApps", installedApps())
+    check(prefs.edit().putString("lastPolicyStatus", values)
+        .putString("pending", report.toString()).commit())
+    sendPending()
+}
+
+@Synchronized
+fun sendPending() {
     val json = prefs.getString("pending", null) ?: return
     http("/$id/policyStatus", json)
     prefs.edit().remove("pending").apply()
 }
 ```
 
-実習では最新の 1 件だけを保持し、送信中は同期ボタンを無効にします。
+`http` が失敗すると `pending` が残ります。再送では端末の設定に触れず、保存した JSON をそのまま送ります。実習では最新の 1 件だけを保持し、送信中は同期ボタンを無効にします。
 
 1. `policy.json` を `true` と `medium` にして手動同期します。PC で `curl -fsS -H "$AUTH" "$BASE/$ID/policyStatus"` を実行し、`disabled` と `medium` を確認します。
 2. 報告を保存した所で一度だけ送信を止める分岐を入れます。`false` と `none` に戻して同期します。端末では撮影できても、本社ではまだ `disabled` です。
@@ -258,4 +290,4 @@ PC から成功して端末だけ失敗する場合は、Bun に要求が届い�
 
 </Callout>
 
-棚卸しが始まる前に、もう一つ確認したいことがあります。全店舗に、同じ版の在庫アプリが入っているでしょうか。[第 5 章](chapter-5.html#apps)で配布してみましょう。
+本社から設定を確認できるようになりました。次は、店舗の人に同期ボタンを押してもらわずに設定を変えたいですね。[第 5 章](chapter-5.html#push)ではプッシュを使います。

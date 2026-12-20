@@ -1,218 +1,324 @@
 ---
-title: "店舗に在庫アプリを配布する"
-description: "Bun で配布する APK を選び、Device Owner から PackageInstaller にインストールと更新を依頼します。"
+title: "プッシュで端末の設定を最新に保つ"
+description: "リソースごとにリビジョンと設定内容を届けます。手動同期の後に古いプッシュが届いても、カメラの設定が戻らないことを確かめます。"
 number: "5"
 order: 50
-anchor: "apps"
+anchor: "push"
 ---
 
-棚卸しの前日に、バーコードを二重に数えてしまう不具合が見つかりました。修正版を用意しても、店舗ごとに従業員がインストールするのを待っていては、明日の集計にどちらの版が使われるか分かりません。
+棚卸しの間だけ、商品の写真を撮れるようにしました。作業が終わり、本社はカメラをふたたび禁止します。店舗の端末は 1,000 台。全員に「MyDPC を開いて同期してください」と頼むのは大変です。
 
-今回は本社が配布する版を決め、端末の MyDPC で「在庫アプリを確認」を押すと、その版が入るようにします。最初はボタンで試します。[第 7 章](chapter-7.html#push)で、画面を開かずに処理を始める方法を学びます。
+そこで、[第 3 章](chapter-3.html#policy-flip)で編集したポリシーをプッシュで届けます。
 
-<Figure ref="5-1" caption="本社で 1 つの APK を公開し、必要な端末だけが取りに来る。">
+<Figure ref="5-1" caption="本社がカメラを禁止すると、端末は届いたポリシーをその場で反映できます。">
   <div class="roles">
-    <div class="actor"><img src="/images/server.png" alt="" /><b>本社の配布先</b><span>修正版は版 2</span></div>
-    <div class="actor"><img src="/images/device.png" alt="" /><b>店舗 A　版 1</b><span>APK を取得して更新する</span></div>
-    <div class="actor"><img src="/images/device.png" alt="" /><b>店舗 B　版 2</b><span>版の確認だけで終了する</span></div>
+    <div class="actor"><img src="/images/server.png" alt="" /><b>本社</b><span>利用ポリシーをリビジョン 12 に更新</span></div>
+    <div class="actor">
+      <svg viewBox="0 0 190 124" role="img" aria-label="リビジョンとポリシーを紙飛行機で届ける">
+        <path d="M6 78Q29 38 54 78T110 66" fill="none" stroke="#6d97c7" stroke-width="3" stroke-dasharray="5 5" />
+        <g stroke="#265688" stroke-width="2" stroke-linejoin="round">
+          <path d="M40 43 166 13 100 105 88 63Z" fill="#b8daff" />
+          <path d="M40 43 166 13 88 63Z" fill="#e8f4ff" />
+          <path d="M88 63 166 13 74 53 68 85Z" fill="#579dff" />
+        </g>
+      </svg>
+      <b>FCM</b><span>リビジョン 12 と設定内容を届ける</span>
+    </div>
+    <div class="actor">
+      <svg viewBox="0 0 160 124" role="img" aria-label="カメラの利用を禁止した端末">
+        <rect x="49" y="3" width="62" height="117" rx="11" fill="#293d59" />
+        <rect x="52" y="6" width="56" height="111" rx="9" fill="#dceafa" />
+        <circle cx="80" cy="11" r="2" fill="#293d59" />
+        <path d="M59 50H70L74 43H86L90 50H101V78H59Z" fill="#435979" />
+        <circle cx="80" cy="64" r="9" fill="#dceafa" />
+        <path d="M58 39L102 83" stroke="white" stroke-width="8" />
+        <path d="M58 39L102 83" stroke="#c9372c" stroke-width="5" />
+        <path d="M69 112h22" stroke="#293d59" stroke-width="2" />
+      </svg>
+      <b>店舗 A の端末</b><span>リビジョン 11 → 12　カメラを禁止</span>
+    </div>
   </div>
 </Figure>
 
-## 配布する APK を作る
+ところが、ある店舗では担当者が先に手動で同期していました。そのあと、棚卸しを始めたときの「カメラを許可」が遅れて届きます。ここでカメラが使えるようになっては困ります。
 
-第 2 章で配信した APK は MyDPC でした。今回は MyDPC が配布する側です。違いが分かるよう、別のアプリを作りましょう。
+**届いた順に処理しても、設定が過去に戻らないようにするにはどうすればよいでしょうか。**
 
-Android Studio で実習ルートに `stock/` を作ります。アプリケーション ID は `dev.stock`、`versionCode` は `1`。ランチャーから起動できて、画面の中央に次の値を表示するだけで十分です。第 6 章でこの画面を使います。
+## 本社に「あるべき状態」を持つ
 
-```kotlin
-val info = packageManager.getPackageInfo(packageName, 0)
-val label = "在庫アプリ 版 " + info.longVersionCode
-```
+カメラを使えるかどうかは、いつでも本社の `policy.json` を見れば分かります。これが端末のあるべき状態を表すマスターデータです。プッシュは「このデータを更新したよ」という通知です。
 
-この実習では両アプリを同じ PC の同じデバッグ鍵で署名します。本社で署名した APK だけを受け入れる例です。配布するのは自分で作った単体 APK に限ります。
+ほかの管理機能も、端末が今どうなっていてほしいかで考えてみましょう。
 
-```sh copy
-# 実習ルートで実行
-(cd stock && ./gradlew :app:assembleDebug)
-mkdir -p server/apps
-cp stock/app/build/outputs/apk/debug/app-debug.apk server/apps/stock.apk
-echo 1 > server/apps/stock.version
-```
+| リソース | 本社が持つ状態の例 |
+| --- | --- |
+| デバイス利用ポリシー | カメラは禁止、パスワードの複雑さは medium |
+| 管理対象のネットワーク | 店舗用と倉庫用の Wi-Fi アクセスポイント 2 件、業務用の APN 設定 |
+| 紛失モード | オン、画面に「店舗にご連絡ください」と表示、警告音はオン |
 
-まだ `adb install` は使いません。`adb shell pm path dev.stock` で何も表示されない状態から始めます。
+たとえば、紛失モードの「警告音はオン」が 2 回届いたとき、すでに鳴っていればそのままにします。端末が見つかったら、本社でオフに更新します。同じ状態を何度反映しても結果が変わらない性質を**冪等性**といいます。
 
-## 版を先に問い合わせる
+一方、「この端末を初期化する」「紛失モード中の現在地を今、一度だけ取得する」は、実行すること自体に意味があります。こういう操作だけを**コマンド**として扱います。
 
-毎回 APK をダウンロードしてから同じ版だと気付くのはもったいないですね。先に版とハッシュ値だけを返しましょう。
+たとえば位置情報の取得依頼を手動同期で処理した直後に、同じ依頼のプッシュが届いたとします。受け取り方が違っても依頼 ID は同じです。処理済みなら再測位せず、報告が未送信なら保存した結果だけを送ります。実行前には対象端末、期限、取り消しの有無も確認します。
 
-[第 4 章](chapter-4.html#report-api)の `lesson.ts` に、次の分岐を足します。認証の後、最後の 404 より前です。`createHash` は `node:crypto` から import します。
+同じ依頼を手動同期とプッシュが同時に受け取る場合もあります。依頼 ID ごとに「未処理」から「処理中」に変更できた側だけが実行し、結果と一緒に「処理済み」を保存します。実行直後に端末が停止すると、記録だけでは実行済みか分からないことがあります。初期化のように取り消せない操作を、報告がないという理由だけで再実行するのは危険です。
 
-```ts
-const app = /^\/apps\/(stock|dpc)\.(json|apk)$/.exec(path)
-if (app && req.method === "GET") {
-  const name = app[1]
-  const base = import.meta.dir + "/apps/" + name
-  const apk = Bun.file(base + ".apk")
-  const version = Bun.file(base + ".version")
-  if (!await apk.exists() || !await version.exists()) {
-    return new Response(null, { status: 404 })
-  }
-  if (app[2] === "apk") {
-    return new Response(apk, {
-      headers: { "Content-Type": "application/vnd.android.package-archive" }
-    })
-  }
-  const versionCode = Number(await version.text())
-  const sha256 = createHash("sha256").update(await apk.bytes()).digest("hex")
-  return Response.json({ versionCode, sha256 })
-}
-```
+## 変更したリソースだけを届ける
 
-`dpc` は第 8 章用です。ファイルの名前はサーバー側でこの 2 種類に限定します。`bun lesson.ts` を再起動して接続コードを更新します。以下は実習ルートで、[4.4 節](chapter-4.html#report-api)の `BASE` と `AUTH` を使います。
+1,000 台に「更新したよ」とだけ送るとどうなるでしょう。受信した 1,000 台が一斉に本社の API にアクセスすると、ふだんは余裕のあるサーバーでも応答が遅くなります。
 
-```sh copy
-curl -fsS -H "$AUTH" "$BASE/apps/stock.json"
-curl -fsS -H "$AUTH" "$BASE/apps/stock.apk" -o /tmp/stock-check.apk
-shasum -a 256 /tmp/stock-check.apk
-cmp server/apps/stock.apk /tmp/stock-check.apk
-```
+そこで、小さな設定なら通知に**リビジョン（`revision`）と設定一式**を入れます。リビジョンは設定を更新するたびに増える番号です。ある時点の内容を丸ごと写したものをスナップショットと呼びます。端末は追加の GET なしで反映できます。
 
-JSON に `versionCode: 1` があり、ハッシュ値が一致し、`cmp` が無言なら先へ進みます。第 2 章の QR 用の Base64url と違い、今回は 64 桁の 16 進表記です。
+ただし、[FCM のペイロード上限](https://firebase.google.com/docs/cloud-messaging/error-codes)は端末トークン宛てで 4,096 バイト、トピック宛てで 2,048 バイトです。キーも値も含みます。カメラの設定を変えるたびに、その端末が使う Wi-Fi 設定まで送る必要はありません。
 
-## インストールの前に照合する
+**更新する単位ごとにリソースを分け、リソースごとにリビジョンを管理します。** たとえば、店舗のネットワークが増えたら Wi-Fi と APN を分けられます。
 
-MyDPC の Manifest で、`application` の外に次の宣言を加えます。在庫アプリの版を調べるために、[パッケージの可視性](https://developer.android.com/training/package-visibility/declaring)を指定します。
+| 届いた内容 | 端末が反映済みのリビジョン | 判断 |
+| --- | --- | --- |
+| 利用ポリシー 12 | 利用ポリシー 10 | 11 が届いていなくても 12 を反映 |
+| 利用ポリシー 12 | 利用ポリシー 12 | 同じリビジョンなので何もしない |
+| 利用ポリシー 11 | 利用ポリシー 12 | 遅れて届いたので何もしない |
+| 紛失モード 3 | 紛失モード 2 | 3 を反映。利用ポリシーの 12 とは比べない |
 
-```xml
-<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
-<queries>
-    <package android:name="dev.stock" />
-</queries>
-```
+リビジョン 11 でパスワードの要件を変え、リビジョン 12 でカメラを禁止したとします。12 にカメラの変更点しか入っていないと、11 を受け取れなかった端末はパスワードの変更を取りこぼします。だから、**リソースは小さく分けても、その中身は毎回すべて**届けます。
 
-MyDPC に「在庫アプリを確認」ボタンを作り、画面の外でも使える `Context.install(kind: String)` を呼びます。通信とファイル操作はバックグラウンドで行います。まず、次の順番で分岐を作りましょう。
+<Expand title="大きな設定や秘密情報はどうする？">
 
-1. `kind` が `"stock"` なら対象は `"dev.stock"`、`"dpc"` なら `packageName`。それ以外は中止します。Device Owner かどうかも確かめます。
-2. `http("/apps/$kind.json")` の結果を JSON にし、端末の `longVersionCode` と比べます。`NameNotFoundException` の場合だけ未導入として扱います。同じ版か端末のほうが新しければここで終了です。
-3. `http("/apps/$kind.apk")` で取得したバイト列をアプリ専用の `cacheDir` に保存します。実習の小さい APK だけをメモリーで扱います。大きいファイルはストリームで処理します。
+[FCM の通信](https://firebase.google.com/docs/cloud-messaging/customize-messages/set-message-type)はエンドツーエンドで暗号化されていません。Wi-Fi のパスワードや秘密鍵をそのまま載せるのは避けます。大きな設定や機密情報はリソース名とリビジョンだけを通知し、必要な端末が認証付きの HTTPS で取得します。
 
-```kotlin
-val hash = MessageDigest.getInstance("SHA-256")
-    .digest(bytes).joinToString("") { "%02x".format(it) }
-check(hash == meta.getString("sha256"))
-val flags = PackageManager.GET_SIGNING_CERTIFICATES
-val apkInfo = checkNotNull(packageManager.getPackageArchiveInfo(file.path, flags))
-check(apkInfo.packageName == target)
-check(apkInfo.longVersionCode == meta.getLong("versionCode"))
-val own = packageManager.getPackageInfo(packageName, flags)
-check(apkInfo.signingInfo!!.apkContentsSigners.single() ==
-      own.signingInfo!!.apkContentsSigners.single())
-```
-
-`meta` は配布情報、`bytes` は取得した APK、`file` はその保存先、`target` は手順 1 で決めたパッケージ名です。この比較は署名者が 1 人で、鍵を変更しない実習用です。照合に失敗したら、その理由を表示して終了します。
-
-<Expand title="試してみよう　ファイル名だけが正しかったら？">
-
-`stock.version` に 2 と書き、APK は版 1 のままにします。ハッシュは一致しても、APK 内の版と配布情報が違うので止まります。1 に戻してください。実運用では版ごとにファイルを分け、準備が済んでから参照先を切り替えます。
+この場合も、手元のリビジョンと比較すれば不要な GET を省けます。配信を店舗ごとに分け、端末ごとに取得や第 4 章の結果報告までの待ち時間をランダムにずらすと、アクセスが集中しにくくなります。
 
 </Expand>
 
-## Android にインストールを依頼する
+## 手動同期でもプッシュでもリビジョンを比べる
 
-ここで一度、何を成功と呼ぶか考えましょう。APK の取得に成功しても、まだ在庫アプリのアイコンはありません。
+[FCM は配信順を保証しません](https://firebase.google.com/docs/cloud-messaging/customize-messages/collapsible-message-types)。手動同期の応答も、通信に時間がかかればプッシュに追い越されます。どちらから届いても、最後に反映できたリビジョンと比べましょう。
 
-<FigureFrame ref="5-2" caption="APK の取得とインストールの完了は別の段階">
+<FigureFrame ref="5-2" caption="手動同期でリビジョン 12 を反映した後に、リビジョン 11 と 12 の通知が届く">
   <div class="scroll">
-    <svg viewBox="0 0 780 426" role="img" aria-label="APK の取得とインストールの完了は別の段階。1 MyDPC から Bun へ GET /apps/stock.json。2 Bun から MyDPC へ 版 2 と SHA-256。3 MyDPC から Bun へ 古い版のときだけ APK を要求。4 Bun から MyDPC へ stock.apk。5 MyDPC から PackageInstaller へ 照合した APK を書き込み、commit。6 PackageInstaller から MyDPC へ ResultReceiver に結果を返す">
-      <rect x="12" y="6" width="196" height="40" rx="8" class="b-pc" />
-      <text x="110" y="31" text-anchor="middle" class="t tb" font-size="15">Bun</text>
-      <path class="life" d="M110 46 V414" />
-      <rect x="292" y="6" width="196" height="40" rx="8" class="b-dpc" />
-      <text x="390" y="31" text-anchor="middle" class="t tb" font-size="15">MyDPC</text>
-      <path class="life" d="M390 46 V414" />
-      <rect x="572" y="6" width="196" height="40" rx="8" class="b-mp" />
-      <text x="670" y="31" text-anchor="middle" class="t tb" font-size="15">PackageInstaller</text>
-      <path class="life" d="M670 46 V414" />
-      <path d="M390 96 H110" class="ln ret" marker-end="url(#ah)" />
-      <circle cx="390" cy="96" r="11" fill="#1868db" />
-      <text x="390" y="100" fill="white" text-anchor="middle" font-size="12">1</text>
-      <text x="250" y="86" class="t halo" text-anchor="middle" font-size="14">GET /apps/stock.json</text>
-      <path d="M110 152 H390" class="ln" marker-end="url(#ah)" />
-      <circle cx="110" cy="152" r="11" fill="#1868db" />
-      <text x="110" y="156" fill="white" text-anchor="middle" font-size="12">2</text>
-      <text x="250" y="142" class="t halo" text-anchor="middle" font-size="14">版 2 と SHA-256</text>
-      <path d="M390 208 H110" class="ln ret" marker-end="url(#ah)" />
-      <circle cx="390" cy="208" r="11" fill="#1868db" />
-      <text x="390" y="212" fill="white" text-anchor="middle" font-size="12">3</text>
-      <text x="250" y="198" class="t halo" text-anchor="middle" font-size="14">古い版のときだけ APK を要求</text>
-      <path d="M110 264 H390" class="ln" marker-end="url(#ah)" />
-      <circle cx="110" cy="264" r="11" fill="#1868db" />
-      <text x="110" y="268" fill="white" text-anchor="middle" font-size="12">4</text>
-      <text x="250" y="254" class="t halo" text-anchor="middle" font-size="14">stock.apk</text>
-      <path d="M390 320 H670" class="ln" marker-end="url(#ah)" />
-      <circle cx="390" cy="320" r="11" fill="#1868db" />
-      <text x="390" y="324" fill="white" text-anchor="middle" font-size="12">5</text>
-      <text x="530" y="310" class="t halo" text-anchor="middle" font-size="14">照合した APK を書き込み、commit</text>
-      <path d="M670 376 H390" class="ln ret" marker-end="url(#ah)" />
-      <circle cx="670" cy="376" r="11" fill="#1868db" />
-      <text x="670" y="380" fill="white" text-anchor="middle" font-size="12">6</text>
-      <text x="530" y="366" class="t halo" text-anchor="middle" font-size="14">ResultReceiver に結果を返す</text>
+    <svg viewBox="0 0 720 310" role="img" aria-label="本社から FCM にリビジョン 11 と 12 を送信。MyDPC は手動同期でリビジョン 12 を先に取得し、後着のリビジョン 11 と重複した 12 を無視する">
+      <rect x="10" y="6" width="140" height="36" rx="8" class="b-pc" />
+      <rect x="280" y="6" width="140" height="36" rx="8" class="b-dpc" />
+      <rect x="550" y="6" width="150" height="36" rx="8" class="b-mp" />
+      <path class="life" d="M80 42V300M350 42V300M625 42V300" />
+      <g class="ln" marker-end="url(#ah)">
+        <path d="M80 80H350" /><path d="M80 120H350" />
+        <path d="M625 162H80" /><path d="M80 202H625" />
+        <path d="M350 246H625" /><path d="M350 288H625" />
+      </g>
+      <g class="t halo" text-anchor="middle" font-size="15">
+        <text x="80" y="30">本社</text><text x="350" y="30">FCM</text><text x="625" y="30">MyDPC</text>
+        <text x="215" y="70">リビジョン 11　カメラを許可</text>
+        <text x="215" y="110">リビジョン 12　カメラを禁止</text>
+        <text x="350" y="152">手動同期　GET /policy</text>
+        <text x="350" y="192">リビジョン 12　カメラを禁止</text>
+        <text x="484" y="236">リビジョン 11　カメラを許可</text>
+        <text x="484" y="278">リビジョン 12　カメラを禁止</text>
+        <text x="665" y="207" fill="#16794a">反映</text>
+        <text x="665" y="251">古い</text><text x="665" y="293">同じ</text>
+      </g>
     </svg>
   </div>
 </FigureFrame>
 
-まず MyDPC の `application` の中に `<receiver android:name=".ResultReceiver" android:exported="false" />` を追加し、結果を受け取るクラスも**同じビルドで**用意します。
+### 本社でリビジョンを管理する
 
-```kotlin
-class ResultReceiver : BroadcastReceiver() {
-    override fun onReceive(context: Context, intent: Intent) {
-        val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, -99)
-        Log.i("MyDPC", "install status=$status")
+第 3 章の `server/policy.json` を次のように書き換えます。まずは棚卸し中の設定です。
+
+```json copy title="server/policy.json"
+{
+  "revision": 11,
+  "state": { "disableCamera": false, "passwordComplexity": "none" }
+}
+```
+
+第 3 章の `lesson.ts` では項目数を 2 つに限定していました。`const policy = await file.json()` から正常時の `return` までを次のように変えます。認証とエラー処理は残します。
+
+```ts
+const snapshot = await file.json()
+const policy = snapshot?.state
+if (!Number.isSafeInteger(snapshot?.revision) || snapshot.revision < 1 ||
+    typeof policy?.disableCamera !== "boolean" ||
+    !["none", "low", "medium", "high"].includes(policy.passwordComplexity) ||
+    Object.keys(policy).length !== 2) {
+  return Response.json({ error: "ポリシーが不正です" }, { status: 500 })
+}
+return Response.json(snapshot, { headers: { "Cache-Control": "no-store" } })
+```
+
+Bun を再起動し、MyDPC の接続先とターミナルの `BASE`、`AUTH` を更新します。`curl -fsS -H "$AUTH" "$BASE/policy"` でリビジョン 11 と設定の両方が返ることを確かめます。
+
+実習では本社の担当者が 1 人なので、編集のたびに手でリビジョンを 1 つ増やします。運用ではサーバーが内容とリビジョンを一緒に確定します。以前の設定に戻すときも、新しいリビジョンを発行します。
+
+### リビジョンの比較と保存を一か所にまとめる
+
+手動同期とプッシュのどちらからも次の `accept` を呼びます。受け取ったポリシーを反映し、成功したらリビジョンと内容を一緒に保存します。
+
+```kotlin title="PolicyInbox.kt"
+internal data class PolicySnapshot(val revision: Long, val state: SecurityPolicy)
+
+internal class PolicyInbox(
+    private val load: () -> PolicySnapshot?,
+    private val applyPolicy: (SecurityPolicy) -> Unit,
+    private val save: (PolicySnapshot) -> Unit
+) {
+    @Synchronized
+    fun accept(next: PolicySnapshot) {
+        if (next.revision <= (load()?.revision ?: 0L)) return
+        applyPolicy(next.state)
+        save(next)
     }
 }
 ```
 
-照合したファイルを [PackageInstaller のセッション](https://developer.android.com/reference/android/content/pm/PackageInstaller.Session)に書きます。次は `install` の続きです。
+`SecurityPolicy` は第 3 章のカメラとパスワードの設定を持つデータクラスです。`PolicyInbox` はアプリ内で 1 つだけ作ります。比較だけを先に済ませると、リビジョン 11 と 12 の両方が「自分のほうが新しい」と判断し、11 が最後に書き込むかもしれません。そこで、比較から保存までを直列にしました。
 
-```kotlin
-val installer = packageManager.packageInstaller
-val params = PackageInstaller.SessionParams(
-    PackageInstaller.SessionParams.MODE_FULL_INSTALL
-).apply { setAppPackageName(target) }
-val sessionId = installer.createSession(params)
-val callback = PendingIntent.getBroadcast(
-    this, sessionId, Intent(this, ResultReceiver::class.java),
-    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
-)
-installer.openSession(sessionId).use { session ->
-    session.openWrite("base.apk", 0, file.length()).use { out ->
-        file.inputStream().use { it.copyTo(out) }
-        session.fsync(out)
+## 到着順を入れ替えて単体テストする
+
+冒頭の例をテストにしてみましょう。手動同期でリビジョン 12 を反映した直後に、リビジョン 11 のプッシュが届きます。最後に 12 が残っていても、途中で一度カメラが許可されていたら困ります。**保存した内容と、実際に設定を変更した履歴**の両方を確かめます。
+
+`app/src/test/java/dev/mydpc/` に次のテストを書きます。ここでは JUnit 4 を使います。未導入なら `dependencies` に `testImplementation("junit:junit:4.13.2")` を追加します。`load` と `save` はメモリー上の変数を読み書きし、Android に設定する代わりに呼び出しを記録します。
+
+```kotlin title="PolicyInboxTest.kt"
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class PolicyInboxTest {
+    private val open = PolicySnapshot(11, SecurityPolicy(false, "none"))
+    private val closed = PolicySnapshot(12, SecurityPolicy(true, "medium"))
+
+    @Test fun deliveryOrder() {
+        val cases = listOf(
+            listOf(open, closed) to listOf(open, closed),
+            listOf(closed, open) to listOf(closed),
+            listOf(closed, closed) to listOf(closed),
+            listOf(closed, open, closed) to listOf(closed),
+            listOf(closed) to listOf(closed)
+        )
+        for ((arrivals, expected) in cases) {
+            val writes = mutableListOf<PolicySnapshot>()
+            val applied = mutableListOf<SecurityPolicy>()
+            val inbox = PolicyInbox(
+                load = { writes.lastOrNull() },
+                applyPolicy = { applied.add(it) },
+                save = { writes.add(it) }
+            )
+            arrivals.forEach(inbox::accept)
+            assertEquals(expected, writes)
+            assertEquals(expected.map { it.state }, applied)
+            assertEquals(closed, writes.last())
+        }
     }
-    session.commit(callback.intentSender)
 }
 ```
 
-`commit` の前に出力を閉じるのがポイントです。書き込みに失敗したセッションは `abandonSession(sessionId)` で破棄します。Android が結果を書き込むので、戻り先は明示した Receiver に限定して `FLAG_MUTABLE` を使います。
+`android/` で `./gradlew :app:testDebugUnitTest --tests dev.mydpc.PolicyInboxTest` を実行します。試しに `<=` を `<` に変えると、どのケースで失敗するでしょう。確認したら `<=` に戻します。
 
-[第 3 章と同じ手順](chapter-3.html#policy-sync)で **MyDPC だけ**を `adb install -r` で差し替えます。接続先を保存して「在庫アプリを確認」を押します。
+<Expand title="設定の途中で失敗したら？">
+
+`applyPolicy` が一度だけ例外を投げるテストを足してみましょう。失敗したリビジョンは保存せず、同じリビジョンを再度渡したときには反映できるはずです。カメラの設定だけが済んでいても、同じ値を設定し直せます。
+
+</Expand>
+
+## 新しいリビジョンをプッシュだけで反映する
+
+### 同期ボタンと FCM をつなぐ
+
+[第 4 章の MyDpcApp](chapter-4.html#report-device) に `inbox` を追加します。端末では `device.prefs` にリビジョンと内容を保存します。
+
+```kotlin
+internal val inbox by lazy {
+    PolicyInbox(
+        load = { device.prefs.getString("policy", null)?.let { decode(it) } },
+        applyPolicy = { wanted ->
+            val actual = DevicePolicyApplier(this).applyPolicy(wanted)
+            check(actual.cameraDisabled == wanted.disableCamera)
+            check(actual.requiredPasswordComplexity == wanted.passwordComplexity)
+        },
+        save = { saved ->
+            check(device.prefs.edit().putString("policy", encode(saved)).commit())
+            Log.i("MyDPC", "applied policy " + saved.revision)
+        }
+    )
+}
+```
+
+`decode` は `JSONObject(raw)` の `revision` を `getLong` で読み、`state` の中身だけを第 3 章の `parsePolicy` に渡して `PolicySnapshot` を作る関数です。`encode` は同じ形式の JSON に戻します。紛失モードなどは別のキーに保存し、リビジョンを個別に管理します。
+
+手動同期で直接 `applyPolicy` を呼んでいた箇所を `(application as MyDpcApp).inbox.accept(decode(policyJson))` に置き換えます。第 4 章の報告には読み戻した値を使い、通信は `accept` の外で行います。通知が届かなかった端末も、次の手動同期で本社の最新の設定に追いつけます。
+
+FCM の組み込みとトークン管理は[設定済み](https://firebase.google.com/docs/cloud-messaging/android/receive-messages)とします。今回はデータメッセージの `data` に `policy` というキーで JSON 文字列を入れます。受信側で必要な分岐はこれだけです。
+
+```kotlin
+override fun onMessageReceived(message: RemoteMessage) {
+    try {
+        message.data["policy"]?.let { (application as MyDpcApp).inbox.accept(decode(it)) }
+    } catch (e: Exception) {
+        Log.e("MyDPC", "ポリシーを反映できませんでした", e)
+    }
+}
+```
+
+ここでは短いローカル処理だけを行います。通信を伴う処理は次章で WorkManager に渡します。
+
+### 手動同期でリビジョン 11 を反映する
+
+MyDPC を更新し、リビジョン 11 を手動同期します。カメラを使えることを確認してホーム画面に戻ります。`server/policy.json` の `revision` を `12`、`disableCamera` を `true` に変更しましょう。今度は同期ボタンを押しません。
+
+### 送信者と宛先を決める
+
+[FCM HTTP v1](https://firebase.google.com/docs/cloud-messaging/send/v1-api) では 2 種類のトークンを使います。次の値はどちらも架空の例です。
+
+| トークン | 値の例 | どこに書くか |
+| --- | --- | --- |
+| 本社の送信権限を示す OAuth 2.0 アクセストークン | `ya29.ExampleAccessToken` | HTTP の `Authorization: Bearer ya29.ExampleAccessToken` |
+| 店舗の MyDPC を宛先に指定する FCM 登録トークン | `exampleDevice:APA91bExampleOnly` | JSON の `message.token` |
+
+実習ルートで、FCM の送信権限があるアカウントにログインします。アクセストークンはシェル変数に入れておきます。
 
 ```sh copy
-adb logcat -d -s MyDPC:I
-adb shell dumpsys package dev.stock | grep versionCode
+gcloud auth login
+export PROJECT=検証用のプロジェクトID
+ACCESS_TOKEN="$(gcloud auth print-access-token)"
 ```
 
-`STATUS_SUCCESS` は 0 です。`STATUS_PENDING_USER_ACTION` ならそこで止め、`adb shell dpm list-owners` で管理状態を確認します。[完全管理端末の管理アプリ](https://developer.android.com/work/dpc/dedicated-devices/cookbook)なら利用者の確認操作を省けます。端末のランチャーから在庫アプリを開き、版 1 を確認しましょう。
+### 送信する JSON を手で書く
 
-## 削除を禁止したまま更新できるか
+実習ルートに `fcm.json` を作ります。検証端末の登録トークンを入れるので、先に `.gitignore` に `/fcm.json` を追加しておきます。`token` は手元の MyDPC が取得した値に置き換えてください。
 
-従業員が誤って在庫アプリを削除できないようにします。MyDPC に禁止と解除の 2 つの操作を用意してください。
-
-```kotlin
-dpm.setUninstallBlocked(admin, "dev.stock", blocked)
-val actual = dpm.isUninstallBlocked(admin, "dev.stock")
+```json copy title="fcm.json"
+{
+  "message": {
+    "token": "exampleDevice:APA91bExampleOnly",
+    "data": {
+      "policy": "{\"revision\":12,\"state\":{\"disableCamera\":true,\"passwordComplexity\":\"none\"}}"
+    }
+  }
+}
 ```
 
-`true` を読み戻したら、`stock` の `versionCode` を 2 にして 5.1 節のビルドとコピーをやり直します。`stock.version` も 2 にします。Bun は要求ごとにファイルを読むので再起動は不要です。
+`data.policy` に入れたのは、先ほど編集した `server/policy.json` の中身です。[FCM の data の値](https://firebase.google.com/docs/reference/fcm/rest/v1/projects.messages#Message)は文字列なので、全体を二重引用符で囲み、内側の `"` を `\"` と書きます。
 
-もう一度 MyDPC のボタンを押します。削除を禁止したままでも、在庫アプリが版 2 になります。さらに押すと、Bun に来る要求は配布情報の GET だけです。最後に `blocked = false` で解除し、読み戻します。**在庫アプリは入れたまま**[第 6 章](chapter-6.html#kiosk)に進みます。
+### Google の FCM に送る
+
+```sh copy
+curl -sS "https://fcm.googleapis.com/v1/projects/$PROJECT/messages:send" \
+  -H "Authorization: Bearer $ACCESS_TOKEN" \
+  -H "Content-Type: application/json" \
+  --data-binary @fcm.json
+```
+
+`curl` が送るのは `fcm.json` だけです。アクセストークンが期限切れなら、`ACCESS_TOKEN="$(gcloud auth print-access-token)"` で取り直します。
+
+応答に `name` が返れば、FCM が送信を受け付けました。端末にも届いたでしょうか。
+
+```sh copy
+adb logcat -d -s MyDPC:I | tail
+```
+
+端末で `applied policy 12` を確認し、カメラを開きます。カメラが禁止され、Bun の `GET /policy` が増えていなければ成功です。通知が届くまで時間がかかる場合はログを取り直してください。
+
+最後に `server/policy.json` と `fcm.json` の両方で `revision` を `13`、`disableCamera` を `false` にしてもう一度送り、カメラを使える状態に戻します。
+
+次は、プッシュに収まらない大きなファイルを扱います。[第 6 章](chapter-6.html#apps)では在庫アプリの `versionCode`を知らせ、必要な端末だけが APK を取りに行きます。

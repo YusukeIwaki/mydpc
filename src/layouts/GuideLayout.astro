@@ -7,6 +7,13 @@ const { index } = Astro.props;
 const page = pages[index];
 const prev = pages[index - 1];
 const next = pages[index + 1];
+// 章の並べ替え前に共有された節へのリンクも、同じ題材へ送る。
+const previousAnchors: Record<string, string> = {
+  "chapter-5": "apps",
+  "chapter-6": "kiosk",
+  "chapter-7": "push",
+};
+const moved = pages.find(p => p.anchor === previousAnchors[page.slug]);
 ---
 <!doctype html>
 <html lang="ja">
@@ -17,6 +24,15 @@ const next = pages[index + 1];
   <meta name="description" content={page.description}>
   <link rel="stylesheet" href="/style.css">
   <script is:inline defer src="/guide.js"></script>
+  {moved && (
+    <script define:vars={{ anchor: moved.anchor, file: moved.file }}>
+      const id = location.hash.slice(1);
+      if (id === anchor || id.startsWith(anchor + "-")) {
+        const target = id === "kiosk-1" ? "kiosk" : id;
+        location.replace(file + location.search + "#" + target);
+      }
+    </script>
+  )}
   {page.slug === "index" && (
     <script define:vars={{ legacy }}>
       const id = location.hash.slice(1);

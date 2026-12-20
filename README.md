@@ -8,9 +8,9 @@
 | [第 2 章](https://mydpc.vercel.app/chapter-2.html#setup) | Kotlin で DPC、Bun で APK 配信サーバーと QR 作成ツールを作り、Device Owner として登録します。 |
 | [第 3 章](https://mydpc.vercel.app/chapter-3.html) | ポリシー配信 API と同期ボタンを追加し、`server/policy.json` を直接編集してカメラの禁止と解除を試します。 |
 | [第 4 章](https://mydpc.vercel.app/chapter-4.html#reporting) | 端末で読み戻した値を Bun に報告します。通信が切れたら、設定を変えずに報告だけを再送します。 |
-| [第 5 章](https://mydpc.vercel.app/chapter-5.html#apps) | 別の Android アプリを作り、MyDPC からインストールします。削除を禁止したまま更新できるか試します。 |
-| [第 6 章](https://mydpc.vercel.app/chapter-6.html#kiosk) | 従業員用の設定制限と、お客様用のキオスクを試します。PC から解除できることも確認します。 |
-| [第 7 章](https://mydpc.vercel.app/chapter-7.html#push) | 紛失した端末を想定し、FCM の合図でロックを依頼します。同じ指示が二度届いたらどうなるか確かめます。 |
+| [第 5 章](https://mydpc.vercel.app/chapter-5.html#push) | 利用ポリシーをリビジョンと一緒に届けます。手動同期の後に古い通知が届いても、設定が戻らないことを確かめます。 |
+| [第 6 章](https://mydpc.vercel.app/chapter-6.html#apps) | 本社から必須アプリ一覧を送り、店舗の端末に触れずに在庫アプリをインストール、更新します。 |
+| [第 7 章](https://mydpc.vercel.app/chapter-7.html#kiosk) | 在庫アプリだけを使えるように端末を固定し、PC から ADB で解除します。 |
 | [第 8 章](https://mydpc.vercel.app/chapter-8.html#self-update) | 在庫アプリを開いたまま、MyDPC 自身を更新します。新版から本社へ届いた報告と端末の版を照合します。 |
 
 ## 教材をローカルで読む
@@ -51,7 +51,7 @@ cp -n .agents/skills/mydpc-lab/scripts/package.json .
 
 > $mydpc-lab 第 2 章 2.3 の課題 1 を始めよう。まず端末の管理状態を表示する Android アプリを作り、登録前の 2 つの値を予想してから確認したいです。
 
-スキルを認識しない場合は `.agents/skills/mydpc-lab/SKILL.md` を読むように指定してください。実習の `android/` と `server/` はこのフォルダーに自分で作ります。第 8 章まで同じアプリと署名鍵を使います。第 6 章以降は一時 AVD で進めます。第 7〜8 章で実際のプッシュを試すには、検証用 Firebase プロジェクトと Google Cloud CLI も用意します。
+スキルを認識しない場合は `.agents/skills/mydpc-lab/SKILL.md` を読むように指定してください。実習の `android/` と `server/` はこのフォルダーに自分で作ります。第 8 章まで同じアプリと署名鍵を使います。第 5 章以降は一時 AVD で進めます。第 6 章と第 8 章では、S3 互換の RustFS を Docker で起動し、Bun が発行する署名付き URL から APK を取得します。第 5、6、8 章で実際のプッシュを試すには、検証用 Firebase プロジェクト、Google Cloud CLI、curlも用意します。
 
 **初期化してよい、管理権限のある検証専用機を使ってください。** 初期化するとデータが消えます。サーバーを止めても管理状態と制限は残ります。[制限の解除](https://mydpc.vercel.app/chapter-3.html#policy-reset)と[後片付け](https://mydpc.vercel.app/appendix-a.html#cleanup)まで進めてください。
 

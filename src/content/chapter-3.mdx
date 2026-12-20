@@ -40,7 +40,7 @@ import PolicyDemo from "../components/PolicyDemo.astro";
 
 ここまで見てきたように、端末がサーバーに問い合わせて管理ポリシーを取りに行く方式を **Pull 型**と呼びます。この章では「ポリシーを同期」ボタンを押すと、端末が問い合わせを始めます。
 
-では、紛失した端末をすぐにロックしたいときはどうでしょう。拾った人が同期ボタンを押すまで使えてしまっては困ります。そこで、[第 7 章](chapter-7.html#push)では Firebase Cloud Messaging（FCM）の**プッシュ**を使い、サーバーから端末に「今すぐ指示を取りに来て」と知らせる方法を扱います。端末が圏外にあるときなどは、[プッシュがすぐに届かないこともあります](https://firebase.google.com/docs/cloud-messaging/customize-messages/setting-message-lifespan?hl=ja)。
+では、店舗の全員に同期ボタンを押してもらうのが難しいときはどうでしょう。[第 5 章](chapter-5.html#push)では Firebase Cloud Messaging（FCM）の**プッシュ**で、更新したポリシーを端末に届けます。端末が圏外にあるときなどは、[プッシュがすぐに届かないこともあります](https://firebase.google.com/docs/cloud-messaging/customize-messages/setting-message-lifespan?hl=ja)。
 
 まずはシンプルな Pull 型で、端末が管理ポリシーを取得し、Android に適用するまでの基本を押さえましょう。
 

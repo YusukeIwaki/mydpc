@@ -1,302 +1,211 @@
 ---
-title: "プッシュで端末に指示を届ける"
-description: "Firebase Cloud Messaging で MyDPC に合図を送り、Bun に置いた期限付きのロック指示を端末が取りに来るところまで試します。"
+title: "在庫アプリだけを使える端末にする"
+description: "在庫アプリだけを使えるように端末を固定し、PC から ADB で解除します。"
 number: "7"
 order: 70
-anchor: "push"
+anchor: "kiosk"
 ---
 
-「貸し出した端末が 1 台、店に戻ってきません」。本社でカメラを禁止しても、誰かがその端末で同期ボタンを押すまでは反映されません。そもそも、端末を持っている人に「画面をロックしてください」とは頼めません。
+店舗の入口で、お客様が商品の在庫を調べられるようにしました。ところがホームボタンを押すと、ほかのアプリも設定画面も開けます。次のお客様が来たとき、在庫アプリの画面に戻っているとは限りません。
 
-そこで本社から端末に合図を送ります。MyDPC の画面を開いていなくても、合図を受けた端末が本社に問い合わせ、自分宛ての指示を実行する仕組みです。
+そこで、第 6 章で配った在庫アプリだけを使えるようにします。専用端末にする前と後で、ホームボタンを押したときの動きを比べてみましょう。
 
-<Figure ref="7-1" caption="本社は合図を送り、端末は自分宛ての指示を取りに来る。">
-  <div class="roles">
-    <div class="actor"><img src="/images/server.png" alt="" /><b>本社</b><span>「店舗 A の 1 台をロック」</span></div>
-    <div class="actor">
-      <svg viewBox="0 0 190 124" role="img" aria-label="FCM で合図だけを届ける">
-        <path d="M6 78Q29 38 54 78T110 66" fill="none" stroke="#6d97c7" stroke-width="3" stroke-dasharray="5 5" />
-        <g stroke="#265688" stroke-width="2" stroke-linejoin="round">
-          <path d="M40 43 166 13 100 105 88 63Z" fill="#b8daff" />
-          <path d="M40 43 166 13 88 63Z" fill="#e8f4ff" />
-          <path d="M88 63 166 13 74 53 68 85Z" fill="#579dff" />
-        </g>
-      </svg>
-      <b>FCM</b><span>「自分宛ての指示を確認して」</span>
-    </div>
-    <div class="actor">
-      <svg viewBox="0 0 160 124" role="img" aria-label="指示を受けた端末をロック">
-        <rect x="49" y="3" width="62" height="117" rx="11" fill="#293d59" />
-        <rect x="52" y="6" width="56" height="111" rx="9" fill="#dceafa" />
-        <circle cx="80" cy="11" r="2" fill="#293d59" />
-        <path d="M68 54V43a12 12 0 0 1 24 0v11" fill="none" stroke="#435979" stroke-width="5" />
-        <rect x="61" y="51" width="38" height="32" rx="5" fill="#ffda79" stroke="#805b1e" stroke-width="2" />
-        <path d="M80 65v7" stroke="#673d00" stroke-width="5" stroke-linecap="round" />
-        <path d="M69 112h22" stroke="#293d59" stroke-width="2" />
-      </svg>
-      <b>店舗 A の端末</b><span>本社に問い合わせてロック</span>
-    </div>
-  </div>
+<Figure ref="7-1" caption="同じホーム操作をしても、在庫専用にした端末では在庫アプリが前面に残ります。">
+  <svg viewBox="0 0 560 310" role="img" aria-label="ホーム操作後の比較。専用端末にする前はホーム画面、専用端末にした後は在庫検索画面">
+    <defs>
+      <g id="phone6">
+        <rect x="0" y="0" width="122" height="230" rx="19" fill="#293d59" />
+        <rect x="4" y="4" width="114" height="222" rx="16" fill="#f1f7ff" />
+        <circle cx="61" cy="11" r="3" fill="#293d59" />
+        <rect x="40" y="217" width="42" height="3" rx="2" fill="#293d59" />
+      </g>
+      <g id="carton6" stroke="#9b6626" stroke-linejoin="round">
+        <path d="M0 10 20 0 40 10 20 20Z" fill="#ffe8ad" />
+        <path d="M0 10 20 20V42L0 32Z" fill="#ffd176" />
+        <path d="M20 20 40 10V32L20 42Z" fill="#e7a756" />
+        <path d="M10 5 30 15V23" stroke="#9b6626" stroke-width="4" fill="none" />
+      </g>
+    </defs>
+    <g text-anchor="middle" font-size="16" font-weight="600" fill="#293d59">
+      <text x="137" y="22">専用端末にする前</text>
+      <text x="423" y="22">専用端末にした後</text>
+    </g>
+    <g transform="translate(76 35)">
+      <use href="#phone6" />
+      <text x="61" y="50" text-anchor="middle" font-size="24" fill="#294669">10:30</text>
+      <rect x="14" y="65" width="94" height="19" rx="10" fill="#d1e4fb" />
+      <circle cx="28" cy="74" r="4" fill="none" stroke="#294669" stroke-width="2" />
+      <path d="m31 77 4 4" stroke="#294669" stroke-width="2" />
+      <use href="#carton6" transform="translate(16 107) scale(.58)" />
+      <circle cx="61" cy="119" r="13" fill="#579dff" />
+      <path d="m54 119 6 6 9-12" stroke="white" stroke-width="3" fill="none" />
+      <circle cx="94" cy="119" r="13" fill="#758195" />
+      <circle cx="94" cy="119" r="6" fill="none" stroke="white" stroke-width="3" />
+      <rect x="14" y="168" width="94" height="35" rx="16" fill="#d1e4fb" />
+      <circle cx="31" cy="185" r="11" fill="#22a06b" />
+      <circle cx="61" cy="185" r="11" fill="#ffab00" />
+      <circle cx="91" cy="185" r="11" fill="#8270db" />
+    </g>
+    <g transform="translate(362 35)">
+      <use href="#phone6" />
+      <rect x="10" y="23" width="102" height="32" rx="7" fill="#146956" />
+      <text x="61" y="44" text-anchor="middle" font-size="14" fill="white">在庫検索</text>
+      <use href="#carton6" transform="translate(35 73) scale(1.3)" />
+      <text x="61" y="151" text-anchor="middle" font-size="14" fill="#293d59">残り 12 個</text>
+      <rect x="15" y="171" width="92" height="28" rx="14" fill="#d4f5e8" />
+      <text x="61" y="190" text-anchor="middle" fill="#09543a" font-size="12">次の商品</text>
+    </g>
+    <g text-anchor="middle" fill="#505258" font-size="15">
+      <text x="137" y="294">ホームに戻れる</text>
+      <text x="423" y="294">在庫検索を続ける</text>
+    </g>
+  </svg>
 </Figure>
 
-## プッシュには何を載せるか
+<Callout title="今回は一時 AVD だけで試します" type="warning">
 
-[第 3 章のポリシー](chapter-3.html#policy-flip)は、何度読んでも「カメラは禁止」のままでかまいません。では「今すぐ画面をロック」を同期のたびに実行したらどうなるでしょう。端末が見つかった後も、使おうとするたびに画面が消えます。
-
-今回は 1 台に対する 1 回の指示を**コマンド**と呼びます。実行してよい時刻と、一度処理したかを判定するための ID を持たせます。
-
-合図には Firebase Cloud Messaging（FCM）を使います。FCM に渡すのは `check_command` という一言だけ。指示は第 4 章の HTTPS 通信で取得します。行き違いで取り消された指示なら、もうサーバーから返す必要はありません。
-
-<Callout title="検証用 AVD で試します" type="warning">
-
-第 6 章のキオスクを解除し、端末のロックを自分で解除できることを確認します。今回は画面をロックする 1 種類だけを扱います。再起動や初期化は実行しません。圏外や電源を切った端末への即時配信は保証できません。
+実習中は ADB を切断しないでください。専用端末にする前に、必ず PC から解除の合図が届くことを確認します。
 
 </Callout>
 
-## 本社に指示を 1 件置く
+## 先に救済口をつくる
 
-`server/command.json` を作り、`{}` と書きます。`lesson.ts` の認証後に、[4.4 節](chapter-4.html#report-api)と同じ UUID の規則で次の経路を追加します。
+端末を在庫アプリ専用にすると、開発中でも MyDPC の画面に戻れません。MyDPC に解除ボタンを用意しても、押しに行けないのです。ほかに解除する手段がなければ、最悪の場合、端末を初期化することになります。
 
-| 経路 | 処理 |
-| --- | --- |
-| `GET /端末ID/command` | 毎回 `command.json` を読み、`device` が一致すれば JSON を返す。指示がなければ本文なしの 204 |
-| `PUT /端末ID/result` | 指示の ID と結果を記録して 204 を返す |
-| `GET /端末ID/result` | 最新の結果を返す。未報告なら 404 |
+そこで、専用端末にする前に、**開発用 PC から ADB で合図を送ると専用モードを解除できる救済口**をつくります。
 
-`GET /端末ID/command` の場合だけは、管理者が手で書き換えられるようファイルから読みます。`deviceId` はパスから取り出した UUID です。
-
-```ts
-const cmd = await Bun.file(import.meta.dir + "/command.json").json()
-return cmd.device === deviceId
-  ? Response.json(cmd)
-  : new Response(null, { status: 204 })
-```
-
-`result` の保存には第 4 章の Map を利用できます。キーを端末 ID だけにするとポリシーの報告が消えるので、リクエストのパス全体をキーにします。検証も経路別に分けます。`result` で必要なのは `id` と `status` です。サーバーを再起動し、MyDPC の接続先と PC の `AUTH` を更新します。
-
-`server/` に `request.ts` を作ります。これは管理者の PC で実行し、HTTP 経由で外から書き換える機能は作りません。
-
-```ts copy title="server/request.ts"
-const device = process.env.ID
-const type = Bun.argv[2]
-if (!device || !["lock", "check_dpc_update"].includes(type)) {
-  throw Error("端末 ID と指示を確認してください")
-}
-const command = {
-  device, type, id: crypto.randomUUID(),
-  expiresAt: Date.now() + 5 * 60 * 1000
-}
-await Bun.write(import.meta.dir + "/command.json", JSON.stringify(command))
-console.log(command)
-```
-
-`ID` に入れるのは第 4 章で MyDPC が保存した UUID です。FCM のトークンとは別です。
+`adb devices` で実習用の AVD を探し、その番号を `ANDROID_SERIAL` に指定します。
 
 ```sh copy
-export ID=端末の画面に表示したUUID
-bun request.ts lock
-curl -i -H "$AUTH" "$BASE/$ID/command"
+export ANDROID_SERIAL=emulator-5554
+adb shell dpm list-owners
 ```
 
-ID が合っていれば指示が 1 件返ります。`expiresAt` はミリ秒です。5 分たってから届いた場合は、端末側で無視します。
+MyDPC が Device Owner であることを確認します。第 6 章の在庫アプリ（`dev.stock`）を開き、今はホームボタンでホーム画面に戻れることを確かめましょう。
 
-## 端末で処理を予約する
+debug ビルドだけに、合図を受け取る Receiver を追加します。`android/app/src/debug/AndroidManifest.xml` に次のように書きます。
 
-まずは Firebase なしで、合図を受けた後の処理を作ります。`app/build.gradle.kts` の `dependencies` に `implementation("androidx.work:work-runtime:2.9.1")` を追加します。これは検証に使った版です。AndroidX を使っていなければ `gradle.properties` に `android.useAndroidX=true` も加えます。
-
-FCM の受信処理は短時間で終える必要があります。通信は [WorkManager](https://developer.android.com/develop/background-work/background-tasks/persistent) に渡します。次の関数は Activity の外に置きます。
-
-```kotlin
-fun Context.enqueue(name: String) {
-    val job = OneTimeWorkRequestBuilder<LabWorker>()
-        .setInputData(workDataOf("name" to name))
-        .setConstraints(Constraints.Builder()
-            .setRequiredNetworkType(NetworkType.CONNECTED).build())
-        .build()
-    WorkManager.getInstance(this)
-        .enqueueUniqueWork(name, ExistingWorkPolicy.KEEP, job)
-}
+```xml
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <application>
+    <receiver android:name=".LabSignal" android:exported="true" />
+  </application>
+</manifest>
 ```
 
-`LabWorker` を作ります。ここで `Result.success()` が意味するのは確認作業が終わったことです。指示がなかった場合も含みます。
+`android:exported="true"` でアプリの外から合図を受け取れるようにします。
+
+`android/app/src/debug/java/dev/mydpc/LabSignal.kt` に解除処理を書きます。専用モードを解除しても、MyDPC は Device Owner のまま残します。
 
 ```kotlin
-class LabWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
-    override fun doWork(): Result {
-        return try {
-            applicationContext.checkCommand()
-            Result.success()
-        } catch (e: IOException) {
-            if (runAttemptCount < 3) Result.retry() else Result.failure()
-        } catch (e: Exception) {
-            Log.e("MyDPC", "指示を確認できませんでした", e)
-            Result.failure()
+class LabSignal : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val dpm = context.getSystemService(DevicePolicyManager::class.java)
+        val admin = ComponentName(context, AdminReceiver::class.java)
+        if (!dpm.isDeviceOwnerApp(context.packageName)) return
+        if (intent.action == "dev.mydpc.EXIT") {
+            dpm.setLockTaskPackages(admin, emptyArray())
+            Log.i("MyDPC", "exit")
         }
     }
 }
 ```
 
-次に `checkCommand()` を書きます。第 4 章で使った `http`、`id`、`prefs` は画面がなくても使えるように `Context` の拡張関数・拡張プロパティにします。`id` は端末の UUID、`prefs` はその ID を保存した SharedPreferences です。
-
-```kotlin
-fun Context.checkCommand() {
-    val bytes = http("/$id/command")
-    if (bytes.isEmpty()) return
-    val cmd = JSONObject(String(bytes))
-    if (cmd.getString("device") != id) return
-    if (cmd.getLong("expiresAt") <= System.currentTimeMillis()) return
-    val key = cmd.getString("id")
-    val dpm = getSystemService(DevicePolicyManager::class.java)
-    if (!dpm.isDeviceOwnerApp(packageName)) return
-    when (cmd.getString("type")) {
-        "lock" -> Log.i("MyDPC", "lock received $key")
-    }
-}
-```
-
-`KEEP` が重複を防ぐのは、同じ名前の仕事が残っている間だけです。
-
-[第 6 章の LabSignal](chapter-6.html#kiosk-2) の `onReceive` に、`EXIT` と並べて次の分岐を足し、MyDPC を更新します。
-
-```kotlin
-if (intent.action == "dev.mydpc.CHECK") context.enqueue("check")
-```
+この実習では、開始時に許可リストが空の専用端末を使います。既存の許可リストがある端末には実行しません。MyDPC を更新したら **まだキオスクに入らず**、次のコマンドで `exit` が出るところまで確認します。
 
 ```sh copy
-bun request.ts lock
-adb shell am broadcast -a dev.mydpc.CHECK -n dev.mydpc/.LabSignal
+adb shell am broadcast -a dev.mydpc.EXIT -n dev.mydpc/.LabSignal
 adb logcat -d -s MyDPC:I | tail
 ```
 
-端末に出た ID と、PC で発行した ID が一致しましたか。ここまでは合図を ADB から送っています。Bun への GET は本物です。
+`Broadcast completed` だけでは Receiver が処理したか分かりません。ログが出なければ、debug の Manifest と Kotlin のパッケージ名を確認します。
 
-## 同じ指示では一度だけロックする
+<Expand title="registerReceiver() を呼ばなくても届くのはなぜ？">
 
-`device_admin.xml` の `uses-policies` に `<force-lock />` を追加します。`disable-camera` は残します。先ほどの `"lock"` のログを次の処理に置き換えます。
+コマンドの `-a` は合図の名前、`-n dev.mydpc/.LabSignal` は受信するクラスの指定です。こうして宛先を指定する**明示的ブロードキャスト**は、MyDPC の画面を閉じていても、Manifest に登録した `LabSignal` で受け取れます。今回のコマンドには `intent-filter` も `registerReceiver()` も不要です。
 
-```kotlin
-"lock" -> {
-    val mark = "lock.$key"
-    if (prefs.contains(mark)) return
-    check(prefs.edit().putBoolean(mark, true).commit())
-    dpm.lockNow()
-    val result = JSONObject().put("id", key).put("status", "requested")
-    http("/$id/result", result.toString())
-}
-```
+[Android 8.0 で Manifest への登録が制限された](https://developer.android.com/about/versions/oreo/background)のは、宛先を指定しない暗黙的ブロードキャストの多くです。また、[Android 14 を対象とするアプリの変更](https://developer.android.com/about/versions/14/behavior-changes-14)は、`registerReceiver()` で登録するときに公開範囲を指定するというものです（システムからのブロードキャストだけを受け取る場合を除きます）。
 
-先に ID を残すのは、画面が消えた直後に処理が止まっても、同じ指示で再びロックしないためです。代わりに、記録直後にアプリが止まると実行できない場合があります。報告を再送するなら第 4 章と同様に、結果だけを保存して送りましょう。
+</Expand>
 
-1. MyDPC を更新し、新しい指示を作って `CHECK` を送ります。画面が消えたら `curl -fsS -H "$AUTH" "$BASE/$ID/result"` で ID と `requested` を確認します。
-2. 端末を起こします。`request.ts` は実行せず、`CHECK` だけを再送します。画面は消えません。
-3. 新しい指示の `expiresAt` を 0 に変えてから `CHECK` を送ります。これも無視されます。
+## 在庫アプリを画面に固定する
 
-[lockNow()](https://developer.android.com/reference/android/app/admin/DevicePolicyManager#lockNow()) は、PIN などを設定していない場合は端末をスリープさせます。画面が消えただけでは、第三者が使えなくなったとは言えません。本社の記録を `requested` とした理由です。
+Android の [Lock Task モード](https://developer.android.com/work/dpc/dedicated-devices/lock-task-mode)には「どのアプリを許可するか」と「どのアプリを今から開くか」の 2 つの指定があります。
 
-## ADB の代わりに FCM から届ける
-
-ここからはインターネットに接続できる Google Play 開発者サービス入りの AVD と、検証用 Firebase プロジェクトを使います。用意できない場合も、次章の合図を `CHECK` に置き換えて受信後の実習を続けられます。
-
-<FigureFrame ref="7-2" caption="FCM が受け付けた後、端末から別の通信が始まる">
+<FigureFrame ref="7-2" caption="許可リストと実際のモードを分けて見る">
   <div class="scroll">
-    <svg viewBox="0 0 780 426" role="img" aria-label="FCM が受け付けた後、端末から別の通信が始まる。1 本社の PC から FCM へ send.ts からデータメッセージ。2 FCM から 本社の PC へ 200　送信要求を受け付けた。3 FCM から MyDPC へ check_command。4 MyDPC から 本社の PC へ Worker が GET /端末ID/command。5 本社の PC から MyDPC へ 端末 ID、指示 ID、期限、lock。6 MyDPC から 本社の PC へ lockNow() の後に PUT /端末ID/result">
-      <rect x="12" y="6" width="196" height="40" rx="8" class="b-pc" />
-      <text x="110" y="31" text-anchor="middle" class="t tb" font-size="15">本社の PC</text>
-      <path class="life" d="M110 46 V414" />
-      <rect x="292" y="6" width="196" height="40" rx="8" class="b-dpc" />
-      <text x="390" y="31" text-anchor="middle" class="t tb" font-size="15">FCM</text>
-      <path class="life" d="M390 46 V414" />
-      <rect x="572" y="6" width="196" height="40" rx="8" class="b-mp" />
-      <text x="670" y="31" text-anchor="middle" class="t tb" font-size="15">MyDPC</text>
-      <path class="life" d="M670 46 V414" />
-      <path d="M110 96 H390" class="ln" marker-end="url(#ah)" />
-      <circle cx="110" cy="96" r="11" fill="#1868db" />
-      <text x="110" y="100" fill="white" text-anchor="middle" font-size="12">1</text>
-      <text x="250" y="86" class="t halo" text-anchor="middle" font-size="14">send.ts からデータメッセージ</text>
-      <path d="M390 152 H110" class="ln ret" marker-end="url(#ah)" />
-      <circle cx="390" cy="152" r="11" fill="#1868db" />
-      <text x="390" y="156" fill="white" text-anchor="middle" font-size="12">2</text>
-      <text x="250" y="142" class="t halo" text-anchor="middle" font-size="14">200　送信要求を受け付けた</text>
-      <path d="M390 208 H670" class="ln" marker-end="url(#ah)" />
-      <circle cx="390" cy="208" r="11" fill="#1868db" />
-      <text x="390" y="212" fill="white" text-anchor="middle" font-size="12">3</text>
-      <text x="530" y="198" class="t halo" text-anchor="middle" font-size="14">check_command</text>
-      <path d="M670 264 H110" class="ln ret" marker-end="url(#ah)" />
-      <circle cx="670" cy="264" r="11" fill="#1868db" />
-      <text x="670" y="268" fill="white" text-anchor="middle" font-size="12">4</text>
-      <text x="390" y="254" class="t halo" text-anchor="middle" font-size="14">Worker が GET /端末ID/command</text>
-      <path d="M110 320 H670" class="ln" marker-end="url(#ah)" />
-      <circle cx="110" cy="320" r="11" fill="#1868db" />
-      <text x="110" y="324" fill="white" text-anchor="middle" font-size="12">5</text>
-      <text x="390" y="310" class="t halo" text-anchor="middle" font-size="14">端末 ID、指示 ID、期限、lock</text>
-      <path d="M670 376 H110" class="ln ret" marker-end="url(#ah)" />
-      <circle cx="670" cy="376" r="11" fill="#1868db" />
-      <text x="670" y="380" fill="white" text-anchor="middle" font-size="12">6</text>
-      <text x="390" y="366" class="t halo" text-anchor="middle" font-size="14">lockNow() の後に PUT /端末ID/result</text>
+    <svg viewBox="0 0 760 194" role="img" aria-label="許可リストに追加しても NONE。起動すると LOCKED、リストから外すと NONE">
+      <rect x="10" y="48" width="154" height="76" rx="10" class="b-pc" />
+      <rect x="300" y="48" width="154" height="76" rx="10" class="b-mp" />
+      <rect x="590" y="48" width="154" height="76" rx="10" class="b-dpc" />
+      <path d="M164 86H297" class="ln" marker-end="url(#ah)" />
+      <path d="M454 86H587" class="ln" marker-end="url(#ah)" />
+      <path d="M667 124V170H87V127" class="ln ret" marker-end="url(#ah)" />
+      <g text-anchor="middle" font-size="14" fill="#292a2e">
+        <text x="87" y="79">許可なし</text><text x="87" y="102">NONE</text>
+        <text x="377" y="79">在庫アプリを許可</text><text x="377" y="102">NONE</text>
+        <text x="667" y="79">在庫専用</text><text x="667" y="102">LOCKED</text>
+        <text x="231" y="74">① 許可する</text><text x="522" y="74">② 起動する</text>
+        <text x="377" y="159">③ PC から EXIT を送って許可リストを空にする</text>
+      </g>
     </svg>
   </div>
 </FigureFrame>
 
-### 端末を登録する
-
-[Android アプリの Firebase 設定](https://firebase.google.com/docs/android/setup)に沿って、MyDPC と同じ `dev.mydpc` を登録します。構成ファイルは `android/app/google-services.json` に置きます。プロジェクト設定の Cloud Messaging で Firebase Cloud Messaging API（V1）が有効か確認してください。
-
-検証ではアプリ側に Google services プラグイン `4.6.0`、Firebase BoM `35.3.0` と `com.google.firebase:firebase-messaging` を追加しました。次のクラスを作り、[受信サービスの宣言](https://firebase.google.com/docs/cloud-messaging/android/receive-messages)にある `android:exported="false"` の service 名を `.Push` にします。アクションは `com.google.firebase.MESSAGING_EVENT` です。
+MyDPC に「在庫専用にする」ボタンを作ります。最初は次の 3 行だけを実行し、ホームに戻れることを確かめましょう。
 
 ```kotlin
-class Push : FirebaseMessagingService() {
-    override fun onMessageReceived(message: RemoteMessage) {
-        if (message.data["type"] == "check_command") {
-            Log.i("MyDPC", "fcm received")
-            enqueue("check")
-        }
-    }
-    override fun onNewToken(token: String) {
-        File(filesDir, "fcm-token").writeText(token)
-    }
-}
+val target = "dev.stock"
+dpm.setLockTaskPackages(admin, arrayOf(target))
+check(dpm.isLockTaskPermitted(target))
 ```
 
-既にトークンが発行されていた場合に備えて、検証用の MainActivity でも `FirebaseMessaging.getInstance().token.addOnSuccessListener { File(filesDir, "fcm-token").writeText(it) }` を呼びます。更新して一度開き、接続先を確かめます。
+<Expand title="在庫アプリからブラウザも開けるようにするには？">
 
-### 本社から 1 台に送る
+たとえば、在庫アプリの「商品の詳細を見る」ボタンから Chrome を別のタスクで開きたいとします。Chrome が入っている端末なら、在庫アプリと一緒に Chrome のパッケージ名も[許可リスト](https://developer.android.com/work/dpc/dedicated-devices/lock-task-mode)に指定します。
 
-実習では debug ビルドから自分の端末のトークンを取り出します。`server/` で実行します。ファイルがなければ通信状態、パッケージ名、Google Play 開発者サービスを確認し、取得が終わってからやり直します。
+```kotlin
+dpm.setLockTaskPackages(admin, arrayOf("dev.stock", "com.android.chrome"))
+```
+
+`setLockTaskPackages()` は許可リスト全体を置き換えるので、`dev.stock` も残します。ボタンを押したときに商品ページを開く処理は、在庫アプリに書きます。
+
+ここで許可するのは Chrome というアプリです。閲覧先を商品ページだけに絞るには、別途 URL の制限が必要です。
+
+</Expand>
+
+次にボタンの処理へ以下を足します。在庫アプリは一度終了しておきます。`getLaunchIntentForPackage` が `null` なら、第 6 章のインストール結果と MyDPC の `queries` を確認してください。
+
+```kotlin
+val launch = checkNotNull(packageManager.getLaunchIntentForPackage(target))
+val options = ActivityOptions.makeBasic().setLockTaskEnabled(true)
+startActivity(launch, options.toBundle())
+```
+
+ボタンを押し、在庫アプリが開いたらホームに戻ってみます。PC からも状態を確かめましょう。
 
 ```sh copy
-umask 077
-adb shell run-as dev.mydpc ls files/fcm-token &&
-  adb exec-out run-as dev.mydpc cat files/fcm-token > .fcm-token
+adb shell input keyevent HOME
+adb shell dumpsys activity activities | grep -E 'topResumedActivity|mLockTaskModeState'
 ```
 
-`.fcm-token` は Git の管理対象から外し、教材やログに貼らないでください。運用時はトークンが変わるたびに認証済みの管理サーバーへ登録します。
+`dev.stock` が前面に残り、`mLockTaskModeState=LOCKED` なら成功です。`PINNED` は利用者が固定を解除できる画面固定です。
 
-[Google Cloud CLI](https://cloud.google.com/sdk/docs/install) で、対象プロジェクトの FCM 送信権限があるアカウントに `gcloud auth login` します。`PROJECT` には表示名ではなくプロジェクト ID を指定します。認証情報を APK に含めないよう、送信処理は PC 側だけに置きます。
+## 許可を取り消して戻す
 
-```ts copy title="server/send.ts"
-import { $ } from "bun"
-const project = process.env.PROJECT
-if (!project) throw Error("PROJECT を指定してください")
-const token = (await Bun.file(import.meta.dir + "/.fcm-token").text()).trim()
-const access = (await $`gcloud auth print-access-token`.quiet().text()).trim()
-const res = await fetch("https://fcm.googleapis.com/v1/projects/" + project + "/messages:send", {
-  method: "POST",
-  headers: { Authorization: "Bearer " + access, "Content-Type": "application/json" },
-  body: JSON.stringify({ message: {
-    token, data: { type: "check_command" }, android: { ttl: "60s" }
-  } })
-})
-console.log(res.status, res.ok ? "accepted" : (await res.json()).error.status)
-```
-
-在庫アプリを開いて、次の操作をします。最後の行を実行する前に、表示された端末 ID が手元の検証用 AVD で合っているか確認しましょう。
+在庫アプリを開いたまま、7.1 節でつくった救済口に PC から `EXIT` を送ります。
 
 ```sh copy
-export PROJECT=自分のプロジェクトID
-bun request.ts lock
-bun send.ts
+adb shell am broadcast -a dev.mydpc.EXIT -n dev.mydpc/.LabSignal
+adb shell dumpsys activity activities | grep mLockTaskModeState
 ```
 
-`200 accepted` は [FCM が送信要求を受け付けた](https://firebase.google.com/docs/cloud-messaging/send/v1-api)ところです。MyDPC の `fcm received`、Bun の `GET`、画面消灯、`PUT` の順に追ってみてください。`403` は送信権限と API の有効化、`404` はプロジェクトと登録トークンを確認します。インストールし直したときはトークンを取り直します。
+`LOCKED` から `NONE` に変わったら、もう一度ホームボタンを押しましょう。ホーム画面に戻れたら MyDPC を開き、`dpm.getLockTaskPackages(admin)` が空になったことを確かめます。
 
-最後に `echo '{}' > command.json` で指示を取り下げ、端末を起こします。今度はこの仕組みで、[MyDPC 自身を更新](chapter-8.html#self-update)します。
+<Expand title="MyDPC を開こうとすると error code 101 が出る">
+
+今回の検証では、在庫アプリだけが許可されているときにこの結果になりました。アプリを再インストールしても許可リストは残ります。先に PC から `EXIT` を送ります。解除できない場合は実習用の一時 AVD を閉じ、作り直します。
+
+</Expand>
+
+店舗の在庫アプリを配布し、そのアプリだけを使えるようにできました。では、管理する側の MyDPC に修正が必要になったらどうしましょう。[第 8 章](chapter-8.html#self-update)では MyDPC 自身を更新します。

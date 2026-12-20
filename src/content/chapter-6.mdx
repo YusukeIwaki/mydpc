@@ -1,195 +1,1066 @@
 ---
-title: "在庫アプリだけを使える端末にする"
-description: "Wi-Fi 設定の変更を制限し、在庫アプリをロックタスクモードで起動します。先に解除手段を用意します。"
+title: "店舗に在庫アプリを配布する"
+description: "Device Owner の MyDPC から在庫アプリをサイレントインストールし、端末に入った版を確認します。"
 number: "6"
 order: 60
-anchor: "kiosk"
+anchor: "apps"
 ---
 
-店舗の入口で、お客様が商品の在庫を調べられるようにしました。ところがホームボタンを押すと、ほかのアプリも設定画面も開けます。次のお客様が来たとき、在庫アプリの画面に戻っているとは限りません。
+全国の店舗に配った 100 台の端末に、在庫アプリを入れることになりました。今から 1 台ずつ手に取ってインストールして回るのは大変です。
 
-従業員用なら「Wi-Fi の設定を変更できない」だけで十分かもしれません。お客様に渡すなら「在庫アプリから出られない」ようにしたいですね。同じ端末で両方を試しましょう。
+では、[第 5 章](chapter-5.html#push)のプッシュを使って、各端末に APK をダウンロードさせれば十分でしょうか。
 
-<Figure ref="6-1" caption="同じホーム操作をしても、在庫専用にした端末では在庫アプリが前面に残ります。">
-  <svg viewBox="0 0 560 310" role="img" aria-label="ホーム操作後の比較。従業員用はホーム画面、お客様用は在庫検索画面">
-    <defs>
-      <g id="phone6">
-        <rect x="0" y="0" width="122" height="230" rx="19" fill="#293d59" />
-        <rect x="4" y="4" width="114" height="222" rx="16" fill="#f1f7ff" />
-        <circle cx="61" cy="11" r="3" fill="#293d59" />
-        <rect x="40" y="217" width="42" height="3" rx="2" fill="#293d59" />
-      </g>
-      <g id="carton6" stroke="#9b6626" stroke-linejoin="round">
-        <path d="M0 10 20 0 40 10 20 20Z" fill="#ffe8ad" />
-        <path d="M0 10 20 20V42L0 32Z" fill="#ffd176" />
-        <path d="M20 20 40 10V32L20 42Z" fill="#e7a756" />
-        <path d="M10 5 30 15V23" stroke="#9b6626" stroke-width="4" fill="none" />
-      </g>
-    </defs>
-    <g text-anchor="middle" font-size="16" font-weight="600" fill="#293d59">
-      <text x="137" y="22">従業員用</text>
-      <text x="423" y="22">お客様用</text>
-    </g>
-    <g transform="translate(76 35)">
-      <use href="#phone6" />
-      <text x="61" y="50" text-anchor="middle" font-size="24" fill="#294669">10:30</text>
-      <rect x="14" y="65" width="94" height="19" rx="10" fill="#d1e4fb" />
-      <circle cx="28" cy="74" r="4" fill="none" stroke="#294669" stroke-width="2" />
-      <path d="m31 77 4 4" stroke="#294669" stroke-width="2" />
-      <use href="#carton6" transform="translate(16 107) scale(.58)" />
-      <circle cx="61" cy="119" r="13" fill="#579dff" />
-      <path d="m54 119 6 6 9-12" stroke="white" stroke-width="3" fill="none" />
-      <circle cx="94" cy="119" r="13" fill="#758195" />
-      <circle cx="94" cy="119" r="6" fill="none" stroke="white" stroke-width="3" />
-      <rect x="14" y="168" width="94" height="35" rx="16" fill="#d1e4fb" />
-      <circle cx="31" cy="185" r="11" fill="#22a06b" />
-      <circle cx="61" cy="185" r="11" fill="#ffab00" />
-      <circle cx="91" cy="185" r="11" fill="#8270db" />
-    </g>
-    <g transform="translate(362 35)">
-      <use href="#phone6" />
-      <rect x="10" y="23" width="102" height="32" rx="7" fill="#146956" />
-      <text x="61" y="44" text-anchor="middle" font-size="14" fill="white">在庫検索</text>
-      <use href="#carton6" transform="translate(35 73) scale(1.3)" />
-      <text x="61" y="151" text-anchor="middle" font-size="14" fill="#293d59">残り 12 個</text>
-      <rect x="15" y="171" width="92" height="28" rx="14" fill="#d4f5e8" />
-      <text x="61" y="190" text-anchor="middle" fill="#09543a" font-size="12">次の商品</text>
-    </g>
-    <g text-anchor="middle" fill="#505258" font-size="15">
-      <text x="137" y="294">ホームに戻れる</text>
-      <text x="423" y="294">在庫検索を続ける</text>
-    </g>
-  </svg>
+通常のアプリから別のアプリを新規インストールしようとすると、原則として利用者の確認が必要です。店舗の人が「キャンセル」を押したり、確認画面を閉じたりすれば、その端末には在庫アプリが入りません。これでは本社も、100 台すべてで棚卸しを始められるか分かりません。
+
+ここで、[第 2 章](chapter-2.html#ch2)で MyDPC を Device Owner にしたことが効いてきます。[完全管理端末の DPC](https://developer.android.com/work/dpc/dedicated-devices/cookbook) なら、利用者の確認操作を待たずにアプリをインストールできます。これを**サイレントインストール**と呼びます。
+
+<Figure ref="6-1" caption="本社が在庫アプリを必須にすると、各端末の MyDPC が利用者の操作を待たずにインストールします。">
+  <div class="roles">
+    <div class="actor"><img src="/images/server.png" alt="" /><b>本社</b><span>100 台に必須アプリ一覧を送る</span></div>
+    <div class="actor"><img src="/images/device.png" alt="" /><b>店舗 A　未導入</b><span>MyDPC が在庫アプリを入れる</span></div>
+    <div class="actor"><img src="/images/device.png" alt="" /><b>店舗 B　導入済み</b><span>必要な版が入っていれば完了</span></div>
+  </div>
 </Figure>
 
-<Callout title="今回は一時 AVD だけで試します" type="warning">
+もちろん、圏外の端末にはすぐに届きません。100 台すべてに入ったと判断するには、端末ごとに実際に入った版を確かめる必要があります。まずは手元の 1 台で、本社から配布し、インストール結果と版を確認するところまで試しましょう。
 
-第 5 章の `dev.stock` が起動できることを確認します。キオスク中は MyDPC 自身の画面にも戻れません。先に PC から解除する経路を作ります。実習中は ADB を切断しないでください。
+## 配布する APK を作る
 
-</Callout>
+第 2 章で配信した APK は MyDPC でした。今回は MyDPC がインストールする側です。違いが分かるよう、別のアプリを作りましょう。
 
-## 設定を一つだけ制限する
+Android Studio で実習ルートに `stock/` を作ります。アプリケーション ID は `dev.stock`、`versionCode` は `1`。ランチャーから起動できて、画面の中央に次の値を表示するだけで十分です。第 7 章でこの画面を使います。
 
-`adb devices` で実習用の端末を確認します。以降のターミナルでは `ANDROID_SERIAL` に自分の AVD の番号を指定します。
+```kotlin
+val info = packageManager.getPackageInfo(packageName, 0)
+val label = "在庫アプリ 版 " + info.longVersionCode
+```
+
+この実習では自分の PC でビルドした APK の署名証明書を、配布元の確認に使います。配布するのは自分で作った単体 APK に限ります。
 
 ```sh copy
-export ANDROID_SERIAL=emulator-5554
-adb shell dpm list-owners
-adb shell am start -a android.settings.WIFI_SETTINGS
+# 実習ルートで実行
+(cd stock && ./gradlew :app:assembleDebug)
+mkdir -p server/apps
+cp stock/app/build/outputs/apk/debug/app-debug.apk server/apps/stock.apk
 ```
 
-Wi-Fi の一覧を見てから MyDPC に戻ります。「設定を制限」と「解除」の 2 つのボタンから、同じ関数を呼ぶようにします。
+まだ `adb install` は使いません。`adb shell pm path dev.stock` で何も表示されない状態から始めます。
 
-```kotlin
-val key = UserManager.DISALLOW_CONFIG_WIFI
-if (restrict) dpm.addUserRestriction(admin, key)
-else dpm.clearUserRestriction(admin, key)
-val requested = dpm.getUserRestrictions(admin).getBoolean(key)
-```
+## 通常のアプリではどこで利用者の操作が必要になるか
 
-`true` を読み戻したら、もう一度 Wi-Fi の設定を開きます。どの操作ができなくなりましたか。ここで [第 4 章の報告](chapter-4.html#report-device)も試してください。**Wi-Fi の設定変更を制限しても、今つながっているネットワークを切断するわけではありません。** 機種で表示は違います。自分の DPC が指定した制限と、端末上で有効な制限を比べるには [UserManager.hasUserRestriction](https://developer.android.com/reference/android/os/UserManager#hasUserRestriction(java.lang.String)) も使えます。
+在庫アプリを入れるとき、利用者には何が見えるのでしょうか。Android 16 のエミュレーターで、同じ MyDPC と同じ在庫アプリの APK を使って比べました。
 
-解除を押して `false` に戻します。次は、設定画面へ移動すること自体を制限します。
+まずは MyDPC を Device Owner に登録せず、通常のアプリとして動かします。画面の「処理の記録」は、経過が分かるように撮影用の MyDPC に付けたものです。手元の実習端末は登録したまま、写真を追ってください。
 
-## 先に出口を用意する
+<Screens>
+<Screenshot src="images/install-user-1.png" alt="Device Owner 未登録の MyDPC に在庫アプリのインストールボタンがある" step="1" title="インストールを依頼する">
+  MyDPC のボタンを押すと、APK を取得して Android に渡します。
+</Screenshot>
+<Screenshot src="images/install-user-2.png" alt="MyDPC からの不明なアプリをインストールできないという Android の警告" step="2" title="提供元の確認で止まる">
+  この端末では MyDPC からのインストールをまだ許可していません。「設定」を開きます。
+</Screenshot>
+<Screenshot src="images/install-user-3.png" alt="不明なアプリのインストール設定で、この提供元のアプリを許可がオフ" step="3" title="提供元を許可する">
+  「この提供元のアプリを許可」をオンにします。ここで許可したのは提供元の MyDPC です。
+</Screenshot>
+<Screenshot src="images/install-user-4.png" alt="在庫アプリをインストールするか確認するダイアログにキャンセルとインストールが並ぶ" step="4" title="在庫アプリの導入に同意する">
+  もう一度、今度は在庫アプリを入れてよいか聞かれます。「キャンセル」を押すと入りません。
+</Screenshot>
+<Screenshot src="images/install-user-5.png" alt="確認画面が閉じ、提供元の許可がオンの設定画面に戻った様子" step="5" title="設定画面に戻る">
+  確認画面が閉じました。ここで分かるのは提供元の許可がオンになったことまでです。
+</Screenshot>
+<Screenshot src="images/install-user-6.png" alt="MyDPC の処理の記録に利用者の確認待ち、インストール成功と表示されている" step="6" title="結果を確認する">
+  MyDPC に戻ると「利用者の確認待ち」を経て「インストール成功」と表示されています。
+</Screenshot>
+</Screens>
 
-「30 秒後に解除する」と MyDPC の画面でタイマーを動かしたらどうでしょう。実際に試すと、待っている間に MyDPC を更新したところ、予約した処理が消えて在庫アプリから出られなくなりました。
+通常のアプリとして動く MyDPC では、利用者が **MyDPC を提供元として許可する操作（2〜3 枚目）** と、**在庫アプリのインストールに同意する操作（4 枚目）** が別々に必要です。すでに MyDPC を提供元として許可していても、4 枚目の確認は残ります。
 
-そこで debug ビルドだけに、PC から合図を受け取る Receiver を追加します。ファイルは `android/app/src/debug/AndroidManifest.xml` です。既にある場合は `receiver` だけを足します。
+では、MyDPC を Device Owner に登録すると、どちらの操作が省けるでしょうか。
 
-```xml
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
-  <application>
-    <receiver android:name=".LabSignal"
-        android:exported="true"
-        android:permission="android.permission.DUMP" />
-  </application>
-</manifest>
-```
+## Device Owner でサイレントインストールする
 
-`android/app/src/debug/java/dev/mydpc/LabSignal.kt` に次の処理を書きます。実習では ADB から明示的に宛先を指定します。一般のアプリから呼べる管理用の入口を製品に残さないようにします。
+**Device Owner の MyDPC なら、提供元の許可も、インストールへの同意も不要です。**
 
-```kotlin
-class LabSignal : BroadcastReceiver() {
-    override fun onReceive(context: Context, intent: Intent) {
-        val dpm = context.getSystemService(DevicePolicyManager::class.java)
-        val admin = ComponentName(context, AdminReceiver::class.java)
-        if (!dpm.isDeviceOwnerApp(context.packageName)) return
-        if (intent.action == "dev.mydpc.EXIT") {
-            dpm.setLockTaskPackages(admin, emptyArray())
-            dpm.clearUserRestriction(admin, UserManager.DISALLOW_CONFIG_WIFI)
-            Log.i("MyDPC", "exit")
-        }
+前の実験で許可した設定が残らないように、在庫アプリと MyDPC をいったんアンインストールしました。MyDPC を入れ直して Device Owner に登録し、「この提供元のアプリを許可」はオフのまま、本社から必須アプリの一覧をプッシュで送ります。
+
+経過を見るために MyDPC を開いていますが、送信後は端末に触れていません。
+
+<Screens>
+<Screenshot src="images/install-owner-1.png" alt="Device Owner として登録済みの MyDPC が未インストールの状態でプッシュを待っている" step="1" title="本社から送る前">
+  在庫アプリはまだ入っていません。ここで本社の PC から送信します。
+</Screenshot>
+<Screenshot src="images/install-owner-2.png" alt="必須アプリ一覧の受信、APK の取得、インストールの依頼が MyDPC の画面に並ぶ" step="2" title="MyDPC が依頼する">
+  プッシュを受けて APK を取得します。提供元の設定画面にも、インストールの確認画面にも移りません。
+</Screenshot>
+<Screenshot src="images/install-owner-3.png" alt="利用者の確認待ちを挟まずインストール成功になり、画面上部に Android の通知が表示されている" step="3" title="版 1 が入る">
+  「インストールを依頼」の次が「インストール成功」です。上部に出たのは、管理者がアプリを入れたことを知らせる通知です。
+</Screenshot>
+</Screens>
+
+どちらも Android の [PackageInstaller](https://developer.android.com/reference/android/content/pm/PackageInstaller) を使いました。違いは、インストールを依頼したアプリが端末を管理する権限を持っているかどうかです。
+
+| 依頼した MyDPC | Android から返った結果 |
+| --- | --- |
+| 通常のアプリ | `STATUS_PENDING_USER_ACTION`（利用者の確認待ち）を受け、確認画面を開く。利用者が同意した後に `STATUS_SUCCESS` |
+| Device Owner | 確認待ちを挟まず `STATUS_SUCCESS` |
+
+ここからは、後者の流れを手元の端末で作ってみましょう。
+
+### 必須アプリの一覧を本社に置く
+
+今日届いた端末には、まだ在庫アプリが入っていません。昨日の「インストールして」という通知を探さなくても、今の必須アプリ一覧を渡せば、ほかの端末と同じ版が入るようにしましょう。
+
+[Android Management API の ApplicationPolicy](https://developers.google.com/android/management/reference/rest/v1/enterprises.policies#ApplicationPolicy) を参考に、実習用の `requiredApps` を作ります。一覧に載っているアプリはすべて必須です。ダウンロードを再開できるように、ファイルの大きさとハッシュも持たせます。以下はこの教材用の JSON です。
+
+```json copy title="server/apps.json"
+{
+  "revision": 1,
+  "requiredApps": [
+    {
+      "packageName": "dev.stock",
+      "versionCode": 1,
+      "size": 2480938,
+      "signingCertSha256": "署名証明書の SHA-256",
+      "apkSha256": "APK ファイルの SHA-256"
     }
+  ]
 }
 ```
 
-この実習では、開始時に許可リストが空の専用端末を使います。既存の許可リストがある端末には実行しません。MyDPC を更新したら **まだキオスクに入らず**、次のコマンドで `exit` が出るところまで確認します。
+- `revision` は必須アプリ一覧の更新順を表します。[第 5 章](chapter-5.html#push)の利用ポリシーのリビジョンが 13 でも、必須アプリ一覧は 1 から始められます。
+- `versionCode` はそのアプリに必要な最低の版です。未導入か、これより古いときだけ指定の版を取得します。新しい版を古い版に戻すことはありません。
+- `signingCertSha256` で「誰が署名したか」、`apkSha256` で「本社が選んだファイルと同じか」を確かめます。同じ鍵で署名しても、APK を作り直せばファイルのハッシュは変わり得ます。
+
+### 署名証明書とファイルのハッシュを調べる
+
+本社で用意した APK を [apksigner](https://developer.android.com/tools/apksigner) で検証します。次の例では Android SDK の Build Tools を PATH に通しています。
 
 ```sh copy
-adb shell am broadcast -a dev.mydpc.EXIT -n dev.mydpc/.LabSignal
-adb logcat -d -s MyDPC:I | tail
+apksigner verify --print-certs server/apps/stock.apk
+shasum -a 256 server/apps/stock.apk
+wc -c < server/apps/stock.apk
 ```
 
-`Broadcast completed` だけでは Receiver が処理したか分かりません。ログが出なければ、debug の Manifest と Kotlin のパッケージ名を確認します。
+最初の出力の `Signer #1 certificate SHA-256 digest` を `signingCertSha256` に、次の出力の先頭の値を `apkSha256` に入れます。どちらも 64 桁の 16 進数です。`size` は最後に表示されたバイト数に置き換えます。署名者は 1 人で、実習中に鍵は変えません。
 
-## 在庫アプリを画面に固定する
+### 本社の API にダウンロードを集中させない
 
-Android の [Lock Task モード](https://developer.android.com/work/dpc/dedicated-devices/lock-task-mode)には「どのアプリを許可するか」と「どのアプリを今から開くか」の 2 つの指定があります。
+1 台につき 50 MB の APK を 1,000 台に配ると、合計 50 GB です。全端末がプッシュを受けてすぐ本社の API からダウンロードを始めると、ポリシーの同期や結果報告も巻き込まれます。
 
-<FigureFrame ref="6-2" caption="許可リストと実際のモードを分けて見る">
+そこで、APK は S3 に置きます。Bun は [GET 用の署名付き URL](https://docs.aws.amazon.com/AmazonS3/latest/userguide/using-presigned-url.html) を発行し、必須アプリ一覧に載せます。これなら端末は本社に問い合わせず、S3 から直接ダウンロードできます。
+
+<FigureFrame ref="6-2" caption="APK の配信を S3 に任せる">
   <div class="scroll">
-    <svg viewBox="0 0 760 194" role="img" aria-label="許可リストに追加しても NONE。起動すると LOCKED、リストから外すと NONE">
-      <rect x="10" y="48" width="154" height="76" rx="10" class="b-pc" />
-      <rect x="300" y="48" width="154" height="76" rx="10" class="b-mp" />
-      <rect x="590" y="48" width="154" height="76" rx="10" class="b-dpc" />
-      <path d="M164 86H297" class="ln" marker-end="url(#ah)" />
-      <path d="M454 86H587" class="ln" marker-end="url(#ah)" />
-      <path d="M667 124V170H87V127" class="ln ret" marker-end="url(#ah)" />
-      <g text-anchor="middle" font-size="14" fill="#292a2e">
-        <text x="87" y="79">許可なし</text><text x="87" y="102">NONE</text>
-        <text x="377" y="79">在庫アプリを許可</text><text x="377" y="102">NONE</text>
-        <text x="667" y="79">在庫専用</text><text x="667" y="102">LOCKED</text>
-        <text x="231" y="74">① 許可する</text><text x="522" y="74">② 起動する</text>
-        <text x="377" y="159">③ PC から EXIT を送って許可リストを空にする</text>
+    <svg viewBox="0 0 780 394" role="img" aria-label="APK の配信を S3 に任せる。配布する APK を 1 回だけ保存。FCM で一覧と署名付き URL を送る。端末の版と保存済み APK を確認。必要な端末だけが直接 GET。APK を返す。検証して保存。後でインストール">
+      <rect x="11" y="6" width="198" height="40" rx="8" class="b-pc" />
+      <text x="110" y="31" text-anchor="middle" class="t tb" font-size="15">本社（Bun）</text>
+      <path class="life" d="M110 46 V382" />
+      <rect x="291" y="6" width="198" height="40" rx="8" class="b-dpc" />
+      <text x="390" y="31" text-anchor="middle" class="t tb" font-size="15">店舗の MyDPC</text>
+      <path class="life" d="M390 46 V382" />
+      <rect x="571" y="6" width="198" height="40" rx="8" class="b-mp" />
+      <text x="670" y="31" text-anchor="middle" class="t tb" font-size="15">S3</text>
+      <path class="life" d="M670 46 V382" />
+      <path d="M110 94 H670" class="ln" marker-end="url(#ah)" />
+      <text x="390" y="84" class="t halo" text-anchor="middle" font-size="14">配布する APK を 1 回だけ保存</text>
+      <path d="M110 148 H390" class="ln" marker-end="url(#ah)" />
+      <text x="250" y="138" class="t halo" text-anchor="middle" font-size="14">FCM で一覧と署名付き URL を送る</text>
+      <path d="M390 184h35v32h-35" class="ln" marker-end="url(#ah)" />
+      <text x="548" y="205" class="t halo" text-anchor="middle" font-size="14">端末の版と保存済み APK を確認</text>
+      <path d="M390 256 H670" class="ln" marker-end="url(#ah)" />
+      <text x="530" y="246" class="t halo" text-anchor="middle" font-size="14">必要な端末だけが直接 GET</text>
+      <path d="M670 310 H390" class="ln ret" marker-end="url(#ah)" />
+      <text x="530" y="300" class="t halo" text-anchor="middle" font-size="14">APK を返す</text>
+      <path d="M390 346h35v32h-35" class="ln" marker-end="url(#ah)" />
+      <text x="548" y="367" class="t halo" text-anchor="middle" font-size="14">検証して保存。後でインストール</text>
+    </svg>
+  </div>
+</FigureFrame>
+
+### PC に S3 の実習環境を作る
+
+ここでは S3 互換の [RustFS](https://docs.rustfs.com/en/installation/container/docker) を Docker で起動します。以下の鍵は PC 内の使い捨て環境専用です。コンテナを止めると中身も消えます。第 8 章まで起動しておきましょう。
+
+```sh copy
+docker run --rm -d --name mydpc-lab-s3 -p 127.0.0.1:9000:9000 \
+  -e RUSTFS_ACCESS_KEY=mydpclab -e RUSTFS_SECRET_KEY=local-example-only \
+  rustfs/rustfs@sha256:2b7ab5b97481d4670de29826b09999ec809ad94e1825cec39642023477742620 /data
+```
+
+起動したら、APK を置くバケットを 1 つ作ります。
+
+```sh copy
+curl -i --aws-sigv4 "aws:amz:us-east-1:s3" -u mydpclab:local-example-only \
+  -X PUT http://127.0.0.1:9000/mydpc
+```
+
+`200 OK` が返ったら、[Bun の S3Client](https://bun.sh/docs/runtime/s3) から使えます。PC でアップロードするときは `127.0.0.1`、エミュレーターから PC に接続するときは `10.0.2.2` です。ホスト名も署名の対象なので、最初から端末が使うアドレスで署名します。
+
+```ts copy title="server/storage.ts"
+import { S3Client } from "bun"
+
+const options = {
+  bucket: "mydpc", region: "us-east-1",
+  accessKeyId: "mydpclab", secretAccessKey: "local-example-only"
+}
+export const s3 = new S3Client({ ...options, endpoint: "http://127.0.0.1:9000" })
+const signer = new S3Client({ ...options, endpoint: "http://10.0.2.2:9000" })
+
+export function objectKey(sha: string) {
+  if (!/^[0-9a-f]{64}$/.test(sha)) throw Error("invalid SHA-256")
+  return "apps/" + sha + ".apk"
+}
+
+export async function snapshot(expiresIn = 3600) {
+  const data = await Bun.file(import.meta.dir + "/apps.json").json()
+  data.issuedAt = Date.now()
+  for (const app of data.requiredApps) {
+    app.apkUrl = signer.presign(objectKey(app.apkSha256), { method: "GET", expiresIn })
+  }
+  return data
+}
+```
+
+`revision` は必須アプリ一覧を変更したときだけ進めます。URL を発行し直した時刻は `issuedAt` に分けました。同じ一覧でも、手元の URL より新しければ受け取れます。
+
+### APK をアップロードする
+
+APK の SHA-256 をファイル名にします。違う APK が同じ場所に上書きされると、昨日ダウンロードした前半と今日の後半が別の版になるからです。
+
+```ts copy title="server/publish.ts"
+import { s3, objectKey } from "./storage"
+const apk = Bun.file(Bun.argv[2])
+const sha = new Bun.CryptoHasher("sha256").update(await apk.bytes()).digest("hex")
+await s3.write(objectKey(sha), apk)
+console.log(sha, apk.size)
+```
+
+```sh copy
+bun server/publish.ts server/apps/stock.apk
+```
+
+表示されたハッシュとバイト数を `apps.json` と照合します。プッシュの送信直前に、次のプログラムで `data.apps` に入れる文字列を作ります。
+
+```ts copy title="server/issue.ts"
+import { snapshot } from "./storage"
+console.log(JSON.stringify(JSON.stringify(await snapshot())))
+```
+
+外側の `JSON.stringify` は、第 5 章で手作業でエスケープした二重引用符を付けるためです。発行した URL は **1 時間だけ**使えます。URL を知った人は有効期限内にその APK を取得できるので、ログや Git に残しません。S3 の鍵も端末には渡しません。
+
+## APK を先にダウンロードしておく
+
+ダウンロードの期限と、インストールできる時間は別です。たとえば 9 時に通知が届き、在庫アプリを閉じられるのが昼休みでも、9 時のうちに APK を保存しておけば間に合います。昼になってから取得を始めると URL はすでに期限切れです。
+
+**プッシュを受けたら、通信できるうちに必要な APK を取りに行きます。** ダウンロードとインストールは別々の仕事にします。今回はダウンロード後すぐにインストールしますが、後者だけを延期することもできます。
+
+在庫アプリ 1 件を例に、処理の流れを見てみましょう。通信が切れたらダウンロードの続きから、インストールだけが失敗したら保存済みの APK の確認から再開します。
+
+<FigureFrame ref="6-3" caption="必須アプリの取得とインストール">
+  <div class="scroll">
+    <svg viewBox="24 0 734 800" role="img" aria-label="指定の版に満たない端末だけがインストールに進む。保存済みの APK があればダウンロードを飛ばす。通信断なら途中から再開し、403 なら管理者の再配信を待つ。インストール失敗時は原因を解消してから保存済み APK を再検証する。">
+      <g class="ln" marker-end="url(#ah)">
+        <path d="M254 45 V69" />
+        <path d="M397 119 H483" />
+        <path d="M254 169 V207" />
+        <path d="M111 257 H36 V537 H121" />
+        <path d="M254 307 V345" />
+        <path d="M254 401 V438" />
+        <path d="M254 482 V511" />
+        <path d="M254 563 V591" />
+        <path d="M254 635 V659" />
+        <path d="M254 705 V739" />
+        <path d="M397 682 H483" />
+      </g>
+      <g class="ln ret" marker-end="url(#ah)">
+        <path d="M387 373 H483" />
+        <path d="M598 404 V413 H359 V401" />
+        <path d="M387 354 H409 V284 H458 V237 H483" />
+        <path d="M598 207 V185 H725 V25 H387" />
+        <path d="M598 651 V614 M598 581 V537 H387" />
+      </g>
+      <g text-anchor="middle" class="t">
+        <rect x="121" y="5" width="266" height="40" rx="20" class="b-pc" />
+        <text x="254" y="30" font-size="15" class="tb">必須アプリの一覧を受信</text>
+        <path d="M254 69 L397 119 L254 169 L111 119Z" class="b-q" />
+        <text x="254" y="115" font-size="15">指定の版以上が</text>
+        <text x="254" y="135" font-size="15">入っている？</text>
+        <text x="440" y="110">はい</text>
+        <rect x="483" y="98" width="230" height="42" rx="21" class="b-pc" />
+        <text x="598" y="124" font-size="15">作業なし</text>
+        <text x="287" y="193">いいえ</text>
+        <path d="M254 207 L397 257 L254 307 L111 257Z" class="b-q" />
+        <text x="254" y="253" font-size="15">同じ APK を</text>
+        <text x="254" y="273" font-size="15">保存済み？</text>
+        <text x="73" y="247">はい</text>
+        <text x="287" y="332">いいえ</text>
+        <rect x="121" y="345" width="266" height="56" rx="8" class="b-mp" />
+        <text x="254" y="368" font-size="15" class="tb">S3 からダウンロード</text>
+        <text x="254" y="389">途中まであれば続きから</text>
+        <text x="435" y="364" class="halo">通信断</text>
+        <rect x="483" y="342" width="230" height="62" rx="8" class="b-user" />
+        <text x="598" y="369" font-size="15">途中のファイルを残し</text>
+        <text x="598" y="390" font-size="15">通信の復旧を待つ</text>
+        <rect x="483" y="207" width="230" height="60" rx="8" class="b-user" />
+        <text x="598" y="232" font-size="15">途中のファイルを残し</text>
+        <text x="598" y="253" font-size="15">管理者の再配信を待つ</text>
+        <text x="476" y="302" class="halo">403</text>
+        <text x="291" y="425">取得完了</text>
+        <rect x="121" y="438" width="266" height="44" rx="8" class="b-mp" />
+        <text x="254" y="465" font-size="15">SHA-256 が一致したら保存</text>
+        <path d="M8 496 H731" class="life" />
+        <text x="623" y="482" class="c-mp tb" font-size="15">6.4　ダウンロード</text>
+        <text x="620" y="519" class="c-dpc tb" font-size="15">6.5　インストール</text>
+        <rect x="121" y="511" width="266" height="52" rx="8" class="b-dpc" />
+        <text x="254" y="533" font-size="15" class="tb">保存済み APK を検証</text>
+        <text x="254" y="552">ハッシュ・パッケージ名・版・署名</text>
+        <rect x="121" y="591" width="266" height="44" rx="8" class="b-dpc" />
+        <text x="254" y="618" font-size="15">Android にインストールを依頼</text>
+        <rect x="111" y="659" width="286" height="46" rx="8" class="b-dpc" />
+        <text x="254" y="687" font-size="15">Android から結果を受け取る</text>
+        <text x="440" y="673">失敗</text>
+        <rect x="483" y="651" width="230" height="62" rx="8" class="b-user" />
+        <text x="598" y="678" font-size="15">原因を確認し</text>
+        <text x="598" y="699" font-size="15">APK は残しておく</text>
+        <text x="598" y="599" class="halo">解消後に手動で再試行</text>
+        <text x="280" y="727">成功</text>
+        <rect x="121" y="739" width="266" height="44" rx="22" class="b-ok" />
+        <text x="254" y="766" font-size="15" class="tb">インストール完了</text>
       </g>
     </svg>
   </div>
 </FigureFrame>
 
-MyDPC に「在庫専用にする」ボタンを作ります。最初は次の 3 行だけを実行し、ホームに戻れることを確かめましょう。
+青い部分をこの節で、緑の部分を [6.5 節](#apps-4)で実装します。署名付き URL が期限切れになったときの分岐は [6.7 節](#apps-recovery)で加えます。
+
+### 通知を受け取ったところで形式を確かめる
+
+たとえば、`versionCode` が抜けている通知と、指定の版がすでに入っている端末を考えてみましょう。前者は本社が送るデータの誤りです。後者は更新が済んでいるので、そのままで構いません。
+
+まず、一覧とアプリ 1 件をそれぞれデータクラスにします。ここで扱うのは `issuedAt` と `apkUrl` を付けた後の、端末に届く JSON です。
 
 ```kotlin
-val target = "dev.stock"
-dpm.setLockTaskPackages(admin, arrayOf(target))
-check(dpm.isLockTaskPermitted(target))
+data class AppsSnapshot(
+    val revision: Long,
+    val issuedAt: Long,
+    val requiredApps: List<RequiredApp>
+)
+
+data class RequiredApp(
+    val packageName: String,
+    val versionCode: Long,
+    val size: Long,
+    val signingCertSha256: String,
+    val apkSha256: String,
+    val apkUrl: String
+)
 ```
 
-次にボタンの処理へ以下を足します。在庫アプリは一度終了しておきます。`getLaunchIntentForPackage` が `null` なら、第 5 章のインストール結果と MyDPC の `queries` を確認してください。
+JSON を読むのは `parseApps` にまとめます。1 件でも形式がおかしければ、一覧を保存する前に処理を止めます。たとえば `versionCode` に文字列の `"2"` や小数の `2.5` が入っていても、整数の `2` に読み替えません。
+
+<Expand title="parseApps の実装例">
 
 ```kotlin
-val launch = checkNotNull(packageManager.getLaunchIntentForPackage(target))
-val options = ActivityOptions.makeBasic().setLockTaskEnabled(true)
-startActivity(launch, options.toBundle())
+fun parseApps(raw: String): AppsSnapshot {
+    val json = JSONObject(raw)
+    val items = json.getJSONArray("requiredApps")
+    val apps = List(items.length()) { parseApp(items.getJSONObject(it)) }
+    require(apps.distinctBy { it.packageName }.size == apps.size)
+    return AppsSnapshot(
+        revision = positiveLong(json, "revision"),
+        issuedAt = positiveLong(json, "issuedAt"),
+        requiredApps = apps
+    )
+}
+
+private fun parseApp(json: JSONObject): RequiredApp {
+    val name = text(json, "packageName")
+    require(name.matches(Regex("[A-Za-z][A-Za-z0-9_]*([.][A-Za-z][A-Za-z0-9_]*)+")))
+    val hash = sha256Hex(json, "apkSha256")
+    val url = java.net.URI(text(json, "apkUrl"))
+    require(url.scheme == "http" && url.rawAuthority == "10.0.2.2:9000")
+    require(url.rawPath == "/mydpc/apps/$hash.apk")
+    require(!url.rawQuery.isNullOrBlank() && url.rawFragment == null)
+    return RequiredApp(
+        packageName = name,
+        versionCode = positiveLong(json, "versionCode"),
+        size = positiveLong(json, "size"),
+        signingCertSha256 = sha256Hex(json, "signingCertSha256"),
+        apkSha256 = hash,
+        apkUrl = url.toString()
+    )
+}
+
+private fun positiveLong(json: JSONObject, key: String): Long {
+    val value = json.get(key)
+    require(value is Int || value is Long) { key }
+    return (value as Number).toLong().also { require(it > 0) { key } }
+}
+
+private fun text(json: JSONObject, key: String): String {
+    val value = json.get(key)
+    require(value is String && value.isNotBlank()) { key }
+    return value
+}
+
+private fun sha256Hex(json: JSONObject, key: String): String =
+    text(json, key).lowercase().also { require(it.matches(Regex("[0-9a-f]{64}"))) { key } }
 ```
 
-ボタンを押し、在庫アプリが開いたらホームに戻ってみます。PC からも状態を確かめましょう。
-
-```sh copy
-adb shell input keyevent HOME
-adb shell dumpsys activity activities | grep -E 'topResumedActivity|mLockTaskModeState'
-```
-
-`dev.stock` が前面に残り、`mLockTaskModeState=LOCKED` なら成功です。`PINNED` は利用者が固定を解除できる画面固定です。
-
-## 許可を取り消して戻す
-
-6.2 節の `EXIT` を送り、もう一度 `dumpsys` を実行します。`NONE` に戻ったら MyDPC を開き、`dpm.getLockTaskPackages(admin)` が空で、Wi-Fi の制限も解除されていることを確かめます。
-
-<Expand title="MyDPC を開こうとすると error code 101 が出る">
-
-今回の検証では、在庫アプリだけが許可されているときにこの結果になりました。アプリを再インストールしても許可リストは残ります。先に PC から `EXIT` を送ります。解除できない場合は実習用の一時 AVD を閉じ、作り直します。
+実習では RustFS のホストとパスもここで確認します。署名付き URL が例外のメッセージやデータクラスの `toString()` に含まれるので、ログには出さないでください。
 
 </Expand>
 
-今回は USB や ADB が届くところに端末がありました。店の外に持ち出されたら、どうやって指示を届けるのでしょうか。[第 7 章](chapter-7.html#push)では本社から合図を送ります。
+### 端末に必要な APK を選ぶ
+
+MyDPC の Manifest で、`application` の外に次の宣言を加えます。在庫アプリの版を調べるために、[パッケージの可視性](https://developer.android.com/training/package-visibility/declaring)を指定します。
+
+```xml
+<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+<queries>
+    <package android:name="dev.stock" />
+</queries>
+```
+
+[第 4 章](chapter-4.html#report-device)の本社 API には引き続き HTTPS を使います。PC 上の RustFS だけは HTTP なので、debug ビルドの [ネットワーク セキュリティ構成](https://developer.android.com/privacy-and-security/security-config) に次の例外を加えます。既存の証明書設定は残します。本番ではストレージも HTTPS にします。
+
+```xml
+<domain-config cleartextTrafficPermitted="true">
+    <domain>10.0.2.2</domain>
+</domain-config>
+```
+
+初めて設定する場合は `android/app/src/debug/res/xml/network_security_config.xml` の `<network-security-config>` 内に置き、debug の Manifest の `application` に `android:networkSecurityConfig="@xml/network_security_config"` を指定します。
+
+```kotlin
+fun ByteArray.sha256() = MessageDigest.getInstance("SHA-256")
+    .digest(this).joinToString("") { "%02x".format(it) }
+
+fun PackageInfo.certSha256() =
+    checkNotNull(signingInfo).apkContentsSigners.single().toByteArray().sha256()
+```
+
+次のクラスに、この後のコードを順に足していきます。
+
+```kotlin
+class RequiredAppInstaller(
+    private val app: MyDpcApp,
+    private val device: DeviceClient
+) {
+    private val packageManager = app.packageManager
+    private val prefs = device.prefs
+
+    // この後の needed、download、install などをここに書く
+}
+```
+
+最初に、未導入か、端末の版が古いかを調べます。同じパッケージ名の別アプリを取り違えないように、導入済みの署名も確かめます。
+
+```kotlin
+private fun needed(required: RequiredApp): Boolean {
+    val target = required.packageName
+    check(target == "dev.stock") { "管理対象外のパッケージです" }
+    val flags = PackageManager.GET_SIGNING_CERTIFICATES
+    val installed = try {
+        packageManager.getPackageInfo(target, flags)
+    } catch (e: PackageManager.NameNotFoundException) {
+        return true
+    }
+    check(installed.certSha256() == required.signingCertSha256) { "導入済みアプリの署名が違います" }
+    return installed.longVersionCode < required.versionCode
+}
+```
+
+### 通信が切れても続きから取得する
+
+[AOSP の DownloadThread](https://android.googlesource.com/platform/packages/providers/DownloadProvider/+/refs/heads/main/src/com/android/providers/downloads/DownloadThread.java) を参考に、端末に残すものを決めましょう。ファイルは MyDPC の `filesDir` に置きます。
+
+| ファイル | 内容 |
+| --- | --- |
+| `SHA256.apk.part` | 受信済みのバイト列。ファイルの長さが次に読み始める位置 |
+| `SHA256.apk.etag` | S3 が返した ETag。前回と同じファイルかを確かめるための値 |
+| `SHA256.apk` | 最後まで取得し、ファイル全体の SHA-256 が一致した APK |
+
+たとえば 1,024 バイト受信したら、次は `Range: bytes=1024-` と `If-Match: 前回のETag` を送ります。再開位置を推測せず、実際に書き込まれた長さを使います。S3 への通信には本社の `Authorization` ヘッダーを付けません。
+
+```kotlin
+private fun fileFor(required: RequiredApp) = File(app.filesDir, "${required.apkSha256}.apk")
+
+fun download(required: RequiredApp) {
+    if (!needed(required)) return
+    val file = fileFor(required)
+    if (file.exists()) return
+
+    val part = File(file.path + ".part")
+    val tag = File(file.path + ".etag")
+    transfer(URL(required.apkUrl), part, tag, required.size)
+    if (digest(part) != required.apkSha256) {
+        part.delete()
+        tag.delete()
+        error("APK hash mismatch")
+    }
+    check(part.renameTo(file))
+    tag.delete()
+}
+
+private fun digest(file: File): String {
+    val hash = MessageDigest.getInstance("SHA-256")
+    DigestInputStream(file.inputStream(), hash).use { input ->
+        val buffer = ByteArray(64 * 1024)
+        while (input.read(buffer) != -1) { }
+    }
+    return hash.digest().joinToString("") { "%02x".format(it) }
+}
+```
+
+`digest` は `java.security.DigestInputStream` でファイル全体を少しずつ読みます。`transfer` は次のように書けます。期限切れの可能性がある場合だけ区別できるように、`class LinkRejected : IOException()` も定義します。
+
+```kotlin
+private fun transfer(url: URL, part: File, tag: File, size: Long) {
+    if (!tag.exists() || part.length() > size) part.delete()
+    val offset = part.length()
+    if (offset == size) return
+    val conn = url.openConnection() as HttpURLConnection
+    try {
+        conn.instanceFollowRedirects = false
+        conn.connectTimeout = 10_000
+        conn.readTimeout = 30_000
+        conn.setRequestProperty("Accept-Encoding", "identity")
+        if (offset > 0) {
+            conn.setRequestProperty("Range", "bytes=$offset-")
+            conn.setRequestProperty("If-Match", tag.readText())
+        }
+        val code = conn.responseCode
+        when (code) {
+            200 -> {
+                part.outputStream().close()
+                tag.writeText(checkNotNull(conn.getHeaderField("ETag")))
+            }
+            206 -> {
+                check(offset > 0 && conn.getHeaderField("ETag") == tag.readText())
+                check(conn.getHeaderField("Content-Range") == "bytes $offset-${size - 1}/$size")
+            }
+            403 -> throw LinkRejected()
+            412, 416 -> {
+                part.delete()
+                tag.delete()
+                throw IOException("restart")
+            }
+            408, 429, in 500..599 -> throw IOException("HTTP $code")
+            else -> error("HTTP $code")
+        }
+        conn.inputStream.use { input ->
+            FileOutputStream(part, code == 206).use { output ->
+                input.copyTo(output)
+            }
+        }
+        if (part.length() != size) throw IOException("incomplete")
+    } finally {
+        conn.disconnect()
+    }
+}
+```
+
+| S3 の応答 | 端末の動作 |
+| --- | --- |
+| 206 | 同じ ETag と要求した範囲を確認して追記 |
+| 200 | 先頭からの応答。途中ファイルを空にして書き直す |
+| 412 / 416 | ファイルか再開位置が変わったため、途中ファイルを破棄して再試行 |
+| 403 | 途中ファイルを残し、[管理者からの再配信](#apps-recovery)を待つ。端末から再発行は要求しない |
+
+通信が途切れたときは `IOException` を呼び出し元に返します。ファイルの末尾まで受け取っていても、ハッシュが一致するまではインストールしません。
+
+## Android にインストールを依頼する
+
+ここからは[図 6-3](#fig-6-3)の下半分です。
+
+ダウンロード済みなら、機内モードでもインストールを始められます。署名付き URL の期限も、もう関係ありません。
+
+### 今、インストールを依頼してよいか
+
+`RequiredAppInstaller` に `install` を追加します。ここに渡すのは、[6.4 節](#apps-3)で形式を確認した `RequiredApp` です。ダウンロード中に別の経路で更新が済むこともあるので、もう一度 `needed` を呼びます。
+
+```kotlin
+fun install(required: RequiredApp) {
+    if (!needed(required)) return
+    if (alreadyRequested(required)) return
+
+    val apk = verifyForInstall(required)
+    requestInstall(required, apk)
+}
+```
+
+指定の版が入っているときと、同じ APK をすでに依頼したときは、何もせずに終わります。一方、Device Owner でなくなっていたり、保存したファイルの署名が違っていたりすれば、実習の前提が崩れています。`check` で止め、呼び出し元に失敗を伝えます。
+
+```kotlin
+private val installer = packageManager.packageInstaller
+
+private fun alreadyRequested(required: RequiredApp): Boolean {
+    val target = required.packageName
+    val id = prefs.getInt("session.$target", -1)
+    if (id >= 0 && installer.getSessionInfo(id) != null) return true
+    return prefs.getString("attempt.$target", null) == required.apkSha256
+}
+
+private fun verifyForInstall(required: RequiredApp): File {
+    val dpm = app.getSystemService(DevicePolicyManager::class.java)
+    check(dpm.isDeviceOwnerApp(app.packageName)) { "Device Owner が必要です" }
+
+    val apk = fileFor(required)
+    check(apk.isFile && apk.length() == required.size) { "APK が未取得または不完全です" }
+    check(digest(apk) == required.apkSha256) { "APK のハッシュが違います" }
+
+    val flags = PackageManager.GET_SIGNING_CERTIFICATES
+    val info = checkNotNull(packageManager.getPackageArchiveInfo(apk.path, flags)) {
+        "APK を読み取れません"
+    }
+    check(info.packageName == required.packageName) { "パッケージ名が違います" }
+    check(info.longVersionCode == required.versionCode) { "バージョンが違います" }
+    check(info.certSha256() == required.signingCertSha256) { "署名証明書が違います" }
+    return apk
+}
+```
+
+### Android に渡す
+
+確認が済んだら、`PackageInstaller` でインストール用のセッションを作ります。APK を書き込んだら、結果を受け取るために依頼を記録し、`commit` します。成功したかどうかは後から届きます。
+
+```kotlin
+private fun requestInstall(required: RequiredApp, apk: File) {
+    val params = PackageInstaller.SessionParams(
+        PackageInstaller.SessionParams.MODE_FULL_INSTALL
+    ).apply { setAppPackageName(required.packageName) }
+
+    val id = installer.createSession(params)
+    try {
+        installer.openSession(id).use { session ->
+            writeApk(session, apk)
+            val callback = resultCallback(required.packageName, id)
+            saveRequest(required, id)
+            session.commit(callback)
+        }
+    } catch (e: Exception) {
+        runCatching { installer.abandonSession(id) }
+        throw e
+    }
+}
+```
+
+<Expand title="APK の書き込み、結果の宛先、依頼の保存">
+
+```kotlin
+private fun writeApk(session: PackageInstaller.Session, apk: File) {
+    session.openWrite("base.apk", 0, apk.length()).use { out ->
+        apk.inputStream().use { it.copyTo(out) }
+        session.fsync(out)
+    }
+}
+
+private fun resultCallback(target: String, id: Int): IntentSender {
+    val intent = Intent(app, ResultReceiver::class.java).putExtra("target", target)
+    val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
+    return PendingIntent.getBroadcast(app, id, intent, flags).intentSender
+}
+
+private fun saveRequest(required: RequiredApp, id: Int) {
+    val target = required.packageName
+    check(prefs.edit()
+        .putInt("session.$target", id)
+        .putString("attempt.$target", required.apkSha256)
+        .commit())
+}
+```
+
+</Expand>
+
+### 依頼したインストールの結果を受け取る
+
+MyDPC の `application` の中に `<receiver android:name=".ResultReceiver" android:exported="false" />` を追加し、結果を受け取るクラスも**同じビルドで**用意します。
+
+```kotlin
+class ResultReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, -99)
+        Log.i("MyDPC", "install status=$status")
+        if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) return
+        val target = intent.getStringExtra("target") ?: return
+        val app = context.applicationContext as MyDpcApp
+        val prefs = app.device.prefs
+        val id = intent.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, -1)
+        if (id < 0 || prefs.getInt("session.$target", -1) != id) return
+        val edit = prefs.edit().remove("session.$target")
+        if (status == PackageInstaller.STATUS_SUCCESS) edit.remove("attempt.$target")
+        edit.apply()
+    }
+}
+```
+
+[Google Play プロテクト](https://support.google.com/googleplay/answer/2812853?hl=ja) がインストールをブロックする場合もあります。失敗の原因を確認し、ブロックされた APK を自動で繰り返しインストールするのは避けます。依頼した APK のハッシュを `attempt.dev.stock` に残し、同じ APK の自動再試行を止めています。原因を解消したら、管理者の操作で `device.prefs.edit().remove("attempt.dev.stock").apply()` を実行し、`enqueue("install")` でインストールだけを再試行します。修正版に差し替えた場合はハッシュが変わるため、新しいファイルを取得します。
+
+### プッシュを受けたらダウンロードを予約する
+
+`onMessageReceived` の `try` に `message.data["apps"]?.let { (application as MyDpcApp).acceptApps(it) }` を加えます。取得は [WorkManager](https://developer.android.com/develop/background-work/background-tasks/persistent) に任せます。検証では `implementation("androidx.work:work-runtime:2.9.1")` を使いました。
+
+`MyDpcApp` に `val installer by lazy { RequiredAppInstaller(this, device) }` と次の関数を追加します。`apps` は接続でき次第、`install` は通信なしでも実行できます。
+
+```kotlin
+@Synchronized
+fun acceptApps(raw: String) {
+    val prefs = device.prefs
+    val next = try {
+        parseApps(raw)
+    } catch (e: Exception) {
+        Log.e("MyDPC", "必須アプリ一覧の形式が不正です: ${e.javaClass.simpleName}")
+        return
+    }
+    val old = prefs.getString("apps", null)?.let(::parseApps)
+    if (old != null) {
+        if (next.revision < old.revision) return
+        if (next.revision == old.revision && next.issuedAt < old.issuedAt) return
+    }
+    check(prefs.edit().putString("apps", raw).putBoolean("downloading", true).commit())
+    enqueue("apps")
+}
+
+fun enqueue(name: String, resume: Boolean = false) {
+    val job = OneTimeWorkRequestBuilder<LabWorker>()
+        .setInputData(workDataOf("name" to name))
+    if (name != "install") {
+        job.setConstraints(Constraints.Builder()
+            .setRequiredNetworkType(NetworkType.CONNECTED).build())
+    }
+    val policy = if (resume) ExistingWorkPolicy.KEEP
+                 else ExistingWorkPolicy.APPEND_OR_REPLACE
+    WorkManager.getInstance(this).enqueueUniqueWork(name, policy, job.build())
+}
+```
+
+ここまでで、形式の不備は `parseApps`、端末やファイルの問題は `needed` と `verifyForInstall`、Android への依頼は `requestInstall` と、調べる場所が分かれました。
+
+`LabWorker` を作ります。`apps` がダウンロードしたファイルを `install` が使います。インストールだけを後に回したい場合は `install` の実行条件を変えます。
+
+```kotlin
+class LabWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
+    override fun doWork(): Result {
+        val app = applicationContext as MyDpcApp
+        val name = inputData.getString("name")
+        return try {
+            when (name) {
+                "apps", "install" -> {
+                    val prefs = app.device.prefs
+                    val raw = checkNotNull(prefs.getString("apps", null))
+                    for (required in parseApps(raw).requiredApps) {
+                        if (isStopped || raw != prefs.getString("apps", null)) break
+                        if (name == "apps") app.installer.download(required)
+                        else app.installer.install(required)
+                    }
+                    if (name == "apps" && raw == prefs.getString("apps", null)) {
+                        app.enqueue("install")
+                        prefs.edit().putBoolean("downloading", false).apply()
+                    }
+                }
+            }
+            Result.success()
+        } catch (e: LinkRejected) {
+            Log.i("MyDPC", "download 403")
+            Result.success() // 今の取得だけを終え、後続の再配信を止めない
+        } catch (e: IOException) {
+            if (runAttemptCount < 4) Result.retry() else Result.failure()
+        } catch (e: Exception) {
+            Log.e("MyDPC", "処理失敗 $name: ${e.javaClass.simpleName}")
+            Result.failure()
+        }
+    }
+}
+```
+
+`403` では途中ファイルを残し、今回の仕事を終えます。`Result.success()` は、後ろに並んだ仕事を実行できるようにするためです。インストール完了の判断には使いません。
+
+一覧の `revision` からは、端末にどのアプリが入っているかはわかりません。インストール済みの `versionCode` は毎回 Android に問い合わせます。たとえば利用者が在庫アプリを消した後でも、同じ一覧を受け取れば保存済みの APK から入れ直せます。一覧から外れたアプリの自動削除は扱いません。
+
+### 本社から送ってみる
+
+[第 3 章と同じ手順](chapter-3.html#policy-sync)で **MyDPC だけ**を更新します。ホーム画面に戻り、本社の PC で次を実行します。
+
+```sh copy
+bun server/issue.ts
+```
+
+[5.5 節](chapter-5.html#push-5)の `fcm.json` の `token` はそのままにして、`data.policy` を `data.apps` に変えます。下の `"ここに出力を貼る"` を引用符ごと、端末に送る直前に発行した文字列で置き換えます。中身は `apps.json` に `issuedAt` と各 APK の `apkUrl` を加えたものです。
+
+```json copy title="fcm.json"
+{
+  "message": {
+    "token": "exampleDevice:APA91bExampleOnly",
+    "data": { "apps": "ここに出力を貼る" }
+  }
+}
+```
+
+署名付き URL の分だけプッシュが大きくなります。端末トークン宛ての上限は 4,096 バイトです。収まらなければ [5.2 節](chapter-5.html#push-2)のように配布単位を分けます。
+
+```sh copy
+curl -sS "https://fcm.googleapis.com/v1/projects/$PROJECT/messages:send" \
+  -H "Authorization: Bearer $ACCESS_TOKEN" \
+  -H "Content-Type: application/json" \
+  --data-binary @fcm.json
+```
+
+本社の `lesson.ts` に APK の GET が来ないことと、端末のログと版を確認します。
+
+```sh copy
+adb logcat -d -s MyDPC:I
+adb shell dumpsys package dev.stock | grep versionCode
+```
+
+`STATUS_SUCCESS` は 0 です。`STATUS_PENDING_USER_ACTION` ならそこで止め、`adb shell dpm list-owners` で管理状態を確認します。[完全管理端末の管理アプリ](https://developer.android.com/work/dpc/dedicated-devices/cookbook)なら利用者の確認操作を省けます。端末のランチャーから在庫アプリを開き、版 1 を確認しましょう。
+
+## ユーザがアンインストールできなくする
+
+`blocked` を `true` にして、在庫アプリのアンインストールを禁止します。解除するときは `false` を渡します。
+
+```kotlin
+dpm.setUninstallBlocked(admin, "dev.stock", blocked)
+val actual = dpm.isUninstallBlocked(admin, "dev.stock")
+```
+
+<Screens>
+<Screenshot src="images/uninstall-settings.png" alt="Android のアプリ情報に在庫アプリのアンインストールボタンがある" step="1" title="設定から削除を試す">
+  在庫アプリの「アプリ情報」を開きます。ボタンは残っています。押してみましょう。
+</Screenshot>
+<Screenshot src="images/uninstall-denied.png" alt="仕事用ポリシーによりブロックされていますと Android が表示" step="2" title="Android が削除を止める">
+  「仕事用ポリシーによりブロックされています」と表示され、在庫アプリは残ります。
+</Screenshot>
+</Screens>
+
+## 1 時間以内にダウンロードできなかった端末を救済する
+
+9 時に本社が URL を発行しました。ある店舗では 9 時 50 分に通信が切れ、復旧したのは 10 時 5 分です。半分まで取得した APK はどうなるでしょう。
+
+[S3 が期限を確認するのはリクエストを受けたとき](https://docs.aws.amazon.com/AmazonS3/latest/userguide/using-presigned-url.html)です。9 時 50 分に始めた通信がそのまま続いていれば、10 時を過ぎても受け取れます。ところが、10 時 5 分に続きから要求すると、新しいリクエストになるので期限切れです。
+
+**この実習では、本社の管理者が更新状況を確認し、必要な端末に手動で再配信します。** MyDPC は S3 から `403` を受け取ると、途中まで取得したファイルを残して処理を終えます。本社に URL の再発行を要求しません。サーバーにも定期的に再配信する処理は設けません。
+
+では、管理者はどうやって再配信先を決めるのでしょうか。[第 4 章の状態報告](chapter-4.html#report-api)を使います。1,000 台のうち 950 台で在庫アプリの `versionCode` が 2 以上と確認できたら、残りの 50 台が候補です。まだ一度も報告のない端末も含みます。
+
+管理者が送るのは、新しい署名付き URL を付けた**同じ必須アプリ一覧**です。報告が遅れただけで、すでに版 2 が入っている端末もあるでしょう。インストールが必要かどうかは、一覧を受け取った MyDPC が端末の状態を見て決めます。
+
+<FigureFrame ref="6-4" caption="管理者が報告を見て、旧版の店舗 B にだけ一覧を再送する">
+  <div class="scroll">
+    <svg viewBox="0 0 780 504" role="img" aria-label="店舗 A は版 2 を報告済み。店舗 B は S3 の 403 を受けて待つ。管理者が版 1 の店舗 B にだけ一覧を再送。店舗 B は S3 から続きを取得し、インストール後に版 2 を報告する。">
+      <g text-anchor="middle" class="t">
+        <rect x="6" y="6" width="158" height="40" rx="8" class="b-dpc" />
+        <rect x="206" y="6" width="158" height="40" rx="8" class="b-pc" />
+        <rect x="416" y="6" width="158" height="40" rx="8" class="b-dpc" />
+        <rect x="616" y="6" width="158" height="40" rx="8" class="b-mp" />
+        <text x="85" y="31" class="tb" font-size="15">店舗 A</text>
+        <text x="285" y="31" class="tb" font-size="15">本社の管理者</text>
+        <text x="495" y="31" class="tb" font-size="15">店舗 B</text>
+        <text x="695" y="31" class="tb" font-size="15">S3</text>
+        <path class="life" d="M85 46V492 M285 46V492 M495 46V492 M695 46V492" />
+        <g class="ln" marker-end="url(#ah)">
+          <path d="M85 94H285" /><path d="M495 94H285" />
+          <path d="M695 144H495" class="ln ret" />
+          <path d="M285 267H495" /><path d="M495 319H695" />
+          <path d="M695 360H495" class="ln ret" /><path d="M495 468H285" />
+        </g>
+        <text x="185" y="83" font-size="14">versionCode = 2</text>
+        <text x="390" y="83" font-size="14">versionCode = 1</text>
+        <text x="595" y="134" font-size="14">403　期限切れ</text>
+        <text x="495" y="174" class="halo">再発行を要求せずに待つ</text>
+        <rect x="182" y="180" width="206" height="40" rx="8" class="b-pc" />
+        <text x="285" y="205" font-size="14">報告を見て B を選ぶ</text>
+        <text x="85" y="261" class="halo">再配信なし</text>
+        <text x="390" y="256" font-size="14">新しい URL を含む一覧を通知</text>
+        <text x="595" y="308" font-size="14">Range と If-Match</text>
+        <text x="595" y="349" font-size="14">206　残りのバイト列</text>
+        <rect x="391" y="386" width="208" height="40" rx="8" class="b-dpc" />
+        <text x="495" y="411" font-size="14">検証してインストール</text>
+        <text x="390" y="457" font-size="14">versionCode = 2</text>
+      </g>
+    </svg>
+  </div>
+</FigureFrame>
+
+### 端末に入っているアプリのバージョンを報告する
+
+第 4 章の `DeviceClient.installedApps` を書き換えます。今回は、配布前から報告できるように在庫アプリを指定します。[6.4 節](#apps-3)で Manifest の `queries` に加えたパッケージです。
+
+```kotlin
+fun installedApps(): JSONObject {
+    val result = JSONObject()
+    for (pkg in listOf("dev.stock")) {
+        val info = try {
+            app.packageManager.getPackageInfo(pkg, 0)
+        } catch (e: PackageManager.NameNotFoundException) {
+            continue
+        }
+        result.put(pkg, info.longVersionCode)
+    }
+    return result
+}
+```
+
+`ResultReceiver` の `edit.apply()` の直後に `app.enqueue("reportApps")` を加えます。`LabWorker` の `when (name)` に次の分岐を足します。報告が失敗しても、やり直すのは報告だけです。
+
+```kotlin
+"reportApps" -> app.device.sendReport()
+```
+
+MyDPC を更新し、まず一度手動同期してください。カメラとパスワードの読み戻し結果を `sendReport(report)` に渡しておくと、以降は引数なしでアプリの状態を読み直して送れます。第 5 章で同じリビジョンを無視したときも、手動同期では読み戻しと報告を行います。
+
+```sh copy
+curl -fsS -H "$AUTH" "$BASE/$ID/policyStatus"
+```
+
+在庫アプリが版 1 なら、`"installedApps":{"dev.stock":1}` が含まれます。まだ版 2 のプッシュを送っていないので、ここで 2 が返ってはいけません。
+
+### 管理者が本社の PC で再配信先を調べる
+
+実習では登録済みの端末 ID を引数で渡します。本社の PC で `server/targets.ts` を作り、`apps.json` の指定に届いていない端末の ID だけを出力しましょう。第 4 章の Bun は再起動すると報告を失うので、未報告の端末も候補に含めます。
+
+```ts copy title="server/targets.ts"
+type App = { packageName: string, versionCode: number }
+const { requiredApps }: { requiredApps: App[] } =
+  await Bun.file(import.meta.dir + "/apps.json").json()
+const code = Bun.env.CODE
+if (!code) throw Error("CODE is required")
+for (const id of new Set(Bun.argv.slice(2))) {
+  const response = await fetch(
+    "http://127.0.0.1:3135/" + encodeURIComponent(id) + "/policyStatus",
+    { headers: { Authorization: "Bearer " + code }, redirect: "error" }
+  )
+  if (!response.ok && response.status !== 404) throw Error("HTTP " + response.status)
+  const installed = response.ok ? (await response.json()).installedApps ?? {} : {}
+  if (requiredApps.some(a => (installed[a.packageName] ?? -1) < a.versionCode)) {
+    console.log(id)
+  }
+}
+```
+
+```sh copy
+CODE="$CODE" bun server/targets.ts "$ID"
+```
+
+今は版 1 が入っていて指定も 1 なので、何も表示されません。運用ではサーバー内で配布対象の端末と報告をまとめて照合します。各端末への問い合わせは不要です。
+
+### 管理者が新しい URL を付けて一覧を再送する
+
+たとえば 10 時 10 分に管理者が `targets.ts` を実行し、店舗 B の端末 ID が表示されたとします。`targets.ts` は候補を表示するだけです。ここで管理者が `bun server/issue.ts` を実行して新しい署名付き URL を発行します。`apps.json` はそのままです。**一覧の `revision` と各アプリの `versionCode` は据え置き、`issuedAt` と `apkUrl` だけが変わります。** 対象の端末に対応する登録トークンを `fcm.json` の `message.token` に入れ、`data.apps` を出力で差し替えます。[6.5 節](#apps-4)と同じ `curl` で送ります。
+
+一斉配信の直後は報告がまだ届いていないこともあります。`acceptApps` は同じリビジョンでも新しい URL を保存します。古い `revision` や、同じ `revision` で `issuedAt` が古い通知は無視します。`apps` の仕事は直列に並ぶので、進行中の通信を中断しません。
+
+| 再配信が届いたとき | MyDPC の動作 |
+| --- | --- |
+| 中断中 | 同じ APK なら新しい URL に `Range` と `If-Match` を付けて再開 |
+| 取得中 | 今の通信を続け、完了すれば次の仕事は保存済み APK を再利用 |
+| 保存済み | 検証してインストールへ進む。S3 には接続しない |
+| インストール中 | セッション ID を確認し、二重に依頼しない |
+| インストール済み | `needed` が `false` を返す。現在の状態を再報告する |
+| インストールを拒否された | `attempt.dev.stock` が一致する間は再試行しない |
+
+報告が届かなかった端末も次の配信対象から外せるようにします。`RequiredAppInstaller.install` の冒頭にある `if (!needed(required)) return` を次のように置き換えます。ダウンロード時の判定はそのままです。
+
+```kotlin
+if (!needed(required)) {
+    app.enqueue("reportApps")
+    return
+}
+```
+
+何度も同じ端末が残る場合は、再送を繰り返す前に原因を調べましょう。`403` は権限の誤りでも起きます。新しい URL でも失敗する場合はバケットの権限や署名時のホスト名を調べます。
+
+### プッシュを受け取れなかった端末は手動同期で追いつく
+
+長く電源を切っていた端末では、第 3 章の同期ボタンを押したときに最新の一覧も取得できるようにします。`403` や端末の起動をきっかけに本社へ URL を要求する処理は入れません。
+
+[第 4 章](chapter-4.html#report-api)の `server/lesson.ts` の先頭に `import { snapshot } from "./storage"` を加えます。共通の認証を済ませた後、404 を返す前に次の分岐を足します。
+
+```ts
+const appsRoute = /^\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})\/apps$/.exec(path)
+if (appsRoute && req.method === "GET") {
+  return Response.json(await snapshot(), {
+    headers: { "Cache-Control": "no-store" }
+  })
+}
+```
+
+端末が指定した任意のパスに署名するのは危険です。実習では 1 台だけを対象に、本社の `apps.json` に載っている APK に限って署名します。運用では認証した端末とパスの ID を照合し、その端末に現在割り当てている一覧を返します。
+
+Bun を再起動し、MyDPC の接続先と `BASE`、`AUTH` を更新します。`ID` は [第 4 章](chapter-4.html#report-device)で作った端末 ID です。次の確認では URL を画面に出さず、HTTP ステータスだけを見ます。
+
+```sh copy
+curl -sS -o /dev/null -w '%{http_code}\n' -H "$AUTH" "$BASE/$ID/apps"
+```
+
+`200` が返ったら端末側に進みます。付録 B の中継で `404` になる場合は、`GET /端末ID/apps` を通す[最新版の実習スキル](mydpc-lab.tar.gz)を使ってください。
+
+手動同期のバックグラウンド処理に次の 2 行を追加します。利用ポリシーのリビジョンが変わっていなくても実行します。
+
+```kotlin
+val app = application as MyDpcApp
+app.acceptApps(String(app.device.http("/${app.device.id}/apps")))
+```
+
+### 端末が再起動したら
+
+実際にダウンロードの途中で再起動したところ、未完了の仕事が MyDPC を開くまで動き出さないケースがありました。そこで `downloading` を保存しておき、起動後に未完了の仕事だけを再予約します。すでに WorkManager が再開していれば、`KEEP` でその仕事を優先します。
+
+Manifest の `application` の外に `<uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />` を加え、内側に次の Receiver を登録します。
+
+```xml
+<receiver android:name=".ResumeDownloads" android:exported="false">
+    <intent-filter>
+        <action android:name="android.intent.action.BOOT_COMPLETED" />
+    </intent-filter>
+</receiver>
+```
+
+```kotlin
+class ResumeDownloads : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action != Intent.ACTION_BOOT_COMPLETED) return
+        val app = context.applicationContext as MyDpcApp
+        if (app.device.prefs.getBoolean("downloading", false)) {
+            app.enqueue("apps", resume = true)
+        }
+    }
+}
+```
+
+### 1 時間待たずに試す
+
+1. 在庫アプリの `versionCode` を 2 にして [6.1 節](#apps-1)の手順でビルドします。`bun server/publish.ts server/apps/stock.apk` でアップロードし、`apps.json` の `revision` を 2 に上げ、在庫アプリの `versionCode` を 2 に、`size` と `apkSha256` を表示された値に変えます。
+2. もう一度 `CODE="$CODE" bun server/targets.ts "$ID"` を実行します。今度は端末 ID が表示されます。`issue.ts` で一度だけ `snapshot(10)` を呼び、発行後 10 秒以上待ってからプッシュします。ログに `download 403` が出ても本社に `GET /端末ID/apps` は来ません。
+3. 管理者の PC で `targets.ts` を実行し、端末 ID がまだ残っていることを確認します。`issue.ts` を `snapshot()` に戻し、`bun server/issue.ts` の出力で `data.apps` を差し替え、`curl` で再送します。インストール後に `policyStatus` が版 2 を報告したら、再び `targets.ts` を実行します。端末 ID が消えていれば成功です。
+4. 次に、在庫アプリの `versionCode` と一覧の `revision` をそれぞれ 3 に上げ、手順 1 と同様に新しい APK を配布して途中再開を試します。小さな APK なら、検証中だけ `input.copyTo(output)` を次のコードに置き換えます。最初の応答だけゆっくり書き込むので、中断する時間ができます。
+
+```kotlin
+val buffer = ByteArray(16 * 1024)
+while (true) {
+    val count = input.read(buffer)
+    if (count < 0) break
+    output.write(buffer, 0, count)
+    if (offset == 0L) Thread.sleep(80)
+}
+```
+
+`val code = conn.responseCode` の直後に `Log.i("MyDPC", "download $code offset=$offset")` を加えます。URL 自体はログに出しません。初回だけ `snapshot(60)` にして 1 分以内に送り、`.part` ができたところで実習用 AVD を再起動してください。
+
+```sh copy
+adb shell run-as dev.mydpc ls -l files
+adb shell cmd connectivity airplane-mode enable
+adb reboot
+adb wait-for-device
+```
+
+発行から 1 分経ったら `adb shell cmd connectivity airplane-mode disable` で通信を戻します。端末のロックを解除し、MyDPC を開かずに `403` を確認します。手順 3 と同様に新しい URL をプッシュします。
+
+```sh copy
+adb logcat -d -s MyDPC:I | tail
+adb shell dumpsys package dev.stock | grep versionCode
+```
+
+`403` の後、同じ `offset` で `206` が返り、`install status=0` と新しい版が確認できれば成功です。`issue.ts` は `snapshot()` に戻し、検証用の待ち時間を取り除きます。
+
+アンインストール禁止を解除し、在庫アプリを残したまま[第 7 章](chapter-7.html#kiosk)に進みましょう。

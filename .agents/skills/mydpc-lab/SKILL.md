@@ -34,10 +34,10 @@ description: MyDPC 教材の実習で、Kotlin の Android Device Owner アプ�
 
 ## 第4〜8章の進め方
 
-前の章で作ったものを残し、動機、予想、小さな実装、観察、解除の順で進める。第 3 章の手動同期と `policy.json` の 2 項目は維持する。`lesson.ts` は全経路で Bearer 認証し、端末 ID はアプリ専用領域に保存した UUID。実習は 1 台限定。第 6 章以降は一時 AVD を使う。
+`Context` に拡張関数や拡張プロパティを追加しない。`MyDpcApp` で `DeviceClient` と `RequiredAppInstaller` を共有する。前の章で作ったものを残し、動機、予想、小さな実装、観察、解除の順で進める。第 3 章の手動同期を残し、第 5 章でポリシーの 2 項目を state にまとめる。`lesson.ts` は全経路で Bearer 認証し、端末 ID はアプリ専用領域に保存した UUID。実習は 1 台限定。第 5 章以降は一時 AVD を使う。
 
-- **第 4 章**　`PUT /端末ID/policyStatus` で端末ごとに最新の 1 件を保存し GET で確認。camera、passwordComplexity の各項目を status、appliedAt、errors に分ける。報告を保留して本社との差を観察し、適用せず報告だけを再送する。
-- **第 5 章**　`stock/` に `dev.stock` を作る。`server/apps/` に stock.apk と stock.version を置き、`GET /apps/stock.json` と `GET /apps/stock.apk` で配布。パッケージ、版、署名、SHA-256 を照合し、Device Owner から PackageInstaller を使う。版 1→2、同版のスキップ、削除禁止と解除を確認する。
-- **第 6 章**　Wi-Fi 設定制限を試し解除する。debug 限定で DUMP 権限を要求する LabSignal を作り、ADB の EXIT で許可リストを空にできると確かめてから在庫アプリをロックタスクで開く。LOCKED と解除後の NONE を確認して終了。
-- **第 7 章**　`server/command.json` に端末 ID、指示 ID、種類、期限を保存。ADB の CHECK と FCM データメッセージから同じ WorkManager の仕事を呼ぶ。`GET /端末ID/command` から取得し、期限・対象・重複を確認。検証用の lock だけ実行し、`PUT /端末ID/result` で要求を報告。初期化はしない。Firebase は許可された検証プロジェクトとテスト端末のみに限定。トークンや鍵はログ、教材、Git に残さない。
-- **第 8 章**　`check_dpc_update` で第 5 章と同じ経路の dpc.json、dpc.apk を取得。旧版に更新機能を先に入れる。依頼を保存し、同じ鍵・管理者の新版に更新する。MY_PACKAGE_REPLACED を受け、別の仕事で実際の版と依頼 ID を `PUT /端末ID/version` へ報告。Device Owner の維持、同版の再送、指示の取り下げを確認する。ADB の合図だけで検証した場合は FCM 配信と区別する。
+- **第 4 章**　`PUT /端末ID/policyStatus` で端末ごとに最新の 1 件を保存し GET で確認。camera、passwordComplexity の各項目を status、appliedAt、errors に分ける。installedApps は第 4 章では空のオブジェクトにし、sendReport で設定の読み戻し結果を保持。報告を保留して本社との差を観察し、適用せず報告だけを再送する。
+- **第 5 章**　FCM の組み込みとトークン管理は既知とする。policy.json を revision と state に分け、Bun の検証も変更。手動同期と FCM の data.policy を同じ処理に通し、リソースごとに比較・適用・読み戻し・リビジョンの保存を直列化。PolicyInbox の単体テストで順序の逆転・重複・欠落時の反映と保存の履歴を検証。実習ルートに Git 管理外の fcm.json を手書きし、message.token に登録トークン、data.policy に JSON 文字列を入れる。gcloud のアクセストークンは Authorization ヘッダーに使い、curl --data-binary @fcm.json で送る。実配信でリビジョン 12、13 が追加の GET なしで反映されることを確認。Firebase は許可された検証プロジェクトとテスト端末に限定。トークンや鍵はログ、教材、Git に残さない。
+- **第 6 章**　stock/ に dev.stock を作る。Bun で非公開の実習用 RustFS に APK をハッシュ別に保存。server/apps.json の revision と requiredApps（packageName、versionCode、size、signingCertSha256、apkSha256）に発行時だけ issuedAt と各 apkUrl（GET、3600 秒）を加え data.apps に載せる。鍵や署名付き URL を Git、ログ、回答に残さない。WorkManager で取得と導入を分け、取得は接続後すぐに開始。Range、If-Match、途中ファイルで再起動と通信断に対応。検証済み APK を再利用する。PackageInstaller と setUninstallBlocked の挙動を確認。installedApps に dev.stock の実測 versionCode を報告。403 時は途中ファイルを残し、再配信を待つ。端末から再発行を要求しない。管理者が手動で Bun の targets.ts を実行して未導入・旧版・未報告の端末を選び、同じ revision の一覧に新しい issuedAt と apkUrl を付けて管理者が curl で FCM に再送。定期再配信は行わない。古い通知、重複インストール、拒否後の自動再試行を防ぐ。認証済み GET /端末ID/apps は手動同期時だけ使う。
+- **第 7 章**　専用端末化の救済口として debug 限定の LabSignal を作り、ADB の EXIT で許可リストを空にできると確かめてから在庫アプリをロックタスクで開く。LOCKED と解除後の NONE を確認して終了。
+- **第 8 章**　旧版に自己更新処理を入れる。第 6 章の requiredApps に dev.stock を残して dev.mydpc を追加し installedApps でも報告。publish.ts で APK を S3 に置き、issue.ts と第 6 章と同じ curl で data.apps に一覧を載せて通知し、必要な場合のみ dpc.apk を取得。更新依頼 ID を保存し、同じ鍵・管理者の新版に更新。MY_PACKAGE_REPLACED を受け、別の仕事で実際の版と依頼 ID を `PUT /端末ID/version` へ報告。Device Owner の維持、同じ一覧の再送で GET が増えないことを確認。ADB のみで検証した場合は FCM 配信と区別する。

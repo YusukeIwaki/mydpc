@@ -12,7 +12,7 @@ nav: "第8章 DPC のセルフアップデート"
 
 たとえば、昨日全店舗に配った MyDPC に不具合が見つかりました。棚卸しの最中に、全員に手を止めてもらって「MyDPC を開いて更新ボタンを押してください」とお願いするのは大変です。
 
-今回は従業員が在庫アプリを使っている間に、本社から MyDPC を更新します。[第 5 章](chapter-5.html#apps)で作ったインストール処理を、[第 7 章](chapter-7.html#push)のプッシュで呼び出してみましょう。
+今回は従業員が在庫アプリを使っている間に、本社から MyDPC を更新します。[第 6 章](chapter-6.html#apps)で作ったインストール処理を、[第 5 章](chapter-5.html#push)のプッシュで呼び出してみましょう。
 
 <Figure ref="8-1" caption="従業員が開いている在庫アプリと、更新される MyDPC は別のアプリです。">
   <svg viewBox="0 0 640 325" role="img" aria-label="前面では在庫検索が続き、その裏で MyDPC が版 11 から 12 に入れ替わる">
@@ -104,41 +104,47 @@ nav: "第8章 DPC のセルフアップデート"
 
 版 12 にだけ更新処理を書いても、配布済みの版 11 は自分を更新できません。そこで、最初に版 11 を作ります。
 
-第 7 章の `checkCommand()` の `when` に次の分岐を加えます。FCM に送る `check_command` はそのままです。`check_dpc_update` は **Bun から取得した指示の種類**です。
+在庫アプリを配布したときの `requiredApps` に、今度は MyDPC 自身を加えます。プッシュの受信処理も、APK の取得と検証もそのまま使えます。
+
+[6.4 節](chapter-6.html#apps-3)の `needed` で、在庫アプリに加えて自分自身も対象にします。`download` は署名付き URL から取得し、`install` は検証済みのファイルを使います。
 
 ```kotlin
-"check_dpc_update" -> {
-    check(prefs.edit().putString("updateId", key).commit())
-    install("dpc")
-}
+check(target == "dev.stock" || target == app.packageName) { "管理対象外のパッケージです" }
 ```
 
-`install("dpc")` が問い合わせるのは `/apps/dpc.json` と `/apps/dpc.apk` です。[5.3 節](chapter-5.html#apps-3)の `target` が自分の `packageName` になっているか確認します。比較するのは自分の現在の版と配布対象の版です。同じ版ならインストールしません。
-
-次に [5.4 節](chapter-5.html#apps-4)の `session.commit(...)` の直前で、`kind == "dpc"` のときに次の値も保存します。更新でプロセスが終了しても、アプリ専用の保存領域は引き継がれます。
+[6.5 節](chapter-6.html#apps-4)の `saveRequest` を次に置き換えます。自己更新の場合だけ依頼 ID と対象の版を保存します。更新でプロセスが終了しても、アプリ専用の保存領域は引き継がれます。
 
 ```kotlin
-check(prefs.edit()
-    .putLong("target", meta.getLong("versionCode"))
-    .putInt("session", sessionId)
-    .commit())
+private fun saveRequest(required: RequiredApp, id: Int) {
+    val target = required.packageName
+    val editor = prefs.edit()
+        .putInt("session.$target", id)
+        .putString("attempt.$target", required.apkSha256)
+    if (target == app.packageName) {
+        editor.putString("updateId", UUID.randomUUID().toString())
+            .putLong("target", required.versionCode)
+    }
+    check(editor.commit())
+}
 ```
 
 [WorkManager](https://developer.android.com/develop/background-work/background-tasks/persistent) が処理するのは、プッシュを受けてからの仕事です。受信前に MyDPC のプロセスがなくても、データメッセージが届くと受信処理を開始できます。`Worker` の実行中は MyDPC のプロセスが動きます。
 
-「在庫アプリを使っている間にも更新できる」と「誰も端末を使っていないときだけ更新する」は別の要件です。今回はネットワーク接続だけを条件にします。後者を試すときは、更新専用の仕事に `setRequiresDeviceIdle(true)` を付けます。ロックの指示まで待たせないよう、仕事を分けましょう。
+「在庫アプリを使っている間にも更新できる」と「誰も端末を使っていないときだけ更新する」は別の要件です。ダウンロードは接続でき次第始めます。後者を試すときは、`install` の仕事だけに `setRequiresDeviceIdle(true)` を付けます。報告の仕事にはこの条件を付けません。
 
 ## 新版から結果を返す
 
+[6.7 節](chapter-6.html#apps-recovery)の `installedApps()` では `listOf("dev.stock", app.packageName)` の 2 件を調べます。新版が動き始めたら、次の Receiver で `enqueue("version")` と一緒に `enqueue("reportApps")` を呼びます。これで本社が再配信先を選ぶときに MyDPC の更新も確認できます。
+
 ### 本社で何を待つか
 
-`lesson.ts` に `PUT /端末ID/version` と `GET /端末ID/version` を追加します。[7.2 節](chapter-7.html#push-2)の `result` と同じように認証し、別のパスで保存します。受け取る値は次の 2 つです。
+`lesson.ts` に `PUT /端末ID/version` と `GET /端末ID/version` を追加します。[4.4 節](chapter-4.html#report-api)と同じ認証を使い、`policyStatus` とは別の Map に端末 ID ごとに保存します。受け取る値は次の 2 つです。
 
 ```json
-{ "requestId": "本社が発行した指示のID", "versionCode": 12 }
+{ "requestId": "旧版が発行した更新依頼のID", "versionCode": 12 }
 ```
 
-`requestId` は本社の指示、`versionCode` は端末から読み戻した値です。どちらか一つだけでは、今回の指示で狙った版に更新できたか判断できません。サーバーを再起動したら、接続コードの更新も忘れずに。
+`requestId` は旧版がインストールを依頼するときに作った UUID、`versionCode` は端末から読み戻した値です。同じ依頼の報告が再送されても、同じ ID で照合できます。サーバーを再起動したら、接続コードの更新も忘れずに。
 
 ### 更新の合図を受け取る
 
@@ -156,39 +162,35 @@ check(prefs.edit()
 class Replaced : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) {
-            context.enqueue("version")
+            val app = context.applicationContext as MyDpcApp
+            app.enqueue("version")
+            app.enqueue("reportApps")
         }
     }
 }
 ```
 
-前章の `LabWorker.doWork()` で、`applicationContext.checkCommand()` の 1 行を次のように分けます。`check` と `version` を同じ仕事の名前にすると、旧版から引き継いだ仕事が残っていて、`KEEP` で新しい報告が捨てられることがあります。
+第 6 章の `LabWorker` の `when` に `"version" -> app.device.reportVersion()` を加えます。`apps` と別の仕事にすることで、新版から報告だけを再送できます。`reportVersion` は第 4 章の `DeviceClient` に追加します。
 
 ```kotlin
-val c = applicationContext
-when (inputData.getString("name")) {
-    "check" -> c.checkCommand()
-    "version" -> {
-        val info = c.packageManager.getPackageInfo(c.packageName, 0)
-        val actual = info.longVersionCode
-        val request = c.prefs.getString("updateId", null)
-        if (request != null && actual == c.prefs.getLong("target", -1L)) {
-            val body = JSONObject().put("requestId", request)
-                .put("versionCode", actual)
-            c.http("/" + c.id + "/version", body.toString())
-            c.prefs.edit().remove("updateId").remove("target").remove("session").apply()
-        }
-    }
+fun reportVersion() {
+    val request = prefs.getString("updateId", null) ?: return
+    val actual = app.packageManager.getPackageInfo(app.packageName, 0).longVersionCode
+    if (actual != prefs.getLong("target", -1L)) return
+    val body = JSONObject().put("requestId", request).put("versionCode", actual)
+    http("/$id/version", body.toString())
+    prefs.edit().remove("updateId").remove("target").remove("session.${app.packageName}")
+        .remove("attempt.${app.packageName}").apply()
 }
 ```
 
-ADB で開発中の APK を差し替えたときにも、この Receiver は動きます。そこで、今回は保存した指示があり、実際の版が一致したときだけ報告します。`commit` でインストールに失敗した場合は `ResultReceiver` でセッション ID を照合し、失敗を記録して送信待ちの更新情報を消します。報告の通信に失敗したら値を残し、`version` の仕事だけを再試行します。
+ADB で開発中の APK を差し替えたときにも、この Receiver は動きます。そこで、今回は保存した更新依頼があり、実際の版が一致したときだけ報告します。`commit` でインストールに失敗した場合は `ResultReceiver` でセッション ID を照合し、失敗を記録して送信待ちの更新情報を消します。報告の通信に失敗したら値を残し、`version` の仕事だけを再試行します。
 
 ## 在庫アプリを開いたまま試す
 
 ### 版 11 を端末に入れる
 
-`android/app/build.gradle.kts` の `versionCode` を 11 にしてビルドします。以降は実習ルートで実行します。第 7 章と同じターミナルで `ANDROID_SERIAL`、`ID`、`BASE`、`AUTH`、`PROJECT` を確認してください。
+`android/app/build.gradle.kts` の `versionCode` を 11 にしてビルドします。以降は実習ルートで実行します。第 4 章と第 5 章で使った `ANDROID_SERIAL`、`ID`、`BASE`、`AUTH` を確認してください。`PROJECT` も確認します。
 
 ```sh copy
 (cd android && ./gradlew :app:assembleDebug)
@@ -198,7 +200,7 @@ adb shell dumpsys package dev.mydpc | grep versionCode
 adb shell dpm list-owners
 ```
 
-MyDPC を開き、今回の接続先を保存します。手動同期が成功することを確かめて、[7.5 節](chapter-7.html#push-5)の登録トークンをもう一度 `server/.fcm-token` に取り出します。
+MyDPC を開き、今回の接続先を保存します。手動同期が成功することを確かめます。登録トークンが変わっていたら、[5.5 節](chapter-5.html#push-5)の `fcm.json` の `message.token` を更新します。
 
 ### 版 12 を本社にだけ置く
 
@@ -207,9 +209,21 @@ MyDPC を開き、今回の接続先を保存します。手動同期が成功�
 ```sh copy
 (cd android && ./gradlew :app:assembleDebug)
 cp "$APK" server/apps/dpc.apk
-echo 12 > server/apps/dpc.version
-curl -fsS -H "$AUTH" "$BASE/apps/dpc.json"
+apksigner verify --print-certs server/apps/dpc.apk
+bun server/publish.ts server/apps/dpc.apk
 adb shell dumpsys package dev.mydpc | grep versionCode
+```
+
+`server/apps.json` の `revision` を 4 に上げ、`requiredApps` の在庫アプリの後ろに次の 1 件を加えます。`size` は例です。先ほど調べたバイト数と、証明書とファイルのハッシュを入れてください。第 6 章で一覧のリビジョンをさらに進めた人は、それより大きな番号を使います。
+
+```json
+{
+  "packageName": "dev.mydpc",
+  "versionCode": 12,
+  "size": 3596210,
+  "signingCertSha256": "MyDPC の署名証明書の SHA-256",
+  "apkSha256": "版 12 の APK の SHA-256"
+}
 ```
 
 本社は 12、端末は 11 になりましたか。次に在庫アプリを開き、バックグラウンドの MyDPC のプロセスを終了してみます。
@@ -224,11 +238,14 @@ adb shell pidof dev.mydpc
 
 ### 更新する
 
-```sh copy
-(cd server && bun request.ts check_dpc_update && bun send.ts)
-```
+[6.5 節](chapter-6.html#apps-4)と同様に、`bun server/issue.ts` で新しい署名付き URL を発行し、出力を引用符ごと `fcm.json` の `data.apps` に貼ります。`requiredApps` に在庫アプリと MyDPC の 2 件があることを確認して送ります。
 
-Firebase を使っていない場合は、`server/` で `bun request.ts check_dpc_update` を実行してから [7.3 節](chapter-7.html#push-3)の `CHECK` を送ります。
+```sh copy
+curl -sS "https://fcm.googleapis.com/v1/projects/$PROJECT/messages:send" \
+  -H "Authorization: Bearer $ACCESS_TOKEN" \
+  -H "Content-Type: application/json" \
+  --data-binary @fcm.json
+```
 
 ```sh copy
 adb logcat -d -s MyDPC:I | tail
@@ -237,18 +254,18 @@ adb shell dumpsys package dev.mydpc | grep versionCode
 adb shell dpm list-owners
 ```
 
-本社の報告と端末がどちらも 12 で、`dev.mydpc/.AdminReceiver` が Device Owner のままなら成功です。最後に `bun server/send.ts` だけをもう一度実行します。配布情報を読んだところで処理が終わり、APK の GET が増えないことを確認します。
+本社の報告と端末がどちらも 12 で、`dev.mydpc/.AdminReceiver` が Device Owner のままなら成功です。最後に同じ通知をもう一度送ります。端末の版を読んだところで処理が終わり、APK の GET が増えないことを確認します。
 
 ## 更新が届かないときはどこを見るか
 
 | 最後に確認できたこと | 次に調べること |
 | --- | --- |
-| FCM が 200 を返した | 端末の `fcm received`。トークンが古くないか、通信できるか |
-| `GET /端末ID/command` が来た | 指示の対象と期限、配布情報の版、APK の署名とハッシュ |
+| FCM が 200 を返した | 端末の `onMessageReceived`。トークンが古くないか、通信できるか |
+| S3 から APK が届いた | 必須アプリ一覧の `revision` と APK の `versionCode`、署名証明書とファイルのハッシュ |
 | `commit` を呼んだ | [インストール結果](https://developer.android.com/reference/android/content/pm/PackageInstaller.Session)と端末の版。失敗時は新版の Receiver が動かない |
 | 端末は 12 なのに本社に報告がない | 新版の Receiver 宣言、報告の仕事、認証エラー。再送するのは報告だけ |
 
-実習が終わったら `server/command.json` に `{}` を書き、`server/.fcm-token` を削除します。[後片付け](appendix-a.html#cleanup)で端末の制限を解除してから一時 AVD を閉じます。
+実習が終わったら `docker stop mydpc-lab-s3` で実習用ストレージを止めます。`fcm.json` を削除し、`unset ACCESS_TOKEN` で変数を消します。[後片付け](appendix-a.html#cleanup)で端末の制限を解除してから一時 AVD を閉じます。
 
 <Expand title="考えてみよう　更新機能そのものに不具合があったら？">
 
